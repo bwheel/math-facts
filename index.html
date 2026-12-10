@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Math Facts Flash Cards</title>
-  <meta name="description" content="Timed addition flash cards for kids, with themes to pick from: undersea, space, dinosaurs, jungle, rainbow and construction.">
+  <title>Math Facts Adventures</title>
+  <meta name="description" content="Addition math adventures for kids: undersea, outer space, dinosaurs, jungle, rainbow and construction stories, each with its own guide, map and music.">
   <meta name="theme-color" content="#1679b8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%99%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
@@ -23,28 +23,52 @@
   <button id="timer-btn" class="icon-btn timer-btn" type="button" aria-pressed="true" aria-label="Timer is on. Turn timer off"></button>
 
   <main>
-    <!-- Level map -->
+    <!-- Adventure map -->
     <section id="screen-map" class="screen screen-map" hidden aria-labelledby="map-title">
+      <div class="wm" id="world-map"></div>
       <header class="map-header">
-        <button id="theme-btn" class="theme-btn" type="button" aria-label="Change theme"><span class="mascot mascot-map" data-mascot></span></button>
-        <div>
-          <h1 id="map-title">Math Facts</h1>
+        <button id="adventure-btn" class="adventure-btn" type="button" aria-label="Pick an adventure"><span class="mascot mascot-map" data-mascot></span></button>
+        <div class="map-titles">
+          <h1 id="map-title">Math Facts Adventures</h1>
           <p class="subtitle" id="map-subtitle"></p>
         </div>
+        <div class="hello" id="hello" hidden></div>
       </header>
-      <div class="map-wrap">
-        <svg class="map-line" id="map-line" aria-hidden="true"></svg>
-        <ol class="map-stops" id="map-stops"></ol>
-      </div>
       <footer class="map-footer">
         <button id="reset-btn" class="text-btn" type="button">Reset progress</button>
       </footer>
     </section>
 
+    <!-- Level intro -->
+    <section id="screen-intro" class="screen screen-intro" hidden aria-labelledby="intro-title">
+      <div class="hud">
+        <button id="intro-back" class="icon-btn" type="button" aria-label="Back to the map"></button>
+        <div class="level-tag" id="intro-level"></div>
+      </div>
+      <h2 class="sr-only" id="intro-title"></h2>
+      <div class="intro-body">
+        <div class="intro-talk">
+          <div class="mascot mascot-intro" id="intro-mascot" data-mascot></div>
+          <div class="intro-bubbles">
+            <div class="bubble" id="intro-story"></div>
+            <div class="bubble bubble-trick">
+              <span class="trick-tag" id="intro-trick-name"></span>
+              <p id="intro-trick"></p>
+            </div>
+          </div>
+        </div>
+        <div class="intro-visual vis" id="intro-visual" aria-hidden="true"></div>
+        <div class="intro-actions">
+          <button id="intro-replay" class="text-btn replay-btn" type="button" hidden></button>
+          <button id="intro-start" class="big-btn btn-start" type="button"></button>
+        </div>
+      </div>
+    </section>
+
     <!-- Game -->
     <section id="screen-game" class="screen screen-game" hidden aria-label="Flash cards">
       <div class="hud">
-        <button id="quit-btn" class="icon-btn" type="button" aria-label="Back to level map"></button>
+        <button id="quit-btn" class="icon-btn" type="button" aria-label="Back to the map"></button>
         <div class="level-tag" id="game-level"></div>
         <ol class="pips" id="pips" aria-label="Cards"></ol>
         <div class="streak-badge" id="streak-badge" hidden><span aria-hidden="true">🔥</span><b id="streak-count">0</b></div>
@@ -74,7 +98,17 @@
           </div>
         </div>
 
-        <div class="pad" id="pad" role="group" aria-label="Number pad"></div>
+        <div class="pad-area">
+          <div class="pad" id="pad" role="group" aria-label="Number pad"></div>
+          <div class="hint" id="hint" hidden>
+            <div class="hint-visual vis" id="hint-visual" aria-hidden="true"></div>
+            <div class="hint-say">
+              <span class="hint-face mascot" id="hint-mascot" data-mascot></span>
+              <p class="hint-text" id="hint-text"></p>
+            </div>
+            <button id="hint-ok" class="big-btn btn-gotit" type="button"></button>
+          </div>
+        </div>
       </div>
 
       <p class="sr-only" id="live" aria-live="assertive"></p>
@@ -90,6 +124,7 @@
             <h2 id="res-title"></h2>
           </div>
         </div>
+        <div class="bubble res-line" id="res-line" aria-live="polite"></div>
 
         <div class="stars-row" id="res-stars"></div>
         <p class="pb-banner" id="res-pb" hidden></p>
@@ -110,6 +145,7 @@
         </div>
 
         <div class="actions">
+          <button id="btn-story" class="big-btn btn-story" type="button"></button>
           <button id="btn-again" class="big-btn btn-again" type="button"></button>
           <button id="btn-next" class="big-btn btn-next" type="button"></button>
           <button id="btn-map" class="big-btn btn-map" type="button"></button>
@@ -117,6 +153,18 @@
       </div>
     </section>
   </main>
+
+  <!-- Cutscene -->
+  <div class="cutscene" id="cutscene" hidden tabindex="-1" role="region">
+    <div class="cs-tint"></div>
+    <div class="cs-stage">
+      <div class="cs-guide mascot idle" id="cs-guide"></div>
+      <div class="cs-props" id="cs-props" aria-hidden="true"></div>
+    </div>
+    <div class="cs-bubbles" id="cs-bubbles" aria-live="polite"></div>
+    <ol class="cs-dots" id="cs-dots" aria-hidden="true"></ol>
+    <button class="cs-skip" id="cs-skip" type="button"></button>
+  </div>
 
   <div class="countdown" id="countdown" hidden aria-live="assertive"><span id="countdown-word"></span></div>
   <div class="streak-banner" id="streak-banner" aria-hidden="true"></div>
@@ -135,8 +183,8 @@
   <dialog class="picker" id="picker" aria-labelledby="picker-title">
     <form method="dialog">
       <div class="picker-head">
-        <h2 id="picker-title">Pick a world!</h2>
-        <button class="icon-btn picker-close" id="picker-close" value="close" aria-label="Close"></button>
+        <h2 id="picker-title">Pick an adventure!</h2>
+        <button class="icon-btn picker-close" id="picker-close" value="" aria-label="Close"></button>
       </div>
       <div class="picker-grid" id="picker-grid"></div>
     </form>

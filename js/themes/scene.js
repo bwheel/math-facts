@@ -96,3 +96,19 @@ export function prop(root, cls, html, style = {}) {
   root.append(d);
   return d;
 }
+
+/** A seeded random generator, so map art comes out the same every time. */
+export function seeded(seed = 1) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Wraps story-prop art (drawn on a 100×100 grid). */
+export const propSVG = (body, vb = '0 0 100 100') =>
+  `<svg viewBox="${vb}" aria-hidden="true" focusable="false" class="prop-svg">${body}</svg>`;
+
+/** Places a 100×100 prop drawing inside another one. */
+export const place = (svgBody, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${svgBody}</g>`;

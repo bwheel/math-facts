@@ -1,0 +1,402 @@
+// Strategy visuals, drawn in code (HTML, SVG and CSS). Each one animates a
+// strategy step by step on one fact. With reduced motion the steps still come
+// one after another, but nothing moves. Used large in level intros and small
+// in miss hints.
+
+import { sfx } from './audio.js';
+import { TRICKS, hintPlan } from './strategies.js';
+import { makeAdditionFact } from './facts.js';
+
+const SHAPES = {
+  bubble: '<circle cx="12" cy="12" r="10" fill="var(--cc)"/><circle cx="8.5" cy="8" r="3" fill="#fff" opacity=".7"/>',
+  star: '<path d="M12 1.5l3.1 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.3l-6.4 3.6 1.5-7.1L1.7 8.9l7.2-.8z" fill="var(--cc)" stroke="rgba(0,0,0,.2)" stroke-width="1"/>',
+  foot: '<ellipse cx="12" cy="15.5" rx="6" ry="7" fill="var(--cc)"/><ellipse cx="5.5" cy="6" rx="2.6" ry="4.4" fill="var(--cc)" transform="rotate(-22 5.5 6)"/><ellipse cx="12" cy="3.8" rx="2.6" ry="4.4" fill="var(--cc)"/><ellipse cx="18.5" cy="6" rx="2.6" ry="4.4" fill="var(--cc)" transform="rotate(22 18.5 6)"/>',
+  leaf: '<path d="M3 21C3 10 10 3 21 3c0 11-7 18-18 18z" fill="var(--cc)"/><path d="M4 20L17 7" stroke="rgba(0,0,0,.25)" stroke-width="1.6"/>',
+  heart: '<path d="M12 21s-9-5.6-9-12a5 5 0 019-3 5 5 0 019 3c0 6.4-9 12-9 12z" fill="var(--cc)"/>',
+  brick: '<rect x="2" y="5" width="20" height="14" rx="3" fill="var(--cc)"/><path d="M2 12h20M9 5v7M15 12v7" stroke="rgba(0,0,0,.22)" stroke-width="1.6"/>',
+};
+
+export const TRICK_ICONS = {
+  countOn: '🐸',
+  doubles: '👯',
+  doublesPlusOne: '☝️',
+  tenFrame: '🔢',
+  addTen: '🔟',
+  addNine: '9️⃣',
+  makeTen: '🧺',
+};
+
+function counter(theme, colorIndex) {
+  const s = document.createElement('span');
+  s.className = `ctr c${colorIndex}`;
+  s.style.setProperty('--cc', theme.counter.colors[colorIndex - 1]);
+  s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SHAPES[theme.counter.shape] ?? SHAPES.bubble}</svg>`;
+  return s;
+}
+
+function div(cls, html = '') {
+  const d = document.createElement('div');
+  d.className = cls;
+  if (html) d.innerHTML = html;
+  return d;
+}
+
+function animateIn(el, cls, instant) {
+  if (instant) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+/** A two-row, five-column ten-frame. */
+function tenFrame() {
+  const f = div('tf');
+  for (let i = 0; i < 10; i++) f.append(div('tf-cell'));
+  return f;
+}
+const cells = (frame) => [...frame.children];
+const filled = (frame) => cells(frame).filter((c) => c.firstChild);
+const empty = (frame) => cells(frame).filter((c) => !c.firstChild);
+
+/** The equation line under a visual. */
+function equation(root, text) {
+  let eq = root.querySelector('.vis-eq');
+  if (!eq) {
+    eq = div('vis-eq');
+    root.append(eq);
+  }
+  eq.innerHTML = text;
+  return eq;
+}
+const ans = (n) => `<b class="vis-ans">${n}</b>`;
+
+// ---------------------------------------------------------------- step builders
+// Each returns a list of steps: { run(instant), wait }.
+
+function countOnSteps(root, plan, theme) {
+  const { big, sum, small } = plan;
+  const lo = Math.max(0, big - 2);
+  const hi = Math.min(20, sum + 1);
+  const line = div('nl');
+  const ticks = [];
+  for (let n = lo; n <= hi; n++) {
+    const t = div('nl-tick', `<span>${n}</span>`);
+    t.dataset.n = n;
+    ticks.push(t);
+    line.append(t);
+  }
+  const marker = div('nl-marker');
+  marker.append(counter(theme, 1));
+  const board = div('vis-board vis-nl');
+  board.append(line, marker);
+  const moveTo = (n, instant) => {
+    const t = ticks[n - lo];
+    marker.style.left = `${t.offsetLeft + t.offsetWidth / 2}px`;
+    ticks.forEach((x) => x.classList.toggle('on', Number(x.dataset.n) === n));
+    if (!instant) animateIn(marker, n === big ? 'land' : 'hop', false);
+  };
+  const steps = [
+    {
+      run() {
+        root.append(board);
+        equation(root, `${plan.a} + ${plan.b} = ?`);
+        marker.style.opacity = '0';
+      },
+      wait: 300,
+    },
+    {
+      run(instant) {
+        marker.style.opacity = '1';
+        moveTo(big, instant);
+        if (!instant) sfx.drop(0);
+      },
+      wait: 900,
+    },
+  ];
+  for (let h = 1; h <= small; h++) {
+    steps.push({
+      run(instant) {
+        moveTo(big + h, instant);
+        if (!instant) sfx.hop(h);
+      },
+      wait: 800,
+    });
+  }
+  steps.push({ run: () => equation(root, `${plan.a} + ${plan.b} = ${ans(sum)}`), wait: 900 });
+  return steps;
+}
+
+function tenFrameSteps(root, plan, theme) {
+  const f = tenFrame();
+  const board = div('vis-board');
+  board.append(f);
+  const steps = [{ run: () => (root.append(board), equation(root, `${plan.a} + ${plan.b} = ?`)), wait: 250 }];
+  let count = 0;
+  for (const [n, color] of [[plan.a, 1], [plan.b, 2]]) {
+    for (let i = 0; i < n; i++) {
+      steps.push({
+        run(instant) {
+          const c = counter(theme, color);
+          cells(f)[count].append(c);
+          count++;
+          animateIn(c, 'drop', instant);
+          equation(root, `${plan.a} + ${plan.b} = <span class="vis-count">${count}</span>`);
+          if (!instant) sfx.drop(count);
+        },
+        wait: 260,
+      });
+    }
+    steps[steps.length - 1].wait = 600;
+  }
+  steps.push({ run: () => equation(root, `${plan.a} + ${plan.b} = ${ans(plan.sum)}`), wait: 900 });
+  return steps;
+}
+
+function doublesSteps(root, plan, theme) {
+  const n = plan.small;
+  const board = div('vis-board vis-twins');
+  const row1 = div('twin-row');
+  const row2 = div('twin-row');
+  board.append(row1, row2);
+  const steps = [{ run: () => (root.append(board), equation(root, `${plan.a} + ${plan.b} = ?`)), wait: 250 }];
+  steps.push({
+    run(instant) {
+      for (let i = 0; i < n; i++) row1.append(counter(theme, 1));
+      animateIn(row1, 'slide-l', instant);
+      if (!instant) sfx.drop(0);
+    },
+    wait: 650,
+  });
+  steps.push({
+    run(instant) {
+      for (let i = 0; i < n; i++) row2.append(counter(theme, 2));
+      animateIn(row2, 'slide-r', instant);
+      equation(root, `${n} + ${n} = ${ans(n * 2)}`);
+      if (!instant) sfx.drop(2);
+    },
+    wait: 1000,
+  });
+  if (plan.a !== plan.b) {
+    steps.push({
+      run(instant) {
+        const extra = counter(theme, 2);
+        extra.classList.add('extra');
+        extra.dataset.plus = '+1';
+        row2.append(extra);
+        animateIn(extra, 'pop', instant);
+        equation(root, `${n} + ${n} + 1 = ${ans(plan.sum)}`);
+        if (!instant) sfx.fill();
+      },
+      wait: 900,
+    });
+  }
+  steps.push({ run: () => equation(root, `${plan.a} + ${plan.b} = ${ans(plan.sum)}`), wait: 900 });
+  return steps;
+}
+
+function addTenSteps(root, plan, theme) {
+  const board = div('vis-board vis-frames');
+  const ten = tenFrame();
+  const other = tenFrame();
+  board.append(other);
+  const nine = plan.strategy === 'addNine';
+  const steps = [
+    {
+      run(instant) {
+        root.append(board);
+        for (let i = 0; i < plan.other; i++) cells(other)[i].append(counter(theme, 2));
+        equation(root, `${plan.a} + ${plan.b} = ?`);
+        if (!instant) sfx.drop(1);
+      },
+      wait: 800,
+    },
+    {
+      run(instant) {
+        for (const c of cells(ten)) c.append(counter(theme, 1));
+        board.prepend(ten);
+        animateIn(ten, 'slide-l', instant);
+        equation(root, `10 + ${plan.other} = ${nine ? plan.ten : ans(plan.sum)}`);
+        if (!instant) sfx.fill();
+      },
+      wait: 1200,
+    },
+  ];
+  if (nine) {
+    steps.push({
+      run(instant) {
+        const last = filled(ten).pop();
+        if (instant) last.firstChild.remove();
+        else {
+          last.firstChild.classList.add('float-away');
+          setTimeout(() => last.firstChild?.remove(), 700);
+          sfx.hop(0);
+        }
+        equation(root, `${plan.ten} − 1 = ${ans(plan.sum)}`);
+      },
+      wait: 1100,
+    });
+  }
+  steps.push({ run: () => equation(root, `${plan.a} + ${plan.b} = ${ans(plan.sum)}`), wait: 900 });
+  return steps;
+}
+
+function makeTenSteps(root, plan, theme) {
+  const board = div('vis-board vis-frames');
+  const f1 = tenFrame();
+  const f2 = tenFrame();
+  board.append(f1, f2);
+  const steps = [
+    {
+      run(instant) {
+        root.append(board);
+        for (let i = 0; i < plan.big; i++) cells(f1)[i].append(counter(theme, 1));
+        for (let i = 0; i < plan.small; i++) cells(f2)[i].append(counter(theme, 2));
+        equation(root, `${plan.big} + ${plan.small} = ?`);
+        if (!instant) sfx.drop(1);
+      },
+      wait: 1000,
+    },
+  ];
+  for (let i = 0; i < plan.move; i++) {
+    steps.push({
+      run(instant) {
+        const from = filled(f2).pop();
+        const to = empty(f1)[0];
+        const c = from.firstChild;
+        const a = from.getBoundingClientRect();
+        const b = to.getBoundingClientRect();
+        to.append(c);
+        if (!instant) {
+          c.style.setProperty('--fx', `${a.left - b.left}px`);
+          c.style.setProperty('--fy', `${a.top - b.top}px`);
+          animateIn(c, 'hop-over', false);
+          sfx.hop(i);
+        }
+      },
+      wait: 650,
+    });
+  }
+  steps.push({
+    run(instant) {
+      equation(root, `10 + ${plan.rest} = ${ans(plan.sum)}`);
+      animateIn(f1, 'full', instant);
+      if (!instant) sfx.fill();
+    },
+    wait: 1100,
+  });
+  steps.push({ run: () => equation(root, `${plan.a} + ${plan.b} = ${ans(plan.sum)}`), wait: 900 });
+  return steps;
+}
+
+function trickCardSteps(root, text) {
+  const board = div('vis-board vis-cards');
+  const steps = [{ run: () => root.append(board), wait: 100 }];
+  TRICKS.forEach((id, k) => {
+    steps.push({
+      run(instant) {
+        board.innerHTML = '';
+        const card = div(
+          'trick-card',
+          `<span class="trick-icon" aria-hidden="true">${TRICK_ICONS[id]}</span>
+           <b class="trick-name">${text[id]?.name ?? id}</b>
+           <span class="trick-line">${text[id]?.card ?? ''}</span>`,
+        );
+        board.append(card);
+        animateIn(card, 'flip', instant);
+        if (!instant) sfx.drop(k);
+      },
+      wait: 1100,
+    });
+  });
+  steps.push({
+    run() {
+      board.innerHTML = TRICKS
+        .map((id) => `<span class="trick-mini" title="${text[id]?.name ?? id}"><span aria-hidden="true">${TRICK_ICONS[id]}</span><b>${text[id]?.name ?? id}</b></span>`)
+        .join('');
+      board.classList.add('all');
+    },
+    wait: 600,
+  });
+  return steps;
+}
+
+const BUILDERS = {
+  countOn: countOnSteps,
+  doubles: doublesSteps, // twins
+  doublesPlusOne: doublesSteps, // twins for the smaller number, then one more
+  tenFrame: tenFrameSteps,
+  addTen: addTenSteps, // a full ten slides in
+  addNine: addTenSteps, // a full ten slides in, then one floats away
+  makeTen: makeTenSteps,
+};
+
+// ---------------------------------------------------------------- runner
+
+function run(steps, { speed = 1 } = {}) {
+  let i = 0;
+  let timer = null;
+  let stopped = false;
+  let resolve;
+  const done = new Promise((r) => (resolve = r));
+  const next = () => {
+    if (stopped) return;
+    if (i >= steps.length) {
+      stopped = true;
+      resolve();
+      return;
+    }
+    const s = steps[i++];
+    s.run(false);
+    timer = setTimeout(next, (s.wait ?? 500) * speed);
+  };
+  // Start on the next frame so the board is laid out before anything moves.
+  requestAnimationFrame(next);
+  return {
+    done,
+    /** Jump to the end state. */
+    finish() {
+      if (stopped) return;
+      clearTimeout(timer);
+      while (i < steps.length) steps[i++].run(true);
+      stopped = true;
+      resolve();
+    },
+    cancel() {
+      clearTimeout(timer);
+      stopped = true;
+      resolve();
+    },
+  };
+}
+
+/**
+ * The level intro demo: the level's strategy on the level's example facts
+ * (INTRO_EXAMPLES in strategies.js). root is emptied first.
+ * Returns { done, finish(), cancel() }.
+ */
+export function playIntroVisual(root, strategy, { theme, text, examples = [] }) {
+  root.innerHTML = '';
+  root.dataset.strategy = strategy;
+  if (strategy === 'pickTrick') return run(trickCardSteps(root, text));
+  const steps = [];
+  examples.forEach(([a, b], k) => {
+    const plan = hintPlan(makeAdditionFact(a, b), strategy);
+    if (k > 0) {
+      steps.push({
+        run: () => {
+          root.innerHTML = '';
+        },
+        wait: 50,
+      });
+    }
+    steps.push(...BUILDERS[strategy](root, plan, theme));
+  });
+  return run(steps);
+}
+
+/** A small hint visual for one fact. Returns { done, finish(), cancel() }. */
+export function playHintVisual(root, plan, { theme }) {
+  root.innerHTML = '';
+  root.dataset.strategy = plan.strategy;
+  return run(BUILDERS[plan.strategy](root, plan, theme), { speed: 0.6 });
+}

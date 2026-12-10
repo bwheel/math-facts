@@ -17,13 +17,18 @@ export function additionFacts() {
   return facts;
 }
 
-// One set per level, in the usual K–2 order for learning fact strategies.
-// Sets overlap where strategies overlap (1+1 is in the first three).
+// One set per level, each for one addition strategy, in the usual order for
+// learning them. Sets overlap where strategies overlap (1+1 is in plus1,
+// doubles and sumsTo10).
+const has = (f, n) => f.a === n || f.b === n;
 export const ADDITION_SETS = {
-  plus12: (f) => f.a <= 2 || f.b <= 2, // counting on: 36 facts
+  plus1: (f) => has(f, 1), // count on 1: 19 facts
+  plus2: (f) => has(f, 2), // count on 2: 19 facts
+  doubles: (f) => f.a === f.b, // 10 facts
+  doublesPlus1: (f) => Math.abs(f.a - f.b) === 1, // 18 facts
   sumsTo10: (f) => f.answer <= 10, // 45 facts
-  doubles: (f) => Math.abs(f.a - f.b) <= 1, // doubles and near doubles: 28 facts
-  plus910: (f) => f.a >= 9 || f.b >= 9, // 36 facts
+  plus10: (f) => has(f, 10), // 19 facts
+  plus9: (f) => has(f, 9), // 19 facts
   bridge10: (f) => f.answer > 10, // crossing ten: 55 facts
   all: () => true, // 100 facts
 };

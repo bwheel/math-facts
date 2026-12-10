@@ -1,17 +1,36 @@
-// The theme registry. To add a theme: write js/themes/<id>.js and
-// css/themes/<id>.css, link the stylesheet in index.html, and list it here.
+// The adventure registry. To add an adventure: write js/themes/<id>.js,
+// css/themes/<id>.css and stories/<id>.md, link the stylesheet in index.html,
+// list it here, then run `node tools/build-stories.mjs`. The tests check that
+// every adventure provides what the game needs and every story id exists.
 //
-// A theme module's default export:
+// An adventure module's default export:
 //   id, name, tagline, emoji (favicon), themeColor (browser bar)
 //   goWord       last word of the "Ready… Set…" countdown
 //   keepGoing    encouragement on the results screen after a missed pass
-//   stops        6 × { name, icon }, one per level on the map
+//   stops        9 × { name, icon }, one per level on the map
 //   phrases      { correct: [...], miss: [...] }, added to the shared phrases
 //   burst        { kinds: [...particle kinds], colors: [...] }
-//   sound        sound flavor id (see audio.js FLOURISHES)
-//   mascot()     SVG markup built with the face kit in art.js
+//   sound        sound flavor id (see audio.js FLAVORS)
+//   mascot()     the guide: SVG markup built with the face kit in art.js
 //   parade(i)    SVG markup for one item in the big-celebration parade
 //   scene(root, { reducedMotion })  builds the animated background
+//   guide        { name, voice }: the guide's name (matches the story file)
+//                and the pitch of its typing tick
+//   playerIcon   SVG markup for the player's marker on the map
+//   counter      { shape, colors: [2] }: counters in the strategy visuals
+//                (bubble, star, foot, leaf, heart or brick)
+//   map          { size: [w, h], stops: 9 × [x, y], via: 8 × [[x, y]…]
+//                  (waypoints between stops), style: 'curve' | 'road' | 'arc',
+//                  trail?: 'rainbow', labels?: 9 × 'left' | 'right',
+//                  fog: color, world(): SVG markup of the whole world }
+//   story        ids the story file may use (see js/story-kit.js):
+//                  backdrops { id: { filter?, tint? } }, props { id: SVG body
+//                  on a 100×100 grid }, actions { id: { target, anim } },
+//                  beats { id: { target, anim, ms } }
+//   music        { root (MIDI), scale, lead, pad, bass, drums, map: { bpm,
+//                  chords, melody }, levelBpm, files: { trackId: 'audio/…' } }
+//                (see js/music.js; a named file plays instead of the
+//                generated track when it loads)
 
 import construction from './construction.js';
 import dinosaurs from './dinosaurs.js';
@@ -28,7 +47,7 @@ export function getTheme(id) {
   return THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT_THEME_ID);
 }
 
-/** The map stop for a level. Later operations reuse the same six stops. */
+/** The map stop for a level. Later operations reuse the same nine stops. */
 export function stopFor(theme, level) {
   return theme.stops[(level.num - 1) % theme.stops.length];
 }

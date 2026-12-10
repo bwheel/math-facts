@@ -1,4 +1,5 @@
-// Level definitions. Levels are grouped by operation; v1 only has addition.
+// Level definitions. Levels are grouped by operation; v2 only has addition.
+// Each level practices one strategy on its own fact set (js/facts.js).
 // Levels get harder by the kind of problem (their fact set), not by time:
 // every level gets the same time per card when the timer is on.
 // Future operations get their own group and continue the unlock chain.
@@ -14,10 +15,13 @@ export const LEVEL_GROUPS = [
     name: 'Addition',
     symbol: '+',
     levels: [
-      { set: 'plus12', name: 'Plus 1 and Plus 2', chip: '+1 +2' },
+      { set: 'plus1', name: 'Plus 1', chip: '+1' },
+      { set: 'plus2', name: 'Plus 2', chip: '+2' },
+      { set: 'doubles', name: 'Doubles', chip: 'Doubles' },
+      { set: 'doublesPlus1', name: 'Doubles Plus One', chip: 'Doubles +1' },
       { set: 'sumsTo10', name: 'Sums to 10', chip: '≤ 10' },
-      { set: 'doubles', name: 'Doubles and Near Doubles', chip: 'Doubles' },
-      { set: 'plus910', name: 'Plus 9 and Plus 10', chip: '+9 +10' },
+      { set: 'plus10', name: 'Plus 10', chip: '+10' },
+      { set: 'plus9', name: 'Plus 9', chip: '+9' },
       { set: 'bridge10', name: 'Bridge Ten', chip: '> 10' },
       { set: 'all', name: 'All Mixed', chip: 'All' },
     ],

@@ -1,18 +1,25 @@
-// All sounds are synthesized with the Web Audio API — no audio files.
+// Sound effects, synthesized with the Web Audio API (no audio files).
+// The music (js/music.js) shares this audio context and ducks under effects.
 
 let ctx = null;
-let master = null;
+let master = null; // effects
+let musicBus = null; // music, ducked under effects
 let muted = false;
+const unlockListeners = new Set();
 
 function ensureCtx() {
   if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
+    const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor();
+    comp.connect(ctx.destination);
     master = ctx.createGain();
     master.gain.value = 0.55;
-    master.connect(comp).connect(ctx.destination);
+    master.connect(comp);
+    musicBus = ctx.createGain();
+    musicBus.gain.value = 1;
+    musicBus.connect(comp);
   }
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
@@ -20,11 +27,46 @@ function ensureCtx() {
 
 /** Browsers only allow audio after a user gesture; call this from one. */
 export function unlockAudio() {
-  ensureCtx();
+  const first = !ctx;
+  if (!ensureCtx()) return;
+  if (first) for (const fn of unlockListeners) fn();
+}
+
+/** Runs once the audio context exists (after the first tap or key press). */
+export function onAudioUnlock(fn) {
+  unlockListeners.add(fn);
+}
+
+/** The shared context and the music's output, once audio is unlocked. */
+export function audioOut() {
+  return ctx ? { ctx, dest: musicBus } : null;
+}
+
+let unduckAt = 0;
+/** Lower the music for a moment so an effect can be heard. */
+function duck(ms = 380) {
+  if (!musicBus) return;
+  const t = ctx.currentTime;
+  const g = musicBus.gain;
+  if (t >= unduckAt) {
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.4, t + 0.04);
+  }
+  unduckAt = t + ms / 1000;
+  g.cancelScheduledValues(unduckAt);
+  g.setValueAtTime(0.4, unduckAt);
+  g.linearRampToValueAtTime(1, unduckAt + 0.35);
+}
+
+const muteListeners = new Set();
+export function onMuteChange(fn) {
+  muteListeners.add(fn);
 }
 
 export function setMuted(value) {
   muted = value;
+  for (const fn of muteListeners) fn(muted);
 }
 
 export function isMuted() {
@@ -149,10 +191,11 @@ export const SOUND_FLAVORS = Object.keys(FLAVORS);
 
 const flourish = (n, at, spread) => flavor.flourish(n, at, spread);
 
-function play(fn) {
+function play(fn, { ducks = true } = {}) {
   if (muted) return;
   if (!ensureCtx()) return;
   try {
+    if (ducks) duck();
     fn();
   } catch {
     /* audio is a nice-to-have */
@@ -241,5 +284,52 @@ export const sfx = {
   },
   pop() {
     play(() => tone({ freq: 700, to: 1100, dur: 0.06, vol: 0.12 }));
+  },
+  /** A soft typing tick, pitched for each guide. Never ducks the music. */
+  tick(pitch = 600) {
+    play(() => tone({ freq: pitch * rnd(0.94, 1.06), type: 'triangle', dur: 0.03, vol: 0.05, attack: 0.003 }), { ducks: false });
+  },
+  /** The player icon travelling along the map path. */
+  travel(seconds = 1.2) {
+    play(() => {
+      const n = Math.max(4, Math.round(seconds * 5));
+      for (let i = 0; i < n; i++) {
+        tone({ freq: NOTE(i % 2 ? 7 : 4) / 2, type: 'triangle', at: (i * seconds) / n, dur: 0.1, vol: 0.08 });
+      }
+      flourish(8, 0, seconds);
+    });
+  },
+  /** The fog rolling back. */
+  shimmer() {
+    play(() => {
+      [12, 16, 19, 24, 28].forEach((s, i) => bell(NOTE(s), i * 0.07, 0.7, 0.05));
+    });
+  },
+  /** A story prop popping onto the map. */
+  propPop() {
+    play(() => {
+      tone({ freq: 400, to: 1200, dur: 0.12, vol: 0.18 });
+      bell(NOTE(19), 0.1, 0.5, 0.08);
+    });
+  },
+  /** The final goal appearing on the map. */
+  fanfare() {
+    play(() => {
+      [0, 4, 7, 12].forEach((s, i) => tone({ freq: NOTE(s), type: 'triangle', at: i * 0.12, dur: 0.3, vol: 0.16 }));
+      [0, 4, 7, 12, 16].forEach((s) => bell(NOTE(s), 0.5, 1.4, 0.07));
+      flourish(10, 0.5, 0.9);
+    });
+  },
+  /** Strategy demo: a hop along the number line. */
+  hop(i = 0) {
+    play(() => tone({ freq: NOTE(i * 2) * 0.75, to: NOTE(i * 2 + 7) * 0.75, type: 'sine', dur: 0.16, vol: 0.16 }));
+  },
+  /** Strategy demo: a counter dropping into place. */
+  drop(i = 0) {
+    play(() => tone({ freq: NOTE([0, 2, 4, 7, 9][i % 5] + 12), type: 'triangle', dur: 0.09, vol: 0.12 }));
+  },
+  /** Strategy demo: a ten-frame filling up. */
+  fill() {
+    play(() => [0, 4, 7, 12].forEach((s, i) => bell(NOTE(s + 12), i * 0.05, 0.5, 0.08)));
   },
 };

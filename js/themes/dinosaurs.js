@@ -1,7 +1,7 @@
 // Dinosaurs: a baby dinosaur hatchling stomping up to Dino Peak.
 
 import { face, mascot, svg } from '../art.js';
-import { crossers, el, pick, prop, risers, swayers } from './scene.js';
+import { crossers, el, pick, place, prop, risers, seeded, swayers } from './scene.js';
 
 const DINO_COLORS = [
   ['#6cc66c', '#f7b538'],
@@ -82,6 +82,150 @@ const hills = svg(
   'preserveAspectRatio="none"',
 );
 
+// ---------------------------------------------------------------- story props (100×100)
+
+const crackedEggArt = `
+  <path d="M18 62 L28 52 L36 62 L46 50 L54 62 L64 52 L72 62 L82 54 Q84 92 50 92 Q16 92 18 62 Z" fill="#fff8e6" stroke="#e6d3a8" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M26 44 Q24 14 50 10 Q76 14 74 44 L66 38 L58 46 L50 36 L42 46 L34 38 Z" fill="#fff8e6" stroke="#e6d3a8" stroke-width="3" stroke-linejoin="round" transform="rotate(-24 50 30) translate(-14 -4)"/>
+  <circle cx="34" cy="76" r="4" fill="#cfe9b8"/><circle cx="62" cy="80" r="5" fill="#cfe9b8"/>`;
+
+const foot = (x, y, s, r = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" fill="#8a5a3c">
+     <ellipse cx="0" cy="8" rx="9" ry="11"/>
+     <ellipse cx="-11" cy="-10" rx="4" ry="8" transform="rotate(-25 -11 -10)"/>
+     <ellipse cx="0" cy="-14" rx="4" ry="8"/>
+     <ellipse cx="11" cy="-10" rx="4" ry="8" transform="rotate(25 11 -10)"/>
+   </g>`;
+const footprintsArt = foot(22, 80, 1, 10) + foot(46, 56, 1.1, -5) + foot(72, 30, 1.2, 12);
+
+const snapArt = `
+  <path d="M6 64 Q20 52 40 54 L88 58 Q96 60 92 66 L70 70 Q40 78 14 72 Z" fill="#4caf50" stroke="#2e7d32" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 54 L34 46 L38 54 L42 46 L46 54 L50 46 L54 55" fill="#2e7d32"/>
+  <path d="M70 66 L90 63" stroke="#2e7d32" stroke-width="2"/>
+  <circle cx="66" cy="50" r="8" fill="#4caf50" stroke="#2e7d32" stroke-width="2"/>
+  <circle cx="67" cy="49" r="4.5" fill="#fff"/><circle cx="68" cy="49" r="2.5" fill="#1d2a4a"/>
+  <path d="M74 66 Q80 70 86 66" stroke="#1d2a4a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M20 72 V82 M40 74 V84 M58 72 V82" stroke="#2e7d32" stroke-width="6" stroke-linecap="round"/>
+  <path d="M0 84 Q25 78 50 84 T100 84" stroke="#4fa3c7" stroke-width="5" fill="none" opacity=".7"/>`;
+
+const stonesArt = `
+  <path d="M0 70 Q30 60 60 72 T100 66 V100 H0 Z" fill="#ff7a3c" opacity=".55"/>
+  <ellipse cx="18" cy="78" rx="14" ry="7" fill="#7d7d8a" stroke="#4d4d5a" stroke-width="2"/>
+  <ellipse cx="46" cy="66" rx="13" ry="6.5" fill="#7d7d8a" stroke="#4d4d5a" stroke-width="2"/>
+  <ellipse cx="74" cy="76" rx="14" ry="7" fill="#7d7d8a" stroke="#4d4d5a" stroke-width="2"/>
+  <ellipse cx="90" cy="56" rx="9" ry="5" fill="#7d7d8a" stroke="#4d4d5a" stroke-width="2"/>`;
+
+const echoArt = `
+  <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round">
+    <path d="M30 34 Q40 50 30 66" opacity=".9"/><path d="M44 24 Q60 50 44 76" opacity=".7"/>
+    <path d="M58 14 Q80 50 58 86" opacity=".5"/><path d="M72 6 Q98 50 72 94" opacity=".3"/>
+  </g>
+  <circle cx="16" cy="50" r="7" fill="#fff"/>`;
+
+const bigDino = (color, belly) => `
+  <path d="M10 70 Q-6 70 -10 60 Q4 66 16 62 Z" fill="${color}"/>
+  <ellipse cx="40" cy="64" rx="30" ry="20" fill="${color}"/>
+  <ellipse cx="40" cy="70" rx="18" ry="10" fill="${belly}"/>
+  <path d="M60 56 Q72 30 76 14" stroke="${color}" stroke-width="13" fill="none" stroke-linecap="round"/>
+  <ellipse cx="82" cy="14" rx="12" ry="8" fill="${color}"/>
+  <circle cx="85" cy="11" r="2.5" fill="#1d2a4a"/>
+  <path d="M84 18 Q89 20 92 17" stroke="#1d2a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <path d="M24 80 V94 M36 82 V96 M48 82 V96 M58 78 V92" stroke="${color}" stroke-width="8" stroke-linecap="round"/>`;
+const herdArt = place(bigDino('#5ab4e8', '#d6f0ff'), -4, 0, 0.62) + place(bigDino('#f59e5b', '#ffe6c9'), 40, 30, 0.6) + place(bigDino('#b48be8', '#efe3ff'), 10, 52, 0.45);
+const mamaArt = bigDino('#5ab4e8', '#d6f0ff');
+
+const triceratopsArt = `
+  <path d="M14 66 Q2 64 0 56 Q10 60 18 58 Z" fill="#8fbf5a"/>
+  <ellipse cx="42" cy="62" rx="28" ry="19" fill="#8fbf5a"/>
+  <path d="M24 78 V92 M36 80 V94 M50 80 V94 M60 76 V90" stroke="#8fbf5a" stroke-width="8" stroke-linecap="round"/>
+  <path d="M58 34 Q74 22 90 34 Q94 56 74 62 Q62 60 58 50 Z" fill="#e8a05a"/>
+  <ellipse cx="74" cy="52" rx="15" ry="12" fill="#a6d46e"/>
+  <path d="M70 42 L66 26 L74 40 Z M82 42 L86 26 L80 41 Z M86 54 L98 52 L88 58 Z" fill="#fff8e6" stroke="#d8c8a0" stroke-width="1.5"/>
+  <circle cx="76" cy="49" r="2.6" fill="#1d2a4a"/>
+  <path d="M80 58 Q84 61 88 58" stroke="#1d2a4a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <g fill="#d6456b"><circle cx="20" cy="88" r="4"/><circle cx="27" cy="92" r="4"/><circle cx="14" cy="93" r="4"/></g>`;
+
+const pterosaurArt = `
+  <path d="M50 48 Q30 20 2 30 Q24 40 34 56 Z" fill="#b48be8"/>
+  <path d="M54 48 Q72 18 98 26 Q78 38 66 56 Z" fill="#b48be8"/>
+  <ellipse cx="50" cy="54" rx="12" ry="9" fill="#c9a8f5"/>
+  <path d="M52 44 Q58 30 70 30 L90 36 L68 42 Z" fill="#c9a8f5"/>
+  <path d="M58 36 L50 26" stroke="#9a6fd6" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="64" cy="35" r="2.5" fill="#1d2a4a"/>
+  <path d="M44 62 V70 M54 62 V70" stroke="#9a6fd6" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#7fb5ff" stroke-width="2.5" stroke-linecap="round" opacity=".8"><path d="M14 72 l-3 8 M30 80 l-3 8 M72 76 l-3 8 M88 70 l-3 8"/></g>`;
+
+const leafNestArt = `
+  <ellipse cx="50" cy="74" rx="44" ry="16" fill="#7a5a3a"/>
+  <g fill="#6fbf5a" stroke="#3f8f3a" stroke-width="2">
+    <path d="M10 70 Q20 50 40 62 Q24 74 10 70 Z"/><path d="M90 70 Q80 50 60 62 Q76 74 90 70 Z"/>
+    <path d="M30 62 Q44 40 58 58 Q44 70 30 62 Z"/><path d="M48 60 Q66 44 76 64 Q60 70 48 60 Z"/>
+  </g>
+  <ellipse cx="50" cy="72" rx="30" ry="8" fill="#a5d66e"/>
+  <path d="M22 80 Q50 90 78 80" stroke="#5a3e24" stroke-width="3" fill="none"/>`;
+
+// ---------------------------------------------------------------- map
+
+const footprintIcon = svg(
+  `<g fill="#6e4423" stroke="#fff" stroke-width="2.5">
+     <ellipse cx="30" cy="38" rx="12" ry="15"/>
+     <ellipse cx="15" cy="14" rx="5.5" ry="10" transform="rotate(-25 15 14)"/>
+     <ellipse cx="30" cy="9" rx="5.5" ry="10"/>
+     <ellipse cx="45" cy="14" rx="5.5" ry="10" transform="rotate(25 45 14)"/>
+   </g>`,
+  '0 0 60 56',
+);
+
+function dinoWorld() {
+  const r = seeded(5);
+  let ferns = '';
+  for (let i = 0; i < 26; i++) {
+    const x = 420 + r() * 480;
+    const y = 840 + r() * 260;
+    ferns += `<path d="M${x} ${y} q-14 -40 -40 -50 M${x} ${y} q14 -40 40 -50 M${x} ${y} v-60" stroke="${pick(['#2f8f3f', '#3fa34d', '#26753a'], i)}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+  }
+  let bushes = '';
+  for (let i = 0; i < 7; i++) {
+    const x = 900 + r() * 340;
+    const y = 1000 + r() * 160;
+    bushes += `<circle cx="${x}" cy="${y}" r="${34 + r() * 20}" fill="#3f8f3f"/>`;
+    for (let k = 0; k < 4; k++) bushes += `<circle cx="${x + (r() - 0.5) * 50}" cy="${y + (r() - 0.5) * 40}" r="6" fill="#d6456b"/>`;
+  }
+  let reeds = '';
+  for (let i = 0; i < 14; i++) {
+    const x = 1240 + r() * 460;
+    reeds += `<path d="M${x} ${1330} v-${50 + r() * 50}" stroke="#4a7a3a" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  let rain = '';
+  for (let i = 0; i < 30; i++) {
+    const x = 1720 + r() * 380;
+    const y = 640 + r() * 300;
+    rain += `<path d="M${x} ${y} l-8 22" stroke="#6f9ad6" stroke-width="4" stroke-linecap="round" opacity=".6"/>`;
+  }
+  return `
+    <defs><linearGradient id="dn-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb980"/><stop offset=".5" stop-color="#ffd9a6"/><stop offset="1" stop-color="#ffe9c4"/>
+    </linearGradient></defs>
+    <rect width="3800" height="1500" fill="url(#dn-sky)"/>
+    <circle cx="300" cy="260" r="110" fill="#fff3c4" opacity=".8"/>
+    <path d="M3000 1500 L3460 160 L3680 600 L3800 1500 Z" fill="#a37a63"/>
+    <path d="M3400 330 L3460 160 L3540 320 L3500 300 L3470 340 L3440 300 Z" fill="#fff"/>
+    <path d="M0 1150 Q300 900 640 1000 T1100 1100 Q1300 1250 1480 1230 T1900 1000 T2400 1150 T2900 1150 T3400 1000 L3800 1100 V1500 H0 Z" fill="#7fb86a"/>
+    <path d="M0 1260 Q400 1150 800 1240 T1600 1260 T2400 1250 T3200 1260 L3800 1240 V1500 H0 Z" fill="#5c9a4a"/>
+    <ellipse cx="1480" cy="1300" rx="260" ry="70" fill="#5f8f6a"/>
+    <ellipse cx="1480" cy="1300" rx="220" ry="50" fill="#6fa6a0" opacity=".8"/>
+    ${reeds}${ferns}${bushes}
+    <ellipse cx="1900" cy="620" rx="190" ry="60" fill="#9aa6b8" opacity=".75"/>
+    <ellipse cx="1820" cy="590" rx="110" ry="50" fill="#aab4c4" opacity=".75"/>
+    ${rain}
+    <path d="M2320 1100 L2460 800 Q2520 780 2580 800 L2720 1100 Z" fill="#8a4f3f"/>
+    <path d="M2460 800 Q2520 780 2580 800 L2560 830 Q2520 815 2480 832 Z" fill="#e8643c"/>
+    <circle cx="2510" cy="700" r="40" fill="#bbb" opacity=".5"/><circle cx="2550" cy="640" r="55" fill="#ccc" opacity=".4"/>
+    <path d="M2700 1500 L2780 1020 L2850 1500 Z M2950 1500 L3010 1060 L3070 1500 Z" fill="#c9774a" opacity=".8"/>
+    <path d="M3080 960 Q3120 860 3220 860 Q3300 880 3300 960 Z" fill="#8a7a66"/>
+    <path d="M140 1110 Q220 1060 300 1110 Z" fill="#b48a5a"/>`;
+}
+
 export default {
   id: 'dinosaurs',
   name: 'Dinosaurs',
@@ -93,9 +237,12 @@ export default {
   stops: [
     { name: 'Nest', icon: '🥚' },
     { name: 'Fern Forest', icon: '🌱' },
+    { name: 'Berry Bushes', icon: '🍓' },
     { name: 'Swamp', icon: '🐊' },
+    { name: 'Rainy Hills', icon: '🌧️' },
     { name: 'Volcano', icon: '🌋' },
     { name: 'Canyon', icon: '🏜️' },
+    { name: 'Lookout Rock', icon: '⛰️' },
     { name: 'Dino Peak', icon: '🦕' },
   ],
   phrases: {
@@ -128,5 +275,68 @@ export default {
       height: [80, 170],
       make: (i, h) => fernSVG(h, pick(['#2f8f3f', '#3fa34d', '#26753a', '#4db35a'], i)),
     });
+  },
+  guide: { name: 'Pip', voice: 760 },
+  playerIcon: footprintIcon,
+  counter: { shape: 'foot', colors: ['#3fa34d', '#e8890c'] },
+
+  map: {
+    size: [3800, 1500],
+    // Left to right over hills, down into the swamp, past the volcano, then switchbacks up the peak.
+    stops: [[220, 1060], [640, 960], [1060, 1050], [1480, 1230], [1900, 1000], [2320, 1110], [2760, 1180], [3180, 900], [3460, 330]],
+    via: [[[430, 980]], [[850, 1000]], [[1270, 1160]], [[1690, 1140]], [[2110, 1060]], [[2540, 1160]], [[2980, 1080]], [[3400, 790], [3220, 650], [3420, 500]]],
+    style: 'curve',
+    fog: '#5a3b2c',
+    world: dinoWorld,
+  },
+
+  story: {
+    backdrops: {
+      forest: { filter: 'hue-rotate(-20deg) saturate(1.2)' },
+      swamp: { filter: 'hue-rotate(-50deg) brightness(.8) saturate(.8)' },
+      volcano: { filter: 'brightness(.75) saturate(1.3)', tint: 'rgba(200, 50, 20, .2)' },
+      canyon: { filter: 'sepia(.4) saturate(1.3)' },
+      rain: { filter: 'brightness(.8) saturate(.7) hue-rotate(15deg)', tint: 'rgba(90, 120, 170, .18)' },
+      peak: { filter: 'brightness(1.12) saturate(1.2)', tint: 'rgba(255, 180, 200, .15)' },
+    },
+    props: {
+      'cracked-egg': crackedEggArt,
+      footprints: footprintsArt,
+      triceratops: triceratopsArt,
+      snap: snapArt,
+      pterosaur: pterosaurArt,
+      'stepping-stones': stonesArt,
+      echo: echoArt,
+      'leaf-nest': leafNestArt,
+      mama: mamaArt,
+      herd: herdArt,
+    },
+    actions: {
+      'egg-wobbles': { target: 'cracked-egg', anim: 'shake' },
+      'prints-glow': { target: 'footprints', anim: 'glow' },
+      'snap-smiles': { target: 'snap', anim: 'bounce' },
+      'stones-glow': { target: 'stepping-stones', anim: 'glow' },
+      'echo-rings': { target: 'echo', anim: 'grow' },
+      'herd-stomps': { target: 'herd', anim: 'bounce' },
+      'trike-nods': { target: 'triceratops', anim: 'bounce' },
+      'ptero-swoops': { target: 'pterosaur', anim: 'float' },
+      'nest-appears': { target: 'leaf-nest', anim: 'grow' },
+    },
+    beats: {
+      'stomp-across': { target: 'guide', anim: 'cross', ms: 2000 },
+      rumble: { target: 'scene', anim: 'shake', ms: 1600 },
+    },
+  },
+
+  music: {
+    root: 57,
+    scale: 'major',
+    lead: 'brass',
+    pad: 'warm',
+    bass: 'tuba',
+    drums: 'tribal',
+    map: { bpm: 96, chords: [1, 4, 1, 5], melody: "1 . 1 3 5 . 3 . | 4 . 6 . 1' . 6 . | 5 . 3 . 1 . 3 5 | 2 . 5, . 2 . . ." },
+    levelBpm: 76,
+    files: {},
   },
 };

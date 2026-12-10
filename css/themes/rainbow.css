@@ -10,10 +10,13 @@
   --map-line: rgba(255, 255, 255, 0.85);
   --stop1: radial-gradient(circle at 35% 30%, #fff6b0, #ffc533);
   --stop2: radial-gradient(circle at 35% 30%, #ffd6e7, #ff7fa8);
-  --stop3: radial-gradient(circle at 35% 30%, #d6f6ff, #4cc4ea);
-  --stop4: radial-gradient(circle at 35% 30%, #ffffff, #c4cdf0);
-  --stop5: radial-gradient(circle at 35% 30%, #fff1b8, #f0a92a);
-  --stop6: radial-gradient(circle at 35% 30%, #e6d8ff, #8f6ae0);
+  --stop3: radial-gradient(circle at 35% 30%, #ffe0c2, #ff9f43);
+  --stop4: radial-gradient(circle at 35% 30%, #d6ffe6, #3fc77d);
+  --stop5: radial-gradient(circle at 35% 30%, #d6f6ff, #4cc4ea);
+  --stop6: radial-gradient(circle at 35% 30%, #ffffff, #c4cdf0);
+  --stop7: radial-gradient(circle at 35% 30%, #fff1b8, #f0a92a);
+  --stop8: radial-gradient(circle at 35% 30%, #e8ecff, #8f9ae0);
+  --stop9: radial-gradient(circle at 35% 30%, #e6d8ff, #8f6ae0);
 }
 
 /* Scene */

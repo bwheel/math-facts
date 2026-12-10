@@ -1,30 +1,47 @@
 import { icons } from './art.js';
 import { setMuted, setSoundFlavor, sfx, unlockAudio } from './audio.js';
+import { playCutscene, POSE_CLASSES } from './cutscene.js';
 import { LEVELS, PASS_CORRECT, TIMER_SECONDS, nextLevel } from './levels.js';
+import { playMusic, playSting } from './music.js';
+import { CPS } from './pacing.js';
 import { STREAK_MILESTONES, createPhrasePicker, phrasesFor } from './phrases.js';
 import { applyResult, buildDeck, summarize } from './round.js';
-import { clearProgress, loadProgress, saveProgress } from './storage.js';
+import { SCENE_IDS, firstUnpassed, isPassed, loadProgress, resetAdventure, saveProgress, sceneAfter } from './storage.js';
+import { STORIES, STRATEGY_TEXT } from './stories.gen.js';
+import { INTRO_EXAMPLES, fillTemplate, hintPlan, hintStrategy, introKey, levelStrategy } from './strategies.js';
 import { THEMES, getTheme, stopFor } from './themes/index.js';
+import { showText, typeLines } from './typewriter.js';
+import { playHintVisual, playIntroVisual } from './visuals.js';
 import { DEFAULT_WEIGHT, updateWeight } from './weights.js';
+import { createWorldMap } from './worldmap.js';
 
 const $ = (id) => document.getElementById(id);
+const LAST = LEVELS.length - 1;
 
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let reducedMotion = motionQuery.matches;
 
 let progress = loadProgress();
 setMuted(progress.muted);
-let theme = getTheme(progress.theme);
+let theme = getTheme(progress.adventure);
+let story = STORIES[theme.id];
 let nextPhrase = createPhrasePicker(phrasesFor(theme));
-/** The current theme's map stop (name and icon) for a level. */
+/** The current adventure's progress. */
+const adv = () => progress.adventures[theme.id];
+/** The current adventure's map stop (name and icon) for a level. */
 const stop = (lvl) => stopFor(theme, lvl);
+const save = () => saveProgress(progress);
 
 const screens = {
   map: $('screen-map'),
+  intro: $('screen-intro'),
   game: $('screen-game'),
   results: $('screen-results'),
 };
 let currentScreen = null;
+
+// While a cutscene or the map's story steps run, map buttons wait.
+const ui = { locked: false, quietUntil: 0 };
 
 // ---------------------------------------------------------------- helpers
 
@@ -62,11 +79,23 @@ function starsHTML(n, total = 3) {
   return html;
 }
 
-// ---------------------------------------------------------------- mascot
+/** Typing that the next screen change should stop. */
+const typers = new Set();
+function type(items, opts = {}) {
+  const t = typeLines(items, { pitch: theme.guide.voice, reduced: reducedMotion, ...opts });
+  typers.add(t);
+  t.done.then(() => typers.delete(t));
+  return t;
+}
+function stopTyping() {
+  for (const t of typers) t.finish();
+  typers.clear();
+}
 
-const MOODS = ['idle', 'happy', 'oops', 'cheer'];
+// ---------------------------------------------------------------- guide poses
+
 function setMood(el, mood) {
-  el.classList.remove(...MOODS);
+  el.classList.remove(...POSE_CLASSES);
   void el.offsetWidth;
   el.classList.add(mood);
 }
@@ -85,7 +114,7 @@ function renderMute() {
 muteBtn.addEventListener('click', () => {
   progress.muted = !progress.muted;
   setMuted(progress.muted);
-  saveProgress(progress);
+  save();
   renderMute();
   sfx.pop();
 });
@@ -102,9 +131,9 @@ function renderTimerToggle() {
 }
 timerBtn.addEventListener('click', () => {
   progress.timer = !progress.timer;
-  saveProgress(progress);
+  save();
   renderTimerToggle();
-  renderMap();
+  worldMap.refresh({ timer: progress.timer });
   sfx.pop();
 });
 
@@ -129,107 +158,232 @@ function confirmDialog(text, okLabel = 'Yes', cancelLabel = 'No') {
 // ---------------------------------------------------------------- screens
 
 function show(name) {
+  stopTyping();
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   currentScreen = name;
   document.body.dataset.screen = name;
   window.scrollTo(0, 0);
 }
 
-// ---------------------------------------------------------------- level map
+// ---------------------------------------------------------------- cutscenes
 
-const mapStops = $('map-stops');
-const mapLine = $('map-line');
+const sceneEl = $('scene');
 
-function furthestUnlocked() {
-  let last = LEVELS[0];
-  for (const lvl of LEVELS) if (progress.unlocked.includes(lvl.id)) last = lvl;
-  return last;
+/** Plays a cutscene of the current adventure and unlocks it. */
+async function playScene(id) {
+  const wasLocked = ui.locked;
+  ui.locked = true;
+  hideHello();
+  await playCutscene({ theme, story, sceneId: id, reduced: reducedMotion, sceneEl });
+  const a = adv();
+  if (!a.seen.includes(id)) a.seen = SCENE_IDS.filter((s) => s === id || a.seen.includes(s));
+  if (id === 'opening') a.openingSeen = true;
+  if (id === 'ending') a.finished = true;
+  save();
+  ui.locked = wasLocked;
 }
 
-function renderMap() {
-  mapStops.innerHTML = '';
-  const current = furthestUnlocked();
-  for (const lvl of LEVELS) {
-    const unlocked = progress.unlocked.includes(lvl.id);
-    const stars = progress.levels[lvl.id]?.stars ?? 0;
-    const { name, icon } = stop(lvl);
-    const li = document.createElement('li');
-    li.className = `stop depth-${lvl.index}${lvl.index % 2 ? ' right' : ' left'}`;
-    if (!unlocked) li.classList.add('locked');
-    if (lvl.id === current.id) li.classList.add('current');
+// ---------------------------------------------------------------- map
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'stop-btn';
-    btn.disabled = !unlocked;
-    btn.setAttribute(
-      'aria-label',
-      unlocked
-        ? `Level ${lvl.num}, ${name}. ${lvl.name}.${progress.timer ? ` ${TIMER_SECONDS} seconds per card.` : ''} ${stars} of 3 stars.`
-        : `Level ${lvl.num}, ${name}. Locked.`,
-    );
-    btn.innerHTML = `
-      <span class="stop-circle">
-        <span class="stop-icon">${unlocked ? icon : icons.lock}</span>
-        <span class="stop-num">${lvl.num}</span>
-      </span>
-      <span class="stop-info">
-        <span class="stop-name">${name}</span>
-        <span class="stop-stars">${starsHTML(stars)}</span>
-        <span class="stop-meta"><span class="chip">${lvl.chip}</span>${progress.timer ? `<span class="chip">${icons.clock}${TIMER_SECONDS}s</span>` : ''}</span>
-      </span>`;
-    btn.addEventListener('click', () => startLevel(lvl));
-    li.append(btn);
-    mapStops.append(li);
-  }
-  requestAnimationFrame(drawMapLine);
-}
+const worldMap = createWorldMap($('world-map'), {
+  onPlay(level) {
+    if (ui.locked || worldMap.busy || performance.now() < ui.quietUntil) return;
+    showIntro(level);
+  },
+  async onRewatch(id) {
+    if (ui.locked || worldMap.busy || performance.now() < ui.quietUntil) return;
+    await playScene(id);
+    if (currentScreen === 'map') {
+      playMusic(theme, 'map');
+      worldMap.show(theme, adv(), story, { timer: progress.timer });
+    }
+  },
+  reduced: () => reducedMotion,
+});
 
-function drawMapLine() {
-  if (currentScreen !== 'map') return;
-  const wrap = mapLine.parentElement.getBoundingClientRect();
-  const pts = [...mapStops.querySelectorAll('.stop-circle')].map((c) => {
-    const r = c.getBoundingClientRect();
-    return [r.left + r.width / 2 - wrap.left, r.top + r.height / 2 - wrap.top];
-  });
-  if (pts.length < 2) return;
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1];
-    const [x1, y1] = pts[i];
-    const my = (y0 + y1) / 2;
-    d += ` C${x0},${my} ${x1},${my} ${x1},${y1}`;
-  }
-  mapLine.setAttribute('viewBox', `0 0 ${wrap.width} ${wrap.height}`);
-  mapLine.innerHTML = `<path d="${d}"/>`;
-}
+let mapRun = null;
 
-function showMap({ scrollToCurrent = false } = {}) {
+async function showMap() {
   stopRound();
   show('map');
-  renderMap();
   setMood(document.querySelector('.mascot-map'), 'idle');
-  if (scrollToCurrent) {
-    requestAnimationFrame(() => {
-      mapStops.querySelector('.current')?.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
-    });
+  worldMap.show(theme, adv(), story, { timer: progress.timer });
+  playMusic(theme, 'map');
+  if (!progress.adventure) return; // the first-launch picker decides
+  mapRun ??= storySteps().finally(() => (mapRun = null));
+  await mapRun;
+}
+
+/**
+ * Whatever the story still owes the player, in order: the opening, the
+ * cutscene for a level passed for the first time, then the map travel.
+ */
+async function storySteps() {
+  ui.locked = true;
+  try {
+    let a = adv();
+    if (!a.openingSeen) {
+      await playScene('opening');
+      playMusic(theme, 'map');
+    }
+    let endingNow = false;
+    // Only chapters the player has reached: an upgraded record can have
+    // stars on levels past the player icon, whose stories wait their turn.
+    const reached = firstUnpassed(a);
+    for (const lvl of LEVELS) {
+      const id = sceneAfter(lvl);
+      if (lvl.index < reached && isPassed(a, lvl) && !a.seen.includes(id)) {
+        await playScene(id);
+        if (id === 'ending') endingNow = true;
+      }
+    }
+    if (currentScreen !== 'map') return;
+    playMusic(theme, 'map');
+    a = adv();
+    const target = Math.min(firstUnpassed(a), LAST);
+    if (a.at < target) {
+      while (a.at < target && currentScreen === 'map') {
+        const from = a.at;
+        a.at = from + 1;
+        save();
+        await worldMap.travel(from);
+      }
+      ui.quietUntil = performance.now() + 400;
+    } else {
+      worldMap.show(theme, a, story, { timer: progress.timer });
+    }
+    if (endingNow) {
+      await worldMap.popFinalProp();
+      celebrateFinish();
+    }
+    worldMap.focusCurrent();
+  } finally {
+    ui.locked = false;
   }
 }
 
-window.addEventListener('resize', () => requestAnimationFrame(drawMapLine));
+function celebrateFinish() {
+  const m = document.querySelector('.mascot-map');
+  setMood(m, 'cheer');
+  sfx.celebrate(3);
+  burst(m, { count: 24, kind: 'sparkle', spread: 200 });
+  parade(10);
+}
+
+const helloEl = $('hello');
+let helloTimer = 0;
+function sayHello() {
+  clearTimeout(helloTimer);
+  helloEl.hidden = false;
+  replay(helloEl, 'show');
+  type([{ el: helloEl, text: story.hello }]);
+  const m = document.querySelector('.mascot-map');
+  setMood(m, 'cheer');
+  later(() => setMood(m, 'idle'), 1000);
+  sfx.hello();
+  burst(m, { count: 14 });
+  helloTimer = setTimeout(hideHello, 6000);
+}
+function hideHello() {
+  clearTimeout(helloTimer);
+  helloEl.hidden = true;
+}
 
 $('reset-btn').addEventListener('click', async () => {
-  const ok = await confirmDialog('Reset all progress? Stars and unlocked levels will be cleared.', 'Reset', 'Cancel');
+  if (ui.locked || worldMap.busy) return;
+  const ok = await confirmDialog(`Start the ${theme.name} adventure over? Its stars, levels and story will be reset.`, 'Reset', 'Cancel');
   if (!ok) return;
-  const { muted, timer: timerOn, theme: themeId } = progress;
-  progress = clearProgress();
-  // Sound, timer and theme are device preferences, so keep them.
-  progress.muted = muted;
-  progress.timer = timerOn;
-  progress.theme = themeId;
-  saveProgress(progress);
-  renderMap();
+  // Other adventures, weights, mute, timer and the chosen adventure are kept.
+  resetAdventure(progress, theme.id);
+  save();
+  showMap();
 });
+
+// ---------------------------------------------------------------- level intro
+
+const intro = {
+  el: $('screen-intro'),
+  level: $('intro-level'),
+  title: $('intro-title'),
+  mascot: $('intro-mascot'),
+  story: $('intro-story'),
+  trickName: $('intro-trick-name'),
+  trick: $('intro-trick'),
+  visual: $('intro-visual'),
+  replayBtn: $('intro-replay'),
+  start: $('intro-start'),
+  state: null,
+};
+$('intro-back').innerHTML = icons.map;
+$('intro-back').addEventListener('click', () => showMap());
+intro.replayBtn.innerHTML = `${icons.replay}<span>Show me again</span>`;
+intro.start.innerHTML = `<span>Start</span>${icons.play}`;
+
+function levelTag(el, level, timed) {
+  const time = timed ? `<span class="lt-time">${icons.clock}${TIMER_SECONDS}s</span>` : '';
+  el.innerHTML = `<span class="lt-icon">${stop(level).icon}</span><span class="lt-num">${level.num}</span><span class="lt-name">${stop(level).name}</span>${time}`;
+  el.setAttribute('aria-label', `Level ${level.num}, ${stop(level).name}`);
+}
+
+function showIntro(level) {
+  stopRound();
+  show('intro');
+  playMusic(theme, `level${level.num}`);
+  levelTag(intro.level, level, progress.timer);
+  intro.title.textContent = `Level ${level.num}, ${stop(level).name}: ${level.name}`;
+  setMood(intro.mascot, 'happy');
+
+  const strategy = levelStrategy(level);
+  const text = STRATEGY_TEXT[strategy];
+  intro.trickName.textContent = text.name;
+  type([
+    { el: intro.story, text: story.scenes[`level${level.num}`].intro },
+    { el: intro.trick, text: text[introKey(level)] },
+  ]);
+
+  const firstPlay = !(adv().levels[level.id]?.plays > 0);
+  const state = { level, firstPlay, demoDone: false, queued: false, demo: null };
+  intro.state = state;
+  intro.start.classList.remove('waiting');
+  intro.start.querySelector('span').textContent = 'Start';
+  const runDemo = () => {
+    intro.replayBtn.hidden = true;
+    state.demoDone = false;
+    state.demo = playIntroVisual(intro.visual, strategy, { theme, text: STRATEGY_TEXT, examples: INTRO_EXAMPLES[level.set] });
+    state.demo.done.then(() => {
+      if (intro.state !== state) return;
+      state.demoDone = true;
+      intro.replayBtn.hidden = false;
+      if (state.queued) beginRound();
+    });
+  };
+  state.runDemo = runDemo;
+  runDemo();
+  intro.start.focus({ preventScroll: true });
+}
+
+function beginRound() {
+  const state = intro.state;
+  if (!state) return;
+  intro.state = null;
+  state.demo?.cancel();
+  startRound(state.level);
+}
+
+intro.start.addEventListener('click', () => {
+  const state = intro.state;
+  if (!state) return;
+  // On a level's first play the demo plays through once; on replays Start skips it.
+  if (state.firstPlay && !state.demoDone) {
+    state.queued = true;
+    intro.start.classList.add('waiting');
+    intro.start.querySelector('span').textContent = 'Get ready…';
+    return;
+  }
+  stopTyping();
+  beginRound();
+});
+intro.replayBtn.addEventListener('click', () => intro.state?.runDemo());
 
 // ---------------------------------------------------------------- timer
 
@@ -331,20 +485,30 @@ const els = {
   countdownWord: $('countdown-word'),
   fx: $('fx'),
   banner: $('streak-banner'),
+  hint: $('hint'),
+  hintVisual: $('hint-visual'),
+  hintText: $('hint-text'),
+  hintOk: $('hint-ok'),
+  hintMascot: $('hint-mascot'),
 };
+els.hintOk.innerHTML = `${icons.check}<span>Got it</span>`;
 
 let runCounter = 0;
 let game = { phase: 'idle' };
+let hint = null;
 
 function stopRound() {
   cancelPending();
   timer.cancel();
+  closeHint();
+  intro.state?.demo?.cancel();
+  intro.state = null;
   els.countdown.hidden = true;
   game.phase = 'idle';
   runCounter++;
 }
 
-async function startLevel(level) {
+async function startRound(level) {
   stopRound();
   const runId = runCounter;
   game = {
@@ -359,10 +523,9 @@ async function startLevel(level) {
   };
 
   show('game');
-  const time = game.timed ? `<span class="lt-time">${icons.clock}${TIMER_SECONDS}s</span>` : '';
-  els.level.innerHTML = `<span class="lt-icon">${stop(level).icon}</span><span class="lt-num">${level.num}</span>${time}`;
+  playMusic(theme, `level${level.num}`);
+  levelTag(els.level, level, game.timed);
   timerEl.hidden = !game.timed;
-  els.level.setAttribute('aria-label', `Level ${level.num}, ${stop(level).name}`);
   els.pips.innerHTML = game.deck.map(() => '<li class="pip"></li>').join('');
   updateStreakBadge();
   els.card.className = 'card blank';
@@ -466,11 +629,11 @@ function resolveCard(outcome, ms) {
   const limit = TIMER_SECONDS * 1000;
   game.results.push({ fact, outcome, ms, given: game.input });
 
-  // Extra practice weighting.
+  // Extra practice weighting (shared by every adventure).
   const w = updateWeight(progress.weights[fact.key], outcome, ms, limit);
   if (w === DEFAULT_WEIGHT) delete progress.weights[fact.key];
   else progress.weights[fact.key] = w;
-  saveProgress(progress);
+  save();
 
   const pip = els.pips.children[game.index];
   pip.classList.remove('current');
@@ -481,7 +644,6 @@ function resolveCard(outcome, ms) {
   els.badge.innerHTML = outcome === 'correct' ? icons.check : outcome === 'timeout' ? icons.clock : icons.cross;
   replay(els.badge, 'pop');
 
-  let delay;
   if (outcome === 'correct') {
     game.streak += 1;
     replay(els.answer, 'bounce');
@@ -492,27 +654,63 @@ function resolveCard(outcome, ms) {
     say(nextPhrase('correct'), 'good');
     els.live.textContent = 'Correct!';
     if (STREAK_MILESTONES[game.streak]) celebrateStreak(game.streak);
-    delay = 600;
-  } else {
-    game.streak = 0;
-    if (outcome === 'incorrect') {
-      els.given.textContent = game.input;
-      sfx.incorrect();
-    } else {
-      sfx.timeUp();
-    }
-    els.answer.textContent = fact.answer;
-    els.answer.classList.remove('placeholder');
-    replay(els.answer, 'reveal');
-    setMood(els.mascot, 'oops');
-    say(outcome === 'timeout' ? "Time's up!" : nextPhrase('miss'), 'soft');
-    els.live.textContent = `${outcome === 'timeout' ? "Time's up." : 'Not quite.'} ${fact.a} plus ${fact.b} is ${fact.answer}.`;
-    delay = 1500;
+    updateStreakBadge();
+    later(advance, 600);
+    return;
   }
-  updateStreakBadge();
 
-  later(advance, delay);
+  game.streak = 0;
+  if (outcome === 'incorrect') {
+    els.given.textContent = game.input;
+    sfx.incorrect();
+  } else {
+    sfx.timeUp();
+  }
+  els.answer.textContent = fact.answer;
+  els.answer.classList.remove('placeholder');
+  replay(els.answer, 'reveal');
+  setMood(els.mascot, 'oops');
+  say(outcome === 'timeout' ? "Time's up!" : nextPhrase('miss'), 'soft');
+  updateStreakBadge();
+  const runId = runCounter;
+  later(() => runId === runCounter && openHint(fact, outcome), 550);
 }
+
+// ---------------------------------------------------------------- miss hints
+
+const HINT_AUTO_MS = 6000;
+
+function openHint(fact, outcome) {
+  game.phase = 'hint';
+  const plan = hintPlan(fact, hintStrategy(fact, game.level));
+  const template = STRATEGY_TEXT[plan.strategy][plan.variant];
+  const text = fillTemplate(template, plan);
+  els.hint.hidden = false;
+  els.pad.classList.add('covered');
+  replay(els.hint, 'show');
+  setMood(els.hintMascot, 'thinking');
+  els.live.textContent = `${outcome === 'timeout' ? "Time's up." : 'Not quite.'} ${fact.a} plus ${fact.b} is ${fact.answer}. ${text}`;
+  const typer = type([{ el: els.hintText, text }], { cps: CPS.hint });
+  const visual = playHintVisual(els.hintVisual, plan, { theme });
+  const auto = setTimeout(() => closeHint(true), HINT_AUTO_MS);
+  hint = { typer, visual, auto };
+  els.hintOk.focus({ preventScroll: true });
+}
+
+/** Closes the hint; with advance, the round moves on to the next card. */
+function closeHint(advanceRound = false) {
+  if (!hint) return;
+  clearTimeout(hint.auto);
+  hint.typer.finish();
+  hint.visual.cancel();
+  hint = null;
+  els.hint.hidden = true;
+  els.pad.classList.remove('covered');
+  els.hintVisual.innerHTML = '';
+  if (advanceRound && game.phase === 'hint') advance();
+}
+
+els.hintOk.addEventListener('click', () => closeHint(true));
 
 function advance() {
   game.index += 1;
@@ -521,9 +719,9 @@ function advance() {
 }
 
 function say(text, tone) {
-  els.say.textContent = text;
   els.say.dataset.tone = tone;
   replay(els.say, 'show');
+  type([{ el: els.say, text }], { cps: CPS.phrase });
 }
 
 function updateStreakBadge() {
@@ -555,10 +753,10 @@ const RISING = new Set(['bubble', 'dust']);
 
 /**
  * Particles flying out from an element. Without a kind it uses the current
- * theme's burst (bubbles, stars, leaves…); 'sparkle' is the shared confetti.
+ * adventure's burst (bubbles, stars, leaves…); 'sparkle' is the shared confetti.
  */
 function burst(el, { count = 14, kind = null, spread = 140 } = {}) {
-  if (reducedMotion) return;
+  if (reducedMotion || !el) return;
   const r = el.getBoundingClientRect();
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
@@ -583,7 +781,7 @@ function burst(el, { count = 14, kind = null, spread = 140 } = {}) {
   }
 }
 
-/** The big celebration: the theme's parade (fish, rockets, dinos…) races across. */
+/** The big celebration: the adventure's parade (fish, rockets, dinos…) races across. */
 function parade(n) {
   if (reducedMotion) return;
   for (let i = 0; i < n; i++) {
@@ -605,6 +803,7 @@ const res = {
   mascot: $('results-mascot'),
   level: $('res-level'),
   title: $('res-title'),
+  line: $('res-line'),
   stars: $('res-stars'),
   pb: $('res-pb'),
   correct: $('res-correct'),
@@ -615,6 +814,7 @@ const res = {
   best: $('res-best'),
   missedWrap: $('res-missed-wrap'),
   missed: $('res-missed'),
+  story: $('btn-story'),
   again: $('btn-again'),
   next: $('btn-next'),
   map: $('btn-map'),
@@ -623,31 +823,39 @@ const res = {
 document.querySelectorAll('[data-icon]').forEach((el) => {
   el.innerHTML = icons[el.dataset.icon];
 });
+res.story.innerHTML = `${icons.book}<span>Continue the story</span>`;
 res.again.innerHTML = `${icons.replay}<span>Play Again</span>`;
 res.next.innerHTML = `<span>Next Level</span>${icons.arrow}`;
-res.map.innerHTML = `${icons.map}<span>Level Map</span>`;
+res.map.innerHTML = `${icons.map}<span>Map</span>`;
 
 function finishRound() {
   game.phase = 'done';
   const level = game.level;
   const summary = summarize(game.results);
-  const info = applyResult(progress, level, summary);
-  saveProgress(progress);
+  const info = applyResult(adv(), level, summary);
+  save();
   renderResults(level, summary, info);
   show('results');
+  type([{ el: res.line, text: story.scenes[`level${level.num}`][summary.passed ? 'pass' : 'retry'] }]);
 
   setMood(res.mascot, summary.passed ? 'cheer' : 'happy');
+  playSting(theme, summary.passed);
   sfx.celebrate(summary.stars);
   if (summary.passed && !reducedMotion) {
     later(() => burst(res.stars, { count: 14 + summary.stars * 10, kind: 'sparkle', spread: 220 }), 300);
     if (summary.stars === 3) parade(10);
   }
+  let focus = res.again;
+  if (info.firstPass) focus = res.story;
+  else if (summary.passed) focus = res.next.hidden ? res.map : res.next;
+  focus.focus({ preventScroll: true });
 }
 
 function renderResults(level, summary, info) {
   const titles = ['Good try!', 'You passed!', 'Amazing!', 'Perfect!'];
   res.level.innerHTML = `${stop(level).icon} Level ${level.num} · ${stop(level).name}`;
   res.title.textContent = titles[summary.stars];
+  showText(res.line, '');
 
   res.stars.innerHTML = starsHTML(summary.stars);
   res.stars.setAttribute('aria-label', `${summary.stars} of 3 stars`);
@@ -699,14 +907,22 @@ function renderResults(level, summary, info) {
     .join('');
   res.missedWrap.hidden = summary.missed.length === 0;
 
+  // Continue the story: only after a level is passed for the first time.
+  res.story.hidden = !info.firstPass;
+  res.again.classList.toggle('primary', !summary.passed);
+  const actions = res.again.parentElement;
+  if (!summary.passed) actions.prepend(res.again);
+  else actions.insertBefore(res.again, res.next);
+
   const next = nextLevel(level.id);
-  const canNext = next && progress.unlocked.includes(next.id);
+  const canNext = next && adv().unlocked.includes(next.id) && adv().seen.includes(sceneAfter(level));
   res.next.hidden = !canNext;
-  res.next.onclick = canNext ? () => startLevel(next) : null;
-  res.again.onclick = () => startLevel(level);
+  res.next.onclick = canNext ? () => showIntro(next) : null;
+  res.again.onclick = () => showIntro(level);
 }
 
-res.map.addEventListener('click', () => showMap({ scrollToCurrent: true }));
+res.story.addEventListener('click', () => showMap());
+res.map.addEventListener('click', () => showMap());
 
 // ---------------------------------------------------------------- number pad & keyboard
 
@@ -737,23 +953,36 @@ els.pad.addEventListener('click', (e) => {
 
 document.addEventListener('keydown', (e) => {
   if (confirmEl.open || picker.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.body.classList.contains('in-cutscene')) return;
+  if (currentScreen === 'intro' && e.key === 'Escape') {
+    e.preventDefault();
+    showMap();
+    return;
+  }
   if (currentScreen !== 'game') return;
-  let k = null;
-  if (/^[0-9]$/.test(e.key)) k = e.key;
-  else if (e.key === 'Backspace' || e.key === 'Delete') k = 'back';
-  else if (e.key === 'Enter') k = 'ok';
-  else if (e.key === 'Escape') {
+  if (e.key === 'Escape') {
     e.preventDefault();
     askQuit();
     return;
   }
+  if (hint) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      closeHint(true);
+    }
+    return;
+  }
+  let k = null;
+  if (/^[0-9]$/.test(e.key)) k = e.key;
+  else if (e.key === 'Backspace' || e.key === 'Delete') k = 'back';
+  else if (e.key === 'Enter') k = 'ok';
   if (!k) return;
   e.preventDefault(); // also stops Enter from clicking a focused button
   handleKey(k);
   flashKey(k);
 });
 
-// Browsers need a user gesture before audio can play.
+// Browsers need a user gesture before audio (and music) can play.
 const unlock = () => unlockAudio();
 document.addEventListener('pointerdown', unlock, { capture: true });
 document.addEventListener('keydown', unlock, { capture: true });
@@ -768,17 +997,16 @@ async function askQuit() {
   timer.pause();
   const ok = await confirmDialog('Leave this round and go to the map?', 'Leave', 'Keep playing');
   if (ok) {
-    showMap({ scrollToCurrent: true });
+    showMap();
   } else if (game.phase === 'answering' && !document.hidden) {
     timer.resume();
   }
 }
 quitBtn.addEventListener('click', askQuit);
 
-// ---------------------------------------------------------------- themes
+// ---------------------------------------------------------------- adventures
 
-const sceneEl = $('scene');
-const themeBtn = $('theme-btn');
+const adventureBtn = $('adventure-btn');
 const picker = $('picker');
 const pickerGrid = $('picker-grid');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -786,12 +1014,15 @@ const favicon = document.querySelector('link[rel="icon"]');
 
 function buildScene() {
   sceneEl.innerHTML = '';
+  sceneEl.style.filter = '';
   theme.scene(sceneEl, { reducedMotion });
 }
 
 function applyTheme(next) {
   theme = next;
+  story = STORIES[theme.id];
   document.body.dataset.theme = theme.id;
+  document.title = `${story.title} · Math Facts Adventures`;
   themeMeta?.setAttribute('content', theme.themeColor);
   if (favicon) {
     const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${theme.emoji}</text></svg>`;
@@ -800,50 +1031,84 @@ function applyTheme(next) {
   document.querySelectorAll('[data-mascot]').forEach((el) => {
     el.innerHTML = theme.mascot();
   });
-  $('map-subtitle').textContent = theme.tagline;
-  themeBtn.setAttribute('aria-label', `Change theme. Now: ${theme.name}`);
+  $('map-title').textContent = story.title;
+  $('map-subtitle').textContent = story.goal;
+  adventureBtn.setAttribute('aria-label', `Pick an adventure. Now: ${theme.name}, ${story.title}`);
   setSoundFlavor(theme.sound);
   nextPhrase = createPhrasePicker(phrasesFor(theme));
   buildScene();
-  if (currentScreen === 'map') renderMap();
+}
+
+function progressPath(a) {
+  return LEVELS.map((l) => `<i class="${isPassed(a, l) ? 'lit' : ''}"></i>`).join('');
 }
 
 function openPicker() {
-  pickerGrid.innerHTML = THEMES.map(
-    (t) => `<button type="submit" class="theme-tile" value="${t.id}" data-theme="${t.id}"
-        aria-pressed="${t.id === theme.id}" aria-label="${t.name}">
+  if (ui.locked || worldMap.busy) return;
+  hideHello();
+  pickerGrid.innerHTML = THEMES.map((t) => {
+    const a = progress.adventures[t.id];
+    const s = STORIES[t.id];
+    const passed = LEVELS.filter((l) => isPassed(a, l)).length;
+    const current = t.id === theme.id;
+    return `<div class="adv-tile" data-theme="${t.id}">
+      <button type="submit" class="adv-pick" value="${t.id}" aria-pressed="${current}"
+        aria-label="${t.name}: ${s.title}. ${passed} of ${LEVELS.length} stops.${a.finished ? ' Finished!' : ''}${current ? ' Playing now.' : ''}">
         <span class="tile-mascot mascot idle" aria-hidden="true">${t.mascot()}</span>
         <span class="tile-name" aria-hidden="true">${t.name}</span>
+        <span class="tile-title" aria-hidden="true">${s.title}</span>
+        <span class="tile-path" aria-hidden="true">${progressPath(a)}</span>
         <span class="tile-check" aria-hidden="true">${icons.check}</span>
-      </button>`,
-  ).join('');
+        ${a.finished ? `<span class="tile-trophy" aria-hidden="true">${icons.trophy}</span>` : ''}
+      </button>
+      ${a.finished ? `<button type="submit" class="tile-rewatch" value="ending:${t.id}" aria-label="Watch the ${t.name} ending again">${icons.play}<span>Ending</span></button>` : ''}
+    </div>`;
+  }).join('');
   picker.returnValue = '';
   if (typeof picker.showModal === 'function') picker.showModal();
   else picker.setAttribute('open', '');
   pickerGrid.querySelector('[aria-pressed="true"]')?.focus();
 }
 
-picker.addEventListener('close', () => {
-  const chosen = THEMES.find((t) => t.id === picker.returnValue);
-  // The first time, closing without choosing keeps the default.
-  if (!chosen && progress.theme) return;
-  const next = chosen ?? theme;
-  progress.theme = next.id;
-  saveProgress(progress);
-  if (next !== theme) applyTheme(next);
-  if (chosen) {
-    const m = document.querySelector('.mascot-map');
-    setMood(m, 'cheer');
-    later(() => setMood(m, 'idle'), 1000);
-    sfx.hello();
-    burst(m, { count: 14 });
+picker.addEventListener('close', async () => {
+  const value = picker.returnValue;
+  const [what, id] = value.startsWith('ending:') ? ['ending', value.slice(7)] : ['pick', value];
+  const chosen = THEMES.find((t) => t.id === id);
+  const firstTime = !progress.adventure;
+  if (!chosen && !firstTime) {
+    adventureBtn.focus();
+    return;
   }
-  themeBtn.focus();
+  // The first time, closing without choosing keeps Undersea.
+  const next = chosen ?? theme;
+  const switched = next !== theme;
+  progress.adventure = next.id;
+  save();
+  if (switched) applyTheme(next);
+  if (what === 'ending') {
+    await showMapQuiet();
+    await playScene('ending');
+    playMusic(theme, 'map');
+    worldMap.show(theme, adv(), story, { timer: progress.timer });
+    return;
+  }
+  const started = adv().openingSeen;
+  await showMap();
+  if (started && (switched || chosen)) sayHello();
+  adventureBtn.focus({ preventScroll: true });
 });
 
-themeBtn.innerHTML += `<span class="theme-badge" aria-hidden="true">${icons.palette}</span>`;
-themeBtn.addEventListener('click', openPicker);
+/** Shows the map without running pending story steps. */
+async function showMapQuiet() {
+  stopRound();
+  show('map');
+  worldMap.show(theme, adv(), story, { timer: progress.timer });
+}
+
+adventureBtn.insertAdjacentHTML('beforeend', `<span class="adventure-badge" aria-hidden="true">${icons.compass}</span>`);
+adventureBtn.addEventListener('click', openPicker);
 $('picker-close').innerHTML = icons.cross;
+$('cs-skip').innerHTML = `<span>Skip</span>${icons.skip}`;
 
 // ---------------------------------------------------------------- boot
 
@@ -859,4 +1124,4 @@ applyTheme(theme);
 renderMute();
 renderTimerToggle();
 showMap();
-if (!progress.theme) openPicker();
+if (!progress.adventure) openPicker();

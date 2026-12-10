@@ -40,6 +40,10 @@ export const icons = {
     `<path d="M4.5 12a7.5 7.5 0 102.2-5.3" ${stroke} stroke-width="2.6"/><path d="M4 3.5v4.5h4.5" ${stroke} stroke-width="2.6"/>`,
   ),
   arrow: svg(`<path d="M4 12h15M13 6l6 6-6 6" ${stroke}/>`),
+  play: svg(`<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),
+  skip: svg(`<path d="M5 6v12l8-6zM13 6v12l8-6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`),
+  book: svg(`<path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="2.3"/>`),
+  compass: svg(`<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/>`),
   trophy: svg(
     `<path d="M7 4h10v5a5 5 0 01-10 0z" fill="currentColor"/><path d="M7 6H4v1.5A3.5 3.5 0 007.5 11M17 6h3v1.5a3.5 3.5 0 01-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14v3.5M8 20.5h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`,
   ),

@@ -8,13 +8,15 @@
   --tint-line: #9cc7e4;
   --placeholder: #9fc3dc;
   --map-line: rgba(255, 255, 255, 0.7);
-  --stop-btn-far: rgba(225, 238, 255, 0.92); /* deeper water */
   --stop1: radial-gradient(circle at 35% 30%, #bff3ff, #4cc4ea);
   --stop2: radial-gradient(circle at 35% 30%, #c6f7d9, #3fc77d);
-  --stop3: radial-gradient(circle at 35% 30%, #ffd9e6, #ff7fa8);
-  --stop4: radial-gradient(circle at 35% 30%, #ffe9b8, #d9a441);
-  --stop5: radial-gradient(circle at 35% 30%, #dccfff, #7a5ad6);
-  --stop6: radial-gradient(circle at 35% 30%, #a9c4ff, #24418f);
+  --stop3: radial-gradient(circle at 35% 30%, #d8e6c8, #6f9a5a);
+  --stop4: radial-gradient(circle at 35% 30%, #ffd9e6, #ff7fa8);
+  --stop5: radial-gradient(circle at 35% 30%, #d6f6ff, #3aa6d9);
+  --stop6: radial-gradient(circle at 35% 30%, #ffe9b8, #d9a441);
+  --stop7: radial-gradient(circle at 35% 30%, #c8dcff, #4d7fc4);
+  --stop8: radial-gradient(circle at 35% 30%, #dccfff, #7a5ad6);
+  --stop9: radial-gradient(circle at 35% 30%, #a9c4ff, #24418f);
 }
 
 /* Scene */

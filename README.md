@@ -1,11 +1,16 @@
-# Math Facts Flash Cards
+# Math Facts Adventures
 
-An animated addition flash-card game for kids in K–2. Six levels build up
-addition strategies (counting on, sums to 10, doubles, +9/+10, bridging ten,
-then all mixed), the 10-second timer can be switched off, and there are six
-themes to pick from: Undersea, Outer Space, Dinosaurs, Jungle Safari, Magic
-Rainbow and Construction Site. Plain HTML, CSS and JavaScript modules: no build step, no dependencies, no outside requests. See
-[SPEC.md](SPEC.md) for the full design.
+An animated math adventure game for kids around age 8 (grade 2) to practice
+addition facts. Pick one of six adventures (Undersea, Outer Space, Dinosaurs,
+Jungle Safari, Magic Rainbow, Construction Site). Each has its own story,
+guide, map and music. The player reaches the story's goal by passing nine
+flash-card levels, one addition strategy each: +1, +2, doubles, doubles plus
+one, sums to 10, +10, +9, bridging ten, then all mixed. Before each level the guide
+shows that level's trick with an animated picture, and after a miss it shows
+the trick for that exact fact.
+
+Plain HTML, CSS and JavaScript modules, with no dependencies and no outside
+requests. See [SPEC.md](SPEC.md) for the full design.
 
 ## Run locally
 
@@ -16,10 +21,27 @@ python3 -m http.server 8000
 # then open http://localhost:8000/
 ```
 
+## Stories
+
+The story text lives in Markdown, one file per adventure in `stories/`, plus
+`stories/strategies.md` for the strategy lines and miss-hint templates. After
+editing a story, rebuild the generated module (Node built-ins only, no npm):
+
+```sh
+node tools/build-stories.mjs          # writes js/stories.gen.js
+node tools/build-stories.mjs --check  # fails if js/stories.gen.js is stale
+```
+
+`js/stories.gen.js` is committed, so hosting needs no build step. The build
+fails with a clear message when a scene is missing, a cutscene has the wrong
+number of panels or runs too long or short, a speech bubble is over 20 words or
+3 sentences, a panel has more than 2 bubbles, or an id (backdrop, pose, prop,
+action, beat or music mood) is unknown.
+
 ## Tests
 
-The game logic (facts, levels, scoring, weights, saving, theme data) has unit tests using
-Node's built-in test runner:
+The game logic, story build and adventure data have unit tests using Node's
+built-in test runner. They also check that `js/stories.gen.js` is up to date:
 
 ```sh
 node --test
@@ -34,26 +56,51 @@ and `/ (root)`. All paths are relative, so it works at `<user>.github.io/<repo>/
 
 | File | What it does |
 |------|--------------|
-| `index.html` | All three screens (map, game, results), overlays and the theme picker |
-| `css/style.css` | Layout, controls, shared motion, reduced-motion rules |
-| `css/themes/<id>.css` | One theme's colors, scene styling, mascot motion and timer decoration |
-| `js/main.js` | Screens, round flow, timer, input, effects, theme picker |
+| `index.html` | All screens (map, level intro, game, results), the cutscene layer, dialogs and the adventure picker |
+| `css/style.css` | Layout, controls, map, cutscenes, strategy visuals, shared motion, reduced-motion rules |
+| `css/themes/<id>.css` | One adventure's colors, scene styling, guide motion and timer decoration |
+| `js/main.js` | Screens and flow: map, story steps, level intro, round, miss hints, results, picker |
+| `js/worldmap.js` | The adventure map: world, path, fog, camera, drag to look back, travel animation |
+| `js/cutscene.js` | The cutscene player: panels, poses, props, typed bubbles, beats, skip |
+| `js/typewriter.js` | Typewriter text in reading order, with a full copy for screen readers |
+| `js/visuals.js` | Animated strategy pictures (number line, twins, ten-frames, add ten/nine, make ten, trick cards) |
+| `js/strategies.js` | Which strategy a level teaches and which one fits a fact; hint numbers |
+| `js/pacing.js` | Typing speeds and reading holds (shared by the game and the story build) |
+| `js/music.js` | Generated music per adventure (map, levels, cutscene moods, results sting) |
+| `js/audio.js` | Web Audio sound effects; ducks the music under effects |
+| `js/story-kit.js` | Poses, prop actions and shared beats a story may use |
+| `js/stories.gen.js` | Generated from `stories/*.md`. Do not edit |
 | `js/facts.js` | All facts per operation, and the fact set each level draws from |
 | `js/levels.js` | Level table (fact set per level), timer length, pass mark, stars |
-| `js/round.js` | Deck building, scoring, personal bests, unlocking |
-| `js/weights.js` | Extra-practice weights and weighted picking |
-| `js/storage.js` | `localStorage` record under `mathFacts.v1` |
-| `js/audio.js` | Web Audio sound effects |
-| `js/art.js` | SVG icons and the mascot face kit |
-| `js/themes/<id>.js` | One theme: mascot, map stops, phrases, burst, parade, scene |
-| `js/themes/index.js` | Theme registry (documents the fields a theme provides) |
-| `js/themes/scene.js` | Building blocks for animated background scenes |
-| `js/phrases.js` | Shared plus theme encouragement, rotated without repeats |
+| `js/round.js` | Deck building (with repeats for small fact sets), scoring, personal bests, unlocking |
+| `js/weights.js` | Extra-practice weights (shared by all adventures) and weighted picking |
+| `js/storage.js` | `localStorage` record (version 3, per adventure) under `mathFacts.v1`, with upgrades from versions 1 and 2 |
+| `js/art.js` | SVG icons and the guide face kit |
+| `js/themes/<id>.js` | One adventure: guide, map layout and world art, story props, backdrops, actions, beats, music |
+| `js/themes/index.js` | Adventure registry (documents the fields an adventure provides) |
+| `js/themes/scene.js` | Building blocks for animated background scenes and story props |
+| `js/phrases.js` | Shared plus adventure encouragement, rotated without repeats |
+| `stories/` | The story files (Markdown) |
+| `tools/build-stories.mjs` | Compiles and checks the story files |
+
+## Music
+
+Every track is generated in code from note and pattern data in each
+adventure's `music` field. To use a recorded track instead, add the file
+(e.g. `audio/undersea/map.mp3`) and name it in that adventure's
+`music.files`, e.g. `files: { map: 'audio/undersea/map.mp3' }`. Track ids are
+`map`, `level1`…`level9` and the cutscene moods `mystery`, `happy`,
+`adventure`, `tense` and `triumph`. If a file is missing or fails to load,
+the generated track plays.
+
+## Extending
 
 Adding an operation later: add its facts and fact sets to `OPERATIONS` in
 `facts.js` and a new group to `LEVEL_GROUPS` in `levels.js`.
 
-Adding a theme: write `js/themes/<id>.js` (see the field list at the top of
-`js/themes/index.js`) and `css/themes/<id>.css`, link the stylesheet in
-`index.html`, and add the theme to `THEMES` in `js/themes/index.js`. The tests
-check that every theme provides what the game needs.
+Adding an adventure: write `js/themes/<id>.js` (see the field list at the top
+of `js/themes/index.js`), `css/themes/<id>.css` and `stories/<id>.md`, link the
+stylesheet in `index.html`, add the adventure to `THEMES` in
+`js/themes/index.js`, and run `node tools/build-stories.mjs`. The tests check
+that every adventure provides what the game needs and that every id its story
+uses exists.

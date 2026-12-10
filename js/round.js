@@ -4,9 +4,59 @@ import { factsFor } from './facts.js';
 import { CARDS_PER_ROUND, PASS_CORRECT, nextLevel, starsFor } from './levels.js';
 import { DEFAULT_WEIGHT, pickWeighted } from './weights.js';
 
+/**
+ * A round's 20 cards. A set of 20 or more facts never repeats a fact. A
+ * smaller set shows every fact, then the extra-practice weights pick which
+ * facts get another showing to fill the round, and no fact comes up twice in
+ * a row.
+ */
 export function buildDeck(level, weights = {}, rng = Math.random) {
   const facts = factsFor(level.op, level.set);
-  return pickWeighted(facts, (f) => weights[f.key] ?? DEFAULT_WEIGHT, CARDS_PER_ROUND, rng);
+  const weightOf = (f) => weights[f.key] ?? DEFAULT_WEIGHT;
+  if (facts.length >= CARDS_PER_ROUND) return pickWeighted(facts, weightOf, CARDS_PER_ROUND, rng);
+
+  const counts = new Map(facts.map((f) => [f, 0]));
+  let left = CARDS_PER_ROUND;
+  while (left >= facts.length) {
+    for (const f of facts) counts.set(f, counts.get(f) + 1);
+    left -= facts.length;
+  }
+  for (const f of pickWeighted(facts, weightOf, left, rng)) counts.set(f, counts.get(f) + 1);
+  return spreadOut(counts, rng);
+}
+
+/**
+ * Deals cards (fact -> how many) in a random order with no fact twice in a
+ * row. A fact that would otherwise be left with too many cards to spread out
+ * goes first.
+ */
+function spreadOut(counts, rng) {
+  const deck = [];
+  let remaining = [...counts.values()].reduce((s, n) => s + n, 0);
+  let prev = null;
+  while (remaining > 0) {
+    const open = [...counts].filter(([f, n]) => n > 0 && f !== prev);
+    const forced = open.find(([, n]) => n * 2 > remaining);
+    let fact;
+    if (forced) fact = forced[0];
+    else {
+      const total = open.reduce((s, [, n]) => s + n, 0);
+      let r = rng() * total;
+      fact = open[open.length - 1][0];
+      for (const [f, n] of open) {
+        r -= n;
+        if (r < 0) {
+          fact = f;
+          break;
+        }
+      }
+    }
+    deck.push(fact);
+    counts.set(fact, counts.get(fact) - 1);
+    remaining--;
+    prev = fact;
+  }
+  return deck;
 }
 
 /**
@@ -40,7 +90,7 @@ export function isBetter(candidate, best) {
   return candidate.avgMs < best.avgMs;
 }
 
-/** Records a finished round into the progress object (mutates it). */
+/** Records a finished round into one adventure's progress (mutates it). */
 export function applyResult(progress, level, summary) {
   const rec = (progress.levels[level.id] ??= { stars: 0, best: null, plays: 0 });
   rec.plays += 1;
@@ -53,12 +103,20 @@ export function applyResult(progress, level, summary) {
   const newBest = isBetter(candidate, prevBest);
   if (newBest) rec.best = candidate;
 
+  // Unlock the next level, and any passed levels after it up to the first
+  // one not passed yet (an upgraded record can have stars further along).
   let unlocked = null;
   const next = nextLevel(level.id);
-  if (summary.passed && next && !progress.unlocked.includes(next.id)) {
-    progress.unlocked.push(next.id);
-    unlocked = next;
+  if (summary.passed) {
+    for (let n = next; n; n = nextLevel(n.id)) {
+      if (!progress.unlocked.includes(n.id)) {
+        progress.unlocked.push(n.id);
+        unlocked ??= n;
+      }
+      if (!((progress.levels[n.id]?.stars ?? 0) > 0)) break;
+    }
   }
 
-  return { prevStars, prevBest, newBest, best: rec.best, unlocked, next };
+  const firstPass = summary.passed && prevStars === 0;
+  return { prevStars, prevBest, newBest, best: rec.best, unlocked, next, firstPass };
 }

@@ -1,7 +1,7 @@
 // Construction Site: a dump truck building its way up to the crane top.
 
 import { face, mascot, svg } from '../art.js';
-import { crossers, pick, prop } from './scene.js';
+import { crossers, pick, place, prop, seeded } from './scene.js';
 
 const TRUCK_COLORS = [
   ['#ffc533', '#ff8c1a'],
@@ -88,6 +88,138 @@ function dumpTruck() {
     ${face({ lx: 75, rx: 94, ey: 53, er: 7, my: 74, mx: 84.5, s: 0.8, cheeks: '#ff8f5a', cheekDx: 19, cheekY: 72 })}`);
 }
 
+// ---------------------------------------------------------------- story props (100×100)
+
+const rocksArt = `
+  <ellipse cx="50" cy="88" rx="46" ry="8" fill="#b98b5a" opacity=".6"/>
+  <path d="M10 86 Q8 64 24 60 Q40 58 42 74 Q44 86 10 86 Z" fill="#8a8f99" stroke="#5c616b" stroke-width="3"/>
+  <path d="M40 86 Q38 50 62 46 Q84 46 86 70 Q88 86 40 86 Z" fill="#9aa0aa" stroke="#5c616b" stroke-width="3"/>
+  <path d="M70 88 Q70 76 80 76 Q92 78 92 88 Z" fill="#8a8f99" stroke="#5c616b" stroke-width="3"/>`;
+
+const conesSignArt = `
+  <path d="M60 92 V44" stroke="#5b6b7c" stroke-width="5"/>
+  <rect x="38" y="18" width="46" height="32" rx="5" fill="#ffc533" stroke="#1d2a4a" stroke-width="3"/>
+  <path d="M48 42 l6 -14 l6 14 M66 42 v-14 l8 14 v-14" stroke="#1d2a4a" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  ${[6, 72].map((x) => `<path d="M${x} 90 L${x + 9} 56 H${x + 15} L${x + 24} 90 Z" fill="#ff8c1a"/><path d="M${x + 5} 74 H${x + 19}" stroke="#fff" stroke-width="5"/>`).join('')}`;
+
+const foundationArt = `
+  <path d="M10 70 L50 52 L90 70 L50 88 Z" fill="#b0b8c4" stroke="#6b7480" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M10 70 V78 L50 96 L90 78 V70" fill="#8a929e" stroke="#6b7480" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 61 L70 79 M50 52 V88 M70 61 L30 79" stroke="#6b7480" stroke-width="2" opacity=".5"/>
+  <path d="M24 64 V40 M50 52 V26 M76 64 V40" stroke="#ff6b4a" stroke-width="4"/>`;
+
+const bridgeArt = `
+  <path d="M0 76 Q50 70 100 76 V100 H0 Z" fill="#4dabf7"/>
+  <path d="M6 86 q8 -4 16 0 M60 90 q8 -4 16 0" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>
+  <rect x="0" y="50" width="100" height="10" fill="#8a929e" stroke="#5c616b" stroke-width="2"/>
+  <path d="M10 60 Q50 92 90 60" fill="none" stroke="#ff6b4a" stroke-width="5"/>
+  <path d="M30 60 V74 M50 60 V78 M70 60 V74" stroke="#ff6b4a" stroke-width="3"/>
+  <path d="M0 50 L20 30 L40 50 L60 30 L80 50 L100 30" fill="none" stroke="#ffc533" stroke-width="4"/>`;
+
+const tunnelArt = `
+  <path d="M0 96 Q10 30 50 24 Q90 30 100 96 Z" fill="#7fb86a"/>
+  <path d="M26 96 V64 Q50 40 74 64 V96 Z" fill="#2b2f3a"/>
+  <path d="M26 96 V64 Q50 40 74 64 V96" fill="none" stroke="#9aa0aa" stroke-width="5"/>
+  <g fill="#ffe066"><circle cx="36" cy="60" r="4"/><circle cx="50" cy="52" r="4"/><circle cx="64" cy="60" r="4"/></g>
+  <g fill="#ffe066" opacity=".3"><circle cx="36" cy="60" r="9"/><circle cx="50" cy="52" r="9"/><circle cx="64" cy="60" r="9"/></g>`;
+
+const towerArt = `
+  <rect x="30" y="20" width="40" height="76" fill="#d9a066" stroke="#9a6233" stroke-width="3"/>
+  <path d="M30 40 H70 M30 58 H70 M30 76 H70" stroke="#9a6233" stroke-width="2"/>
+  <g fill="#bfe8ff"><rect x="38" y="46" width="8" height="8"/><rect x="54" y="46" width="8" height="8"/><rect x="38" y="64" width="8" height="8"/><rect x="54" y="64" width="8" height="8"/></g>
+  <path d="M26 20 L50 4 L74 20 Z" fill="#ff6b4a" stroke="#c7442a" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="42" y="82" width="16" height="14" fill="#6e4420"/>`;
+
+const clockArt = `
+  <circle cx="50" cy="50" r="40" fill="#fffdf5" stroke="#9a6233" stroke-width="6"/>
+  ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
+    const a = (i * Math.PI) / 6;
+    return `<circle cx="${(50 + 31 * Math.sin(a)).toFixed(1)}" cy="${(50 - 31 * Math.cos(a)).toFixed(1)}" r="${i % 3 ? 2 : 3.5}" fill="#1d2a4a"/>`;
+  }).join('')}
+  <path d="M50 50 V24 M50 50 L66 58" stroke="#1d2a4a" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="50" cy="50" r="4" fill="#ff6b4a"/>`;
+
+const brickStackArt = (() => {
+  let out = '<rect x="10" y="86" width="80" height="8" rx="2" fill="#9c6b3f"/>';
+  const rows = [[14, 72, 4], [22, 58, 3], [30, 44, 2], [38, 30, 1]];
+  for (const [x, y, n] of rows) {
+    for (let i = 0; i < n; i++) out += `<rect x="${x + i * 18}" y="${y}" width="17" height="13" rx="2" fill="#d9603b" stroke="#8a3520" stroke-width="2"/>`;
+  }
+  return out;
+})();
+
+const steamrollerArt = `
+  <rect x="8" y="78" width="88" height="6" rx="3" fill="#5b6b7c"/>
+  <rect x="44" y="30" width="34" height="32" rx="4" fill="#ffd43b" stroke="#c99a00" stroke-width="3"/>
+  <rect x="50" y="36" width="20" height="14" rx="3" fill="#a5d8ff" stroke="#c99a00" stroke-width="2"/>
+  <path d="M40 26 H82" stroke="#c99a00" stroke-width="5" stroke-linecap="round"/>
+  <rect x="30" y="54" width="56" height="16" rx="4" fill="#ffd43b" stroke="#c99a00" stroke-width="3"/>
+  <rect x="6" y="50" width="34" height="28" rx="14" fill="#7f8fa6" stroke="#4a5a6c" stroke-width="3"/>
+  <circle cx="74" cy="72" r="10" fill="#2b2f3a"/><circle cx="74" cy="72" r="4" fill="#c9d4e0"/>
+  <path d="M12 60 H34 M12 68 H34" stroke="#4a5a6c" stroke-width="2" opacity=".6"/>`;
+
+const paintFlagsArt = `
+  <path d="M4 14 Q50 30 96 14" stroke="#5b6b7c" stroke-width="2" fill="none"/>
+  <path d="M12 17 L18 32 L24 20 Z" fill="#ff6b6b"/><path d="M30 22 L36 37 L42 24 Z" fill="#ffd43b"/>
+  <path d="M48 24 L54 39 L60 24 Z" fill="#4dabf7"/><path d="M66 22 L72 37 L78 20 Z" fill="#69db7c"/>
+  <path d="M82 18 L88 32 L94 15 Z" fill="#c3a6ff"/>
+  <rect x="12" y="56" width="28" height="34" rx="3" fill="#dfe7f2" stroke="#7f8fa6" stroke-width="2.5"/>
+  <path d="M12 60 H40 V66 Q34 72 30 66 Q24 74 20 66 Q16 70 12 66 Z" fill="#ff6b6b"/>
+  <rect x="48" y="62" width="24" height="28" rx="3" fill="#dfe7f2" stroke="#7f8fa6" stroke-width="2.5"/>
+  <path d="M48 66 H72 V71 Q66 76 62 71 Q56 78 52 71 L48 72 Z" fill="#4dabf7"/>
+  <path d="M78 90 L86 58 L92 60 L84 90 Z" fill="#9c6b3f"/><path d="M84 52 L94 55 L92 62 L84 59 Z" fill="#ffd43b"/>`;
+
+const burst = (x, y, c) =>
+  [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+    const a = (i * Math.PI) / 4;
+    return `<path d="M${x + 6 * Math.cos(a)} ${y + 6 * Math.sin(a)} L${(x + 16 * Math.cos(a)).toFixed(1)} ${(y + 16 * Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+  }).join('');
+const fireworksArt = burst(24, 26, '#ff6b6b') + burst(74, 20, '#ffd43b') + burst(52, 56, '#4dabf7') + burst(20, 72, '#69db7c') + burst(80, 70, '#c3a6ff');
+const clockFireworksArt = place(fireworksArt, 0, -6, 1) + place(towerArt, 22, 26, 0.6) + place(clockArt, 37, 28, 0.26);
+
+// ---------------------------------------------------------------- map
+
+const hardHat = svg(
+  `<path d="M6 40 Q6 14 30 12 Q54 14 54 40 Z" fill="#ffc533" stroke="#c98f00" stroke-width="3"/>
+   <path d="M26 12 H34 V38 H26 Z" fill="#ffd966" stroke="#c98f00" stroke-width="2"/>
+   <rect x="2" y="38" width="56" height="9" rx="4.5" fill="#ffb000" stroke="#c98f00" stroke-width="3"/>`,
+  '0 0 60 52',
+);
+
+function townWorld() {
+  const r = seeded(13);
+  let houses = '';
+  const spots = [[420, 1500], [1100, 1600], [1420, 1560], [2000, 1600], [300, 900], [480, 560], [1060, 560], [180, 300], [2280, 1080], [1000, 260], [1400, 300], [300, 1150]];
+  spots.forEach(([x, y], i) => {
+    const c = pick(['#ff8f8f', '#ffc078', '#91a7ff', '#8ce99a', '#faa2c1'], i);
+    houses += `<rect x="${x - 50}" y="${y - 40}" width="100" height="80" rx="6" fill="${c}" stroke="#5b6b7c" stroke-width="4"/>
+      <path d="M${x - 50} ${y} H${x + 50}" stroke="#5b6b7c" stroke-width="3" opacity=".4"/>`;
+  });
+  let trees = '';
+  for (let i = 0; i < 52; i++) {
+    const x = r() * 2400;
+    const y = r() * 1900;
+    if (y > 1240 && y < 1440) continue;
+    trees += `<circle cx="${x}" cy="${y}" r="${18 + r() * 14}" fill="${pick(['#40c057', '#2f9e44', '#69db7c'], i)}" opacity=".9"/>`;
+  }
+  let bricks = '';
+  for (const [x, y] of [[520, 950], [560, 1080], [880, 950]]) {
+    for (let k = 0; k < 3; k++) bricks += `<rect x="${x}" y="${y + k * 22}" width="70" height="20" rx="3" fill="#d9603b" stroke="#8a3520" stroke-width="3"/>`;
+  }
+  return `
+    <rect width="2400" height="1900" fill="#a9d98b"/>
+    ${trees}
+    <path d="M0 1260 Q600 1360 1200 1300 T2400 1280 V1420 Q1800 1440 1200 1430 T0 1400 Z" fill="#4dabf7"/>
+    <path d="M100 1330 q30 -10 60 0 M1000 1360 q30 -10 60 0 M1700 1340 q30 -10 60 0" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/>
+    <ellipse cx="1250" cy="1020" rx="250" ry="170" fill="#74b65f"/>
+    <ellipse cx="1250" cy="1000" rx="170" ry="110" fill="#8bc879"/>
+    <rect x="1580" y="140" width="760" height="640" rx="30" fill="#e9ddc4" stroke="#c9b48a" stroke-width="6"/>
+    <circle cx="1950" cy="420" r="60" fill="#a5d8ff" stroke="#c9b48a" stroke-width="6"/>
+    <rect x="100" y="1610" width="260" height="180" rx="20" fill="#c9a26b" opacity=".8"/>
+    <rect x="460" y="920" width="500" height="200" rx="16" fill="#d8c3a5" opacity=".7"/>
+    ${bricks}${houses}`;
+}
+
 export default {
   id: 'construction',
   name: 'Construction Site',
@@ -100,8 +232,11 @@ export default {
     { name: 'Dirt Lot', icon: '🚧' },
     { name: 'Dig Site', icon: '⛏️' },
     { name: 'Bridge', icon: '🌉' },
+    { name: 'Brick Yard', icon: '🧱' },
     { name: 'Tunnel', icon: '🚇' },
+    { name: 'Main Street', icon: '🛣️' },
     { name: 'Tower', icon: '🏢' },
+    { name: 'Paint Shop', icon: '🎨' },
     { name: 'Crane Top', icon: '🏗️' },
   ],
   phrases: {
@@ -136,5 +271,71 @@ export default {
       duration: [14, 22],
       make: (i) => truckSVG(pick(TRUCK_COLORS, i)),
     });
+  },
+  guide: { name: 'Dusty', voice: 520 },
+  playerIcon: hardHat,
+  counter: { shape: 'brick', colors: ['#e8590c', '#1c7ed6'] },
+
+  map: {
+    size: [2400, 1900],
+    // A top-down town: roads with right-angle turns, over the river, through the hill, into the town square.
+    stops: [[230, 1700], [720, 1700], [720, 1340], [720, 1020], [1250, 1020], [1750, 1020], [1750, 620], [2150, 620], [2150, 280]],
+    via: [[], [], [], [], [], [], [], []],
+    style: 'road',
+    fog: '#5f6b52',
+    world: townWorld,
+  },
+
+  story: {
+    backdrops: {
+      dusty: { filter: 'sepia(.45) saturate(1.1)' },
+      river: { filter: 'hue-rotate(15deg) saturate(1.1)' },
+      tunnel: { filter: 'brightness(.45)' },
+      evening: { filter: 'brightness(.85) saturate(1.2)', tint: 'rgba(255, 150, 80, .18)' },
+      festival: { filter: 'brightness(.55) hue-rotate(20deg) saturate(1.3)', tint: 'rgba(30, 20, 90, .25)' },
+    },
+    props: {
+      rocks: rocksArt,
+      'cones-sign': conesSignArt,
+      foundation: foundationArt,
+      bridge: bridgeArt,
+      bricks: brickStackArt,
+      'tunnel-lights': tunnelArt,
+      steamroller: steamrollerArt,
+      tower: towerArt,
+      'paint-flags': paintFlagsArt,
+      clock: clockArt,
+      fireworks: fireworksArt,
+      'clock-fireworks': clockFireworksArt,
+    },
+    actions: {
+      'rocks-roll': { target: 'rocks', anim: 'exit' },
+      'sign-up': { target: 'cones-sign', anim: 'bounce' },
+      'foundation-set': { target: 'foundation', anim: 'grow' },
+      'bridge-builds': { target: 'bridge', anim: 'grow' },
+      'lights-on': { target: 'tunnel-lights', anim: 'glow' },
+      'tower-grows': { target: 'tower', anim: 'grow' },
+      'clock-ticks': { target: 'clock', anim: 'spin' },
+      'fireworks-burst': { target: 'fireworks', anim: 'grow' },
+      'bricks-stack': { target: 'bricks', anim: 'grow' },
+      'roller-rolls': { target: 'steamroller', anim: 'enter' },
+      'flags-wave': { target: 'paint-flags', anim: 'bounce' },
+    },
+    beats: {
+      'drive-across': { target: 'guide', anim: 'cross', ms: 2000 },
+      'dump-load': { target: 'guide', anim: 'wobble', ms: 1400 },
+    },
+  },
+
+  music: {
+    root: 60,
+    scale: 'major',
+    lead: 'pluck',
+    pad: 'warm',
+    bass: 'synth',
+    drums: 'clank',
+    map: { bpm: 108, chords: [1, 4, 5, 4], melody: "1 . 1 . 5 . 3 . | 4 . 4 . 6 . 4 . | 5 . 5 . 7 . 2' . | 1' . 5 . 3 . 1 ." },
+    levelBpm: 82,
+    files: {},
   },
 };
