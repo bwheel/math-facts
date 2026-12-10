@@ -14,26 +14,25 @@ requests. See [docs/SPEC.md](docs/SPEC.md) for the full design.
 
 ## Run locally
 
-ES modules need to be served over HTTP (opening `index.html` as a file won't work):
+Needs Node 24 (see `.nvmrc`).
 
 ```sh
-python3 -m http.server 8000
-# then open http://localhost:8000/
+npm install
+npm run dev       # dev server with live reload
+npm run build     # production build in dist/
+npm run preview   # serve dist/ locally
 ```
 
 ## Stories
 
 The story text lives in Markdown, one file per adventure in `stories/`, plus
-`stories/strategies.md` for the strategy lines and miss-hint templates. After
-editing a story, rebuild the generated module (Node built-ins only, no npm):
+`stories/strategies.md` for the strategy lines and miss-hint templates. They
+compile into `src/story/stories.gen.js`, which is generated and not committed:
+`npm run dev`, `npm run build` and `npm test` build it, and the dev server
+rebuilds it and reloads the page when a story file changes. To build it by hand:
+`npm run stories`.
 
-```sh
-node scripts/build-stories.mjs          # writes src/story/stories.gen.js
-node scripts/build-stories.mjs --check  # fails if src/story/stories.gen.js is stale
-```
-
-`src/story/stories.gen.js` is committed, so hosting needs no build step. The build
-fails with a clear message when a scene is missing, a cutscene has the wrong
+The story build fails with a clear message when a scene is missing, a cutscene has the wrong
 number of panels or runs too long or short, a speech bubble is over 20 words or
 3 sentences, a panel has more than 2 bubbles, or an id (backdrop, pose, prop,
 action, beat or music mood) is unknown.
@@ -41,10 +40,10 @@ action, beat or music mood) is unknown.
 ## Tests
 
 The game logic, story build and adventure data have unit tests using Node's
-built-in test runner. They also check that `src/story/stories.gen.js` is up to date:
+built-in test runner (the story module is rebuilt first):
 
 ```sh
-node --test
+npm test
 ```
 
 ## Deploy

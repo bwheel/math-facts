@@ -157,10 +157,10 @@ test('melodies parse and every track compiles for every adventure', () => {
 
 // ---------------------------------------------------------------- story build
 
-test('src/story/stories.gen.js is up to date with the story files', () => {
+test('the story files build without errors, and the tests use a fresh build', () => {
   const { code, errors } = buildStories();
   assert.deepEqual(errors, []);
-  assert.equal(readFileSync(OUT_FILE, 'utf8'), code, 'run: node scripts/build-stories.mjs');
+  assert.equal(readFileSync(OUT_FILE, 'utf8'), code, 'stale src/story/stories.gen.js; run: npm run stories');
 });
 
 const undersea = THEMES.find((t) => t.id === 'undersea');

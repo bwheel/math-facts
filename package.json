@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "stories": "node scripts/build-stories.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "pretest": "npm run -s stories"
   },
   "devDependencies": {
     "vite": "^8.4.2"
