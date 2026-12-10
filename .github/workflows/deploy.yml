@@ -1,7 +1,10 @@
 name: CI / Deploy
 
 # Every push and pull request runs the checks and the build.
-# Pushes to master (and manual runs on master) then deploy to GitHub Pages.
+# Pushes to master (and manual runs on master) then deploy to GitHub Pages,
+# but only when the repository variable DEPLOY_PAGES is "true"
+# (Settings -> Secrets and variables -> Actions -> Variables). Pages needs a
+# public repo or a paid plan; until then the site is run locally only.
 on:
   push:
     branches: [master]
@@ -42,14 +45,14 @@ jobs:
         run: npm run build
 
       - name: Upload site
-        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        if: vars.DEPLOY_PAGES == 'true' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    if: vars.DEPLOY_PAGES == 'true' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write

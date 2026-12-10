@@ -108,6 +108,10 @@ and a CSS import would break it there.
 
 ## Notes
 
+- Hosting (2026-12-10): the repo is private and the plan does not include
+  Pages, so the site is run locally for now. CI still runs every check; the
+  deploy job only runs when the repository variable `DEPLOY_PAGES` is `true`.
+
 - Linter: Biome over ESLint + Prettier: one fast tool with less config.
 - Branch: only `master` exists; push it and make it the default on GitHub.
 - Vite adds hashes to asset names. Saved progress is unaffected because it

@@ -70,13 +70,20 @@ CI fails on type errors.
 npm run typecheck
 ```
 
-## Deploy
+## CI and deploy
 
-GitHub Actions (`.github/workflows/deploy.yml`) runs the tests and the build on
-every push and pull request. Pushes to `master` then deploy `dist/` to GitHub
-Pages. One-time setup: Settings → Pages → Source: **GitHub Actions**. Asset paths
-are relative, so the site works at `<user>.github.io/<repo>/`. Dependabot
+GitHub Actions (`.github/workflows/deploy.yml`) runs the lint, type check, tests
+and build on every push and pull request. Dependabot
 (`.github/dependabot.yml`) opens weekly update PRs for npm packages and actions.
+
+The site is run locally for now (`npm run dev`, or `npm run build && npm run
+preview`). The workflow can also deploy `dist/` to GitHub Pages on pushes to
+`master`. That needs a public repo or a paid GitHub plan, then:
+
+1. Settings → Pages → Source: **GitHub Actions**.
+2. Settings → Secrets and variables → Actions → Variables: add `DEPLOY_PAGES` = `true`.
+
+Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 
 ## Layout
 
