@@ -12,10 +12,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "stories": "node scripts/build-stories.mjs",
-    "test": "node --test",
-    "pretest": "npm run -s stories"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage"
   },
   "devDependencies": {
-    "vite": "^8.4.2"
+    "@vitest/coverage-v8": "^5.1.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,8 +1,8 @@
-// Run with: node --test
+// Run with: npm test
 // Strategies, text pacing, music data, the story build and each adventure's data.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { allFacts, factsFor, makeAdditionFact } from '../../src/game/facts.js';
 import { LEVELS } from '../../src/game/levels.js';

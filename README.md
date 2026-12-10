@@ -39,11 +39,14 @@ action, beat or music mood) is unknown.
 
 ## Tests
 
-The game logic, story build and adventure data have unit tests using Node's
-built-in test runner (the story module is rebuilt first):
+The game logic, story build and adventure data have unit tests in
+`tests/unit/`, run with [Vitest](https://vitest.dev). The story module is
+rebuilt first, and a story error fails the run.
 
 ```sh
-npm test
+npm test               # run once
+npm run test:watch     # rerun on changes (including story edits)
+npm run coverage       # coverage report in the terminal and coverage/
 ```
 
 ## Deploy

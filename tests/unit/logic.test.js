@@ -1,6 +1,6 @@
-// Run with: node --test
+// Run with: npm test
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 
 import { additionFacts, allFacts, factsFor } from '../../src/game/facts.js';
 import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, TIMER_SECONDS, nextLevel, starsFor } from '../../src/game/levels.js';
