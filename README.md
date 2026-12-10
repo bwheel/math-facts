@@ -49,6 +49,19 @@ npm run test:watch     # rerun on changes (including story edits)
 npm run coverage       # coverage report in the terminal and coverage/
 ```
 
+### Browser smoke tests (local only)
+
+`tests/e2e/` has [Playwright](https://playwright.dev) tests that build the game
+and drive it in Chromium: every adventure starts and reaches its map, and level
+1 plays a right answer, a wrong answer with its hint, and keeps progress after a
+reload. Any page or console error fails a test. They are not run in CI.
+
+```sh
+npx playwright install chromium   # once
+npm run e2e
+npx playwright show-report        # after a failure: screenshots and traces
+```
+
 ## Lint and format
 
 [Biome](https://biomejs.dev) lints and formats the JavaScript, CSS and JSON
