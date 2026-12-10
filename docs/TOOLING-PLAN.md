@@ -4,6 +4,11 @@ Decisions: Vite bundler, Biome (lint + format), TypeScript `checkJs`, Vitest,
 Playwright for local use only (not in CI), a `src/` + `public/` layout, and
 deploy to GitHub Pages from `master` (`git@github.com:bwheel/math-facts.git`).
 
+**Status (2026-12-10): all nine phases are done.** Two items differ from the
+plan: the Pages deploy is switched off (see Notes), and `public/` is created
+only when the first audio file is added. Follow-ups: turn on TypeScript
+`strict`, and consider converting test assertions to Vitest's `expect`.
+
 ## Target layout (moved with `git mv` to keep history)
 
 ```

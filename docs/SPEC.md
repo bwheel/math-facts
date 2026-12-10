@@ -18,7 +18,7 @@ The guide talks to the player in typed-out text (there is no voice) and calls th
 | Story | None | Opening, between-level and ending cutscenes, which can be rewatched |
 | Text | Appears all at once | Typewriter reveal, in reading order |
 | Music | None | Map, level and cutscene music for each adventure |
-| Build | No build step | A small Node script compiles the Markdown stories into a JS module, which is committed |
+| Build | No build step | Vite bundles the game into `dist/`; the Markdown stories compile into a JS module as part of the build |
 
 ## Scope
 
@@ -385,7 +385,7 @@ Unchanged from v1. Weights are shared by all adventures, since they describe the
 - The music fades and crossfades between screens and never cuts off abruptly.
 - Music ducks under sound effects and under the level intro's demo blips.
 - Level intros, the countdown and miss hints keep the level loop playing, quietly.
-- **Source:** tracks are generated in code with the Web Audio API, from note and pattern data per adventure. Audio files are allowed: any track may name an audio file (e.g. `audio/undersea/map.mp3`) to use in its place, with no code changes. If a file is missing or fails to load, the generated track plays.
+- **Source:** tracks are generated in code with the Web Audio API, from note and pattern data per adventure. Audio files are allowed: any track may name an audio file (e.g. `audio/undersea/map.mp3`, stored as `public/audio/undersea/map.mp3`) to use in its place, with no code changes. If a file is missing or fails to load, the generated track plays.
 - Browsers only allow audio after a tap, so music starts on the player's first tap or key press.
 - The **single mute button** turns off all sound: music, effects and typing ticks.
 
@@ -468,8 +468,8 @@ music: triumph
 
 ### Build
 
-- `node scripts/build-stories.mjs` reads `stories/*.md` and writes `src/story/stories.gen.js`, a plain JS module the game imports. It uses Node built-ins only (no npm packages).
-- **The generated file is committed**, so GitHub Pages still serves the repo with no build on the server, and the game runs locally with `python3 -m http.server`.
+- `scripts/build-stories.mjs` reads `stories/*.md` and writes `src/story/stories.gen.js`, a plain JS module the game imports. It uses Node built-ins only.
+- **The generated file is not committed.** A Vite plugin (`scripts/vite-plugin-stories.mjs`) builds it whenever `npm run dev`, `npm run build` or `npm test` starts, and the dev server rebuilds it and reloads the page when a story file changes. `npm run stories` builds it by hand.
 - The build **fails with a clear message** when:
   - a scene is missing;
   - a cutscene has fewer than 3 or more than 5 panels;
@@ -477,7 +477,7 @@ music: triumph
   - a panel has more than 2 bubbles;
   - a cutscene's estimated length (typing + reading hold + beats) is outside 0.5–1.5 minutes;
   - a backdrop, pose, prop, action, beat or music id is unknown.
-- `node --test` includes a test that `src/story/stories.gen.js` matches what the build would produce from the current story files, so a stale generated file is caught.
+- A story error fails `npm run build` and `npm test`. In the dev server it shows in the browser and terminal, and the last good stories keep playing.
 
 ## Saving
 
@@ -510,6 +510,8 @@ music: triumph
 
 ## Code layout
 
+- `src/` holds the game: `main.js` (screens and flow), `game/` (facts, levels, rounds, weights, saving, strategies, pacing), `ui/` (map, cutscenes, typewriter, strategy visuals, icons), `audio/` (sound effects, music), `story/` (story kit, phrases, generated stories), `themes/` (one module and one stylesheet per adventure, plus the registry and scene helpers) and `styles/` (shared stylesheet).
+- `stories/` holds the story files, `scripts/` the story build, `tests/unit/` the unit tests and `tests/e2e/` the browser smoke tests.
 - Each adventure is a code module (`src/themes/<id>.js`) plus a stylesheet (`src/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path), story props, backdrops, actions and beats, and its music data.
 - Story text comes only from `src/story/stories.gen.js`. The code contains no story lines.
 - All art is drawn in code (inline SVG and CSS). Map stop icons are emoji.
@@ -517,10 +519,14 @@ music: triumph
 
 ## Tech and hosting
 
-- Plain HTML, CSS and JavaScript (ES modules), with no framework and no runtime dependencies.
-- One **authoring build step**, for the stories only (see [Build](#build)). Its output is committed, so hosting needs no build.
-- Hosted on **GitHub Pages**. `index.html` sits at the repo root, and Pages serves it straight from the default branch.
-- All links between files are relative paths, so the game works both at `<user>.github.io/<repo>/` and on a local dev server.
+- Plain HTML, CSS and JavaScript (ES modules), with no framework and no runtime dependencies. npm packages are development tools only:
+  - **Vite**: dev server and production build (bundled, minified, hashed files in `dist/`), plus the story build (see [Build](#build));
+  - **Vitest**: unit tests; **Playwright**: browser smoke tests, run locally only;
+  - **Biome**: lint and formatting; **TypeScript**: type checks the JavaScript (`checkJs`, types from JSDoc, no `.ts` files).
+- **CI:** GitHub Actions runs the lint, type check, unit tests and build on every push and pull request.
+- **Hosting:** the workflow can deploy `dist/` to **GitHub Pages** on pushes to the default branch. It is off for now (the repository variable `DEPLOY_PAGES` turns it on), and the game runs locally with `npm run dev` or `npm run preview`.
+- The build uses relative paths, so the game works both at `<user>.github.io/<repo>/` and on a local server.
+- Optional audio files live in `public/` and are copied into the build as they are.
 - Fonts are system fonts or one self-hosted web font. Optional audio files are self-hosted. There are no outside requests (no CDNs, analytics or tracking).
 
 ## Out of scope for v2
