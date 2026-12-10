@@ -1,0 +1,133 @@
+/* Outer Space: deep purple sky, twinkling stars, planets and rockets. */
+
+[data-theme="space"] {
+  --bg: linear-gradient(180deg, #0b0f33 0%, #1a1650 35%, #33206b 70%, #4a2a7a 100%);
+  --shade: 8, 6, 40;
+  --accent: #6c4ce0;
+  --tint: #ece8ff;
+  --tint-line: #b9aef0;
+  --placeholder: #a99de0;
+  --map-line: rgba(255, 230, 150, 0.75);
+  --stop1: radial-gradient(circle at 35% 30%, #ffe1c2, #ff9f43);
+  --stop2: radial-gradient(circle at 35% 30%, #ffffff, #b9c1d3);
+  --stop3: radial-gradient(circle at 35% 30%, #ffb3a1, #e0533a);
+  --stop4: radial-gradient(circle at 35% 30%, #e3d3bf, #8a6f55);
+  --stop5: radial-gradient(circle at 35% 30%, #ffe2a8, #e8a03c);
+  --stop6: radial-gradient(circle at 35% 30%, #e0c3ff, #5b2fb3);
+}
+
+/* Scene */
+
+.sp-nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(255, 120, 200, 0.18), transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(100, 180, 255, 0.18), transparent 55%);
+}
+
+.sp-star {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}
+
+.sp-planet {
+  right: -40px;
+  top: 14%;
+  width: 220px;
+  height: 220px;
+  opacity: 0.9;
+  animation: sp-drift 10s ease-in-out infinite alternate;
+}
+
+.sp-moon {
+  left: -70px;
+  bottom: -50px;
+  width: 240px;
+  height: 240px;
+  opacity: 0.85;
+}
+
+@keyframes sp-drift {
+  from { transform: translateY(-10px) rotate(-3deg); }
+  to { transform: translateY(10px) rotate(3deg); }
+}
+
+.sp-shoot {
+  position: absolute;
+  top: 10%;
+  left: -10%;
+  width: 120px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, #fff);
+  opacity: 0;
+  animation: sp-shoot 7s ease-in infinite;
+}
+
+.sp-shoot-2 {
+  top: 38%;
+  animation-delay: 3.5s;
+  animation-duration: 9s;
+}
+
+@keyframes sp-shoot {
+  0%, 80% { transform: translate(0, 0) rotate(20deg); opacity: 0; }
+  82% { opacity: 1; }
+  100% { transform: translate(80vw, 30vh) rotate(20deg); opacity: 0; }
+}
+
+[data-theme="space"] .flame {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: sp-flicker 0.15s ease-in-out infinite alternate;
+}
+
+@keyframes sp-flicker {
+  from { transform: scaleX(0.7); }
+  to { transform: scaleX(1.15); }
+}
+
+/* Mascot: wobbling antenna */
+
+[data-theme="space"] .m-antenna {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sp-antenna 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes sp-antenna {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(10deg); }
+}
+
+/* Timer: a fuel gauge with tick marks and twinkles */
+
+[data-theme="space"] .timer-track {
+  background: rgba(8, 6, 40, 0.6);
+  border-color: #c9d4e3;
+}
+
+[data-theme="space"] .timer-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(255, 255, 255, 0.45) 22px 25px);
+}
+
+[data-theme="space"] .timer-fill i {
+  display: block;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  background: #fff;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: twinkle 0.9s ease-in-out infinite alternate;
+}
+
+[data-theme="space"] .timer-fill i:nth-child(1) { left: 14%; }
+[data-theme="space"] .timer-fill i:nth-child(2) { left: 40%; animation-delay: -0.3s; }
+[data-theme="space"] .timer-fill i:nth-child(3) { left: 66%; animation-delay: -0.6s; }
+[data-theme="space"] .timer-fill i:nth-child(4) { left: 88%; animation-delay: -0.8s; }

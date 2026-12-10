@@ -1,0 +1,89 @@
+/* Magic Rainbow: a pastel sky, a big rainbow, clouds, sparkles and hearts. */
+
+[data-theme="rainbow"] {
+  --bg: linear-gradient(180deg, #6a4cc9 0%, #9a68dc 30%, #d77fc9 62%, #f6a8cf 85%, #ffd1e3 100%);
+  --shade: 60, 20, 90;
+  --accent: #b04fd0;
+  --tint: #f6ecff;
+  --tint-line: #d9bdf2;
+  --placeholder: #bf9ddf;
+  --map-line: rgba(255, 255, 255, 0.85);
+  --stop1: radial-gradient(circle at 35% 30%, #fff6b0, #ffc533);
+  --stop2: radial-gradient(circle at 35% 30%, #ffd6e7, #ff7fa8);
+  --stop3: radial-gradient(circle at 35% 30%, #d6f6ff, #4cc4ea);
+  --stop4: radial-gradient(circle at 35% 30%, #ffffff, #c4cdf0);
+  --stop5: radial-gradient(circle at 35% 30%, #fff1b8, #f0a92a);
+  --stop6: radial-gradient(circle at 35% 30%, #e6d8ff, #8f6ae0);
+}
+
+/* Scene */
+
+.rb-arc {
+  left: 50%;
+  bottom: -10px;
+  width: min(900px, 130vw);
+  height: min(450px, 65vw);
+  transform: translateX(-50%);
+  opacity: 0.4;
+}
+
+.rb-sparkle {
+  background: #fff;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+.rb-cloud {
+  opacity: 0.85;
+}
+
+.rb-cloud .sc-inner svg {
+  animation-duration: 4s;
+}
+
+.rb-heart {
+  background: rgba(255, 255, 255, 0.85);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C5 15.5 2 11.5 2 7.8A4.8 4.8 0 0112 5a4.8 4.8 0 0110 2.8C22 11.5 19 15.5 12 21z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C5 15.5 2 11.5 2 7.8A4.8 4.8 0 0112 5a4.8 4.8 0 0110 2.8C22 11.5 19 15.5 12 21z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.rb-heart:nth-child(3n) {
+  background: rgba(255, 143, 177, 0.9);
+}
+
+/* Mascot: shimmering horn */
+
+[data-theme="rainbow"] .m-horn {
+  animation: rb-horn 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes rb-horn {
+  from { filter: drop-shadow(0 0 0 rgba(255, 247, 176, 0)); }
+  to { filter: drop-shadow(0 0 6px rgba(255, 247, 176, 1)); }
+}
+
+/* Timer: a rainbow shimmer and sparkles */
+
+[data-theme="rainbow"] .timer-fill::before {
+  content: "";
+  position: absolute;
+  inset: 3px 8px auto;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff6b6b, #ffa94d, #ffd43b, #69db7c, #4dabf7, #9775fa);
+  opacity: 0.85;
+}
+
+[data-theme="rainbow"] .timer-fill i {
+  display: block;
+  bottom: 3px;
+  width: 9px;
+  height: 9px;
+  background: #fff;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: twinkle 0.8s ease-in-out infinite alternate;
+}
+
+[data-theme="rainbow"] .timer-fill i:nth-child(1) { left: 16%; }
+[data-theme="rainbow"] .timer-fill i:nth-child(2) { left: 42%; animation-delay: -0.3s; }
+[data-theme="rainbow"] .timer-fill i:nth-child(3) { left: 67%; animation-delay: -0.5s; }
+[data-theme="rainbow"] .timer-fill i:nth-child(4) { left: 89%; animation-delay: -0.7s; }

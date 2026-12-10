@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Math Facts Flash Cards</title>
+  <meta name="description" content="Timed addition flash cards for kids, with themes to pick from: undersea, space, dinosaurs, jungle, rainbow and construction.">
+  <meta name="theme-color" content="#1679b8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%99%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/themes/undersea.css">
+  <link rel="stylesheet" href="css/themes/space.css">
+  <link rel="stylesheet" href="css/themes/dinosaurs.css">
+  <link rel="stylesheet" href="css/themes/jungle.css">
+  <link rel="stylesheet" href="css/themes/rainbow.css">
+  <link rel="stylesheet" href="css/themes/construction.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-theme="undersea">
+  <div id="scene" class="scene" aria-hidden="true"></div>
+
+  <button id="mute-btn" class="icon-btn mute-btn" type="button" aria-pressed="false" aria-label="Mute sound"></button>
+  <button id="timer-btn" class="icon-btn timer-btn" type="button" aria-pressed="true" aria-label="Timer is on. Turn timer off"></button>
+
+  <main>
+    <!-- Level map -->
+    <section id="screen-map" class="screen screen-map" hidden aria-labelledby="map-title">
+      <header class="map-header">
+        <button id="theme-btn" class="theme-btn" type="button" aria-label="Change theme"><span class="mascot mascot-map" data-mascot></span></button>
+        <div>
+          <h1 id="map-title">Math Facts</h1>
+          <p class="subtitle" id="map-subtitle"></p>
+        </div>
+      </header>
+      <div class="map-wrap">
+        <svg class="map-line" id="map-line" aria-hidden="true"></svg>
+        <ol class="map-stops" id="map-stops"></ol>
+      </div>
+      <footer class="map-footer">
+        <button id="reset-btn" class="text-btn" type="button">Reset progress</button>
+      </footer>
+    </section>
+
+    <!-- Game -->
+    <section id="screen-game" class="screen screen-game" hidden aria-label="Flash cards">
+      <div class="hud">
+        <button id="quit-btn" class="icon-btn" type="button" aria-label="Back to level map"></button>
+        <div class="level-tag" id="game-level"></div>
+        <ol class="pips" id="pips" aria-label="Cards"></ol>
+        <div class="streak-badge" id="streak-badge" hidden><span aria-hidden="true">🔥</span><b id="streak-count">0</b></div>
+      </div>
+
+      <div class="play">
+        <div class="stage">
+          <div class="mascot-row">
+            <div class="mascot mascot-game" id="game-mascot" data-mascot></div>
+            <div class="say" id="say" aria-hidden="true"></div>
+          </div>
+
+          <div class="card" id="card">
+            <div class="problem" id="problem" aria-hidden="true">
+              <span id="op-a"></span><span class="sym" id="op-sym">+</span><span id="op-b"></span><span class="sym">=</span>
+              <span class="answer-wrap">
+                <span class="given" id="given"></span>
+                <span class="answer" id="answer">?</span>
+              </span>
+            </div>
+            <div class="card-badge" id="card-badge" aria-hidden="true"></div>
+          </div>
+
+          <div class="timer" id="timer" aria-hidden="true">
+            <span class="timer-icon" id="timer-icon"></span>
+            <div class="timer-track"><div class="timer-fill" id="timer-fill"><i></i><i></i><i></i><i></i></div></div>
+          </div>
+        </div>
+
+        <div class="pad" id="pad" role="group" aria-label="Number pad"></div>
+      </div>
+
+      <p class="sr-only" id="live" aria-live="assertive"></p>
+    </section>
+
+    <!-- Results -->
+    <section id="screen-results" class="screen screen-results" hidden aria-labelledby="res-title">
+      <div class="results-card">
+        <div class="results-top">
+          <div class="mascot mascot-results" id="results-mascot" data-mascot></div>
+          <div>
+            <p class="res-level" id="res-level"></p>
+            <h2 id="res-title"></h2>
+          </div>
+        </div>
+
+        <div class="stars-row" id="res-stars"></div>
+        <p class="pb-banner" id="res-pb" hidden></p>
+
+        <div class="counts">
+          <div class="count count-correct"><span class="count-icon" data-icon="check"></span><b id="res-correct">0</b><span>Correct</span></div>
+          <div class="count count-timeout"><span class="count-icon" data-icon="clock"></span><b id="res-timeout">0</b><span>Timed out</span></div>
+          <div class="count count-wrong"><span class="count-icon" data-icon="cross"></span><b id="res-wrong">0</b><span>Incorrect</span></div>
+        </div>
+
+        <p class="res-status" id="res-status"></p>
+        <p class="res-speed" id="res-speed"></p>
+        <p class="res-best" id="res-best"></p>
+
+        <div class="missed" id="res-missed-wrap">
+          <h3>Practice these</h3>
+          <ul class="missed-list" id="res-missed"></ul>
+        </div>
+
+        <div class="actions">
+          <button id="btn-again" class="big-btn btn-again" type="button"></button>
+          <button id="btn-next" class="big-btn btn-next" type="button"></button>
+          <button id="btn-map" class="big-btn btn-map" type="button"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="countdown" id="countdown" hidden aria-live="assertive"><span id="countdown-word"></span></div>
+  <div class="streak-banner" id="streak-banner" aria-hidden="true"></div>
+  <div class="fx" id="fx" aria-hidden="true"></div>
+
+  <dialog class="confirm" id="confirm">
+    <form method="dialog">
+      <p id="confirm-text"></p>
+      <div class="confirm-actions">
+        <button class="big-btn btn-cancel" value="cancel" id="confirm-cancel">No</button>
+        <button class="big-btn btn-ok" value="ok" id="confirm-ok">Yes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="picker" id="picker" aria-labelledby="picker-title">
+    <form method="dialog">
+      <div class="picker-head">
+        <h2 id="picker-title">Pick a world!</h2>
+        <button class="icon-btn picker-close" id="picker-close" value="close" aria-label="Close"></button>
+      </div>
+      <div class="picker-grid" id="picker-grid"></div>
+    </form>
+  </dialog>
+
+  <noscript><p class="noscript">This game needs JavaScript turned on.</p></noscript>
+</body>
+</html>

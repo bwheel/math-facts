@@ -1,0 +1,97 @@
+/* Jungle Safari: hanging vines, big leaves and butterflies. */
+
+[data-theme="jungle"] {
+  --bg: linear-gradient(180deg, #2a7f45 0%, #4aa65a 30%, #2b7d45 65%, #134a2a 100%);
+  --shade: 10, 50, 25;
+  --accent: #2e9e4f;
+  --tint: #e8f6e4;
+  --tint-line: #a9d8a0;
+  --placeholder: #93c38c;
+  --map-line: rgba(255, 240, 180, 0.8);
+  --stop1: radial-gradient(circle at 35% 30%, #c2ecff, #3aa6d9);
+  --stop2: radial-gradient(circle at 35% 30%, #f3f7b0, #a8c93a);
+  --stop3: radial-gradient(circle at 35% 30%, #d6f6ff, #4cc4ea);
+  --stop4: radial-gradient(circle at 35% 30%, #c6f7c0, #2e9e4f);
+  --stop5: radial-gradient(circle at 35% 30%, #f2e0c0, #b08850);
+  --stop6: radial-gradient(circle at 35% 30%, #eef2f8, #7f8fa6);
+}
+
+/* Scene */
+
+.jg-vine {
+  opacity: 0.9;
+}
+
+.jg-leaf {
+  opacity: 0.92;
+}
+
+.jg-falling {
+  border-radius: 0 80% 0 80%;
+  background: linear-gradient(135deg, #8fdc7a, #3fa34d);
+  opacity: 0.85;
+}
+
+[data-theme="jungle"] .wing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jg-flap 0.25s ease-in-out infinite alternate;
+}
+
+@keyframes jg-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.3); }
+}
+
+/* Mascot: curling tail */
+
+[data-theme="jungle"] .jg-tail {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: jg-tail 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes jg-tail {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(8deg); }
+}
+
+/* Timer: a leafy vine */
+
+[data-theme="jungle"] .timer-fill::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: rgba(20, 80, 30, 0.4);
+}
+
+[data-theme="jungle"] .timer-fill i {
+  display: block;
+  top: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 0 80% 0 80%;
+  background: rgba(255, 255, 255, 0.55);
+  animation: jg-leaf 1.4s ease-in-out infinite alternate;
+}
+
+[data-theme="jungle"] .timer-fill i:nth-child(even) {
+  top: auto;
+  bottom: 3px;
+  border-radius: 80% 0 80% 0;
+}
+
+[data-theme="jungle"] .timer-fill i:nth-child(1) { left: 12%; }
+[data-theme="jungle"] .timer-fill i:nth-child(2) { left: 36%; animation-delay: -0.4s; }
+[data-theme="jungle"] .timer-fill i:nth-child(3) { left: 62%; animation-delay: -0.8s; }
+[data-theme="jungle"] .timer-fill i:nth-child(4) { left: 86%; animation-delay: -1.1s; }
+
+@keyframes jg-leaf {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}

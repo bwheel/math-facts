@@ -1,0 +1,98 @@
+/* Undersea (default): blue water, seaweed, fish and bubbles. */
+
+[data-theme="undersea"] {
+  --bg: linear-gradient(180deg, #86e6f8 0%, #34aee0 30%, #1572b3 65%, #0a3a6c 100%);
+  --shade: 6, 40, 80;
+  --accent: #2b8fd0;
+  --tint: #e3f1fb;
+  --tint-line: #9cc7e4;
+  --placeholder: #9fc3dc;
+  --map-line: rgba(255, 255, 255, 0.7);
+  --stop-btn-far: rgba(225, 238, 255, 0.92); /* deeper water */
+  --stop1: radial-gradient(circle at 35% 30%, #bff3ff, #4cc4ea);
+  --stop2: radial-gradient(circle at 35% 30%, #c6f7d9, #3fc77d);
+  --stop3: radial-gradient(circle at 35% 30%, #ffd9e6, #ff7fa8);
+  --stop4: radial-gradient(circle at 35% 30%, #ffe9b8, #d9a441);
+  --stop5: radial-gradient(circle at 35% 30%, #dccfff, #7a5ad6);
+  --stop6: radial-gradient(circle at 35% 30%, #a9c4ff, #24418f);
+}
+
+/* Scene */
+
+.uw-rays {
+  position: absolute;
+  inset: -20% -10% 40%;
+  background:
+    linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.14) 24%, transparent 30%),
+    linear-gradient(98deg, transparent 45%, rgba(255, 255, 255, 0.1) 50%, transparent 56%),
+    linear-gradient(110deg, transparent 66%, rgba(255, 255, 255, 0.12) 70%, transparent 76%);
+  animation: uw-rays 12s ease-in-out infinite alternate;
+}
+
+@keyframes uw-rays {
+  from { transform: translateX(-3%) skewX(-2deg); opacity: 0.8; }
+  to { transform: translateX(3%) skewX(2deg); opacity: 1; }
+}
+
+.uw-seaweed {
+  opacity: 0.85;
+}
+
+.uw-fish {
+  opacity: 0.75;
+}
+
+.uw-bubble {
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.25) 40%, rgba(255, 255, 255, 0.08) 70%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+/* Mascot: waving tentacles */
+
+[data-theme="undersea"] .tent {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: uw-tentacle 1.8s ease-in-out infinite alternate;
+}
+
+[data-theme="undersea"] .t2,
+[data-theme="undersea"] .t4 { animation-delay: -0.6s; }
+[data-theme="undersea"] .t3 { animation-delay: -1.2s; }
+
+@keyframes uw-tentacle {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(5deg); }
+}
+
+/* Timer: water with a wave highlight and bubbles */
+
+[data-theme="undersea"] .timer-fill::before {
+  content: "";
+  position: absolute;
+  inset: 3px 8px auto;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme="undersea"] .timer-fill i {
+  display: block;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  animation: uw-fizz 1.6s linear infinite;
+}
+
+[data-theme="undersea"] .timer-fill i:nth-child(1) { left: 12%; }
+[data-theme="undersea"] .timer-fill i:nth-child(2) { left: 38%; animation-delay: -0.4s; width: 6px; height: 6px; }
+[data-theme="undersea"] .timer-fill i:nth-child(3) { left: 63%; animation-delay: -0.9s; }
+[data-theme="undersea"] .timer-fill i:nth-child(4) { left: 86%; animation-delay: -1.3s; width: 5px; height: 5px; }
+
+@keyframes uw-fizz {
+  from { transform: translateY(4px); opacity: 0; }
+  30% { opacity: 1; }
+  to { transform: translateY(-18px); opacity: 0; }
+}

@@ -1,0 +1,59 @@
+// Fact generation. Each operation registers all of its facts plus named fact
+// sets (one per level), so subtraction, multiplication and division can be
+// added later as new entries.
+
+export function makeAdditionFact(a, b) {
+  return { key: `${a}+${b}`, op: 'add', a, b, symbol: '+', answer: a + b };
+}
+
+const ADDITION_MAX = 10;
+
+/** Every addition fact: 1–10 + 1–10, 100 facts, no zeros. */
+export function additionFacts() {
+  const facts = [];
+  for (let a = 1; a <= ADDITION_MAX; a++) {
+    for (let b = 1; b <= ADDITION_MAX; b++) facts.push(makeAdditionFact(a, b));
+  }
+  return facts;
+}
+
+// One set per level, in the usual K–2 order for learning fact strategies.
+// Sets overlap where strategies overlap (1+1 is in the first three).
+export const ADDITION_SETS = {
+  plus12: (f) => f.a <= 2 || f.b <= 2, // counting on: 36 facts
+  sumsTo10: (f) => f.answer <= 10, // 45 facts
+  doubles: (f) => Math.abs(f.a - f.b) <= 1, // doubles and near doubles: 28 facts
+  plus910: (f) => f.a >= 9 || f.b >= 9, // 36 facts
+  bridge10: (f) => f.answer > 10, // crossing ten: 55 facts
+  all: () => true, // 100 facts
+};
+
+const OPERATIONS = {
+  add: { all: additionFacts, sets: ADDITION_SETS },
+};
+
+const cache = new Map();
+
+function operation(op) {
+  const o = OPERATIONS[op];
+  if (!o) throw new Error(`Unknown operation: ${op}`);
+  return o;
+}
+
+/** Every fact for an operation. */
+export function allFacts(op) {
+  const id = `${op}:*`;
+  if (!cache.has(id)) cache.set(id, operation(op).all());
+  return cache.get(id);
+}
+
+/** The facts in one named set of an operation. */
+export function factsFor(op, set) {
+  const id = `${op}:${set}`;
+  if (!cache.has(id)) {
+    const test = operation(op).sets[set];
+    if (!test) throw new Error(`Unknown ${op} fact set: ${set}`);
+    cache.set(id, allFacts(op).filter(test));
+  }
+  return cache.get(id);
+}

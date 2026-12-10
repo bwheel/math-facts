@@ -1,0 +1,96 @@
+/* Construction Site: blue sky over dirt, a crane, girders, cones and trucks. */
+
+[data-theme="construction"] {
+  --bg: linear-gradient(180deg, #2a74b8 0%, #5aa7e6 30%, #a9d8f5 62%, #c89b5f 62.4%, #b5854a 80%, #8f6434 100%);
+  --shade: 40, 35, 20;
+  --accent: #d9730b;
+  --tint: #fff4dc;
+  --tint-line: #f0cf8a;
+  --placeholder: #d6b078;
+  --map-line: rgba(255, 255, 255, 0.85);
+  --stop1: radial-gradient(circle at 35% 30%, #f2dcb8, #b5854a);
+  --stop2: radial-gradient(circle at 35% 30%, #e6d8c8, #8a6f55);
+  --stop3: radial-gradient(circle at 35% 30%, #ffd0c4, #e0533a);
+  --stop4: radial-gradient(circle at 35% 30%, #d8dde6, #5b6b7c);
+  --stop5: radial-gradient(circle at 35% 30%, #c8e6ff, #3a86d9);
+  --stop6: radial-gradient(circle at 35% 30%, #fff1b8, #f0a92a);
+}
+
+/* Scene */
+
+.cs-cloud {
+  opacity: 0.9;
+}
+
+.cs-cloud .sc-inner svg {
+  animation-duration: 5s;
+}
+
+.cs-crane {
+  left: -10px;
+  bottom: 37%;
+  width: min(320px, 60vw);
+  height: min(380px, 50vh);
+  opacity: 0.92;
+}
+
+.cr-hook {
+  transform-box: view-box;
+  transform-origin: 260px 44px;
+  animation: cs-hook 3s ease-in-out infinite alternate;
+}
+
+@keyframes cs-hook {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+.cs-girders {
+  right: 2%;
+  bottom: 37%;
+  width: min(200px, 34vw);
+  height: min(230px, 40vw);
+  opacity: 0.92;
+}
+
+.cs-cones {
+  left: 34%;
+  bottom: 6%;
+  width: 140px;
+  height: 54px;
+}
+
+[data-theme="construction"] .cs-truck .sc-inner svg,
+[data-theme="construction"] .parade svg {
+  animation: cs-bump 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes cs-bump {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2px); }
+}
+
+/* Mascot: turning wheels */
+
+[data-theme="construction"] .m-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cs-spin 2.4s linear infinite;
+}
+
+@keyframes cs-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Timer: hazard stripes */
+
+[data-theme="construction"] .timer-track {
+  background: repeating-linear-gradient(-45deg, #2b2f3a 0 10px, #ffc533 10px 20px);
+}
+
+[data-theme="construction"] .timer-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.16) 0 8px, transparent 8px 16px);
+}

@@ -1,0 +1,131 @@
+/* Dinosaurs: a sunset sky, a smoking volcano, ferns and pterosaurs. */
+
+[data-theme="dinosaurs"] {
+  --bg: linear-gradient(180deg, #c9532f 0%, #ec8f4e 30%, #f6c287 52%, #a7d07c 72%, #3f7f3a 100%);
+  --shade: 70, 35, 15;
+  --accent: #3f9e3f;
+  --tint: #f1f8e4;
+  --tint-line: #bcdca0;
+  --placeholder: #9fc285;
+  --map-line: rgba(255, 248, 230, 0.85);
+  --stop1: radial-gradient(circle at 35% 30%, #fff3d6, #e6c27a);
+  --stop2: radial-gradient(circle at 35% 30%, #c6f7c0, #3fa34d);
+  --stop3: radial-gradient(circle at 35% 30%, #bfe8d0, #3c8f6e);
+  --stop4: radial-gradient(circle at 35% 30%, #ffc2a1, #e8643c);
+  --stop5: radial-gradient(circle at 35% 30%, #ffd9a8, #c97a3a);
+  --stop6: radial-gradient(circle at 35% 30%, #e0d4ff, #7a5ad6);
+}
+
+/* Scene */
+
+.dn-sun {
+  position: absolute;
+  top: 8%;
+  left: 10%;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c2, #ffd166 70%);
+  box-shadow: 0 0 60px rgba(255, 220, 120, 0.8);
+}
+
+.dn-volcano {
+  right: 3%;
+  bottom: 90px;
+  width: min(320px, 55vw);
+  height: 220px;
+}
+
+.dn-smoke {
+  bottom: 72%;
+  border-radius: 50%;
+  background: rgba(110, 90, 90, 0.4);
+  animation-name: dn-smoke;
+}
+
+@keyframes dn-smoke {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  15% { opacity: 0.8; }
+  100% { transform: translate(var(--drift), -40vh) scale(2.4); opacity: 0; }
+}
+
+.dn-hills {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 170px;
+}
+
+[data-theme="dinosaurs"] .wing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dn-flap 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes dn-flap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.4); }
+}
+
+[data-theme="dinosaurs"] .leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: dn-run 0.18s linear infinite alternate;
+}
+
+[data-theme="dinosaurs"] .l2 {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes dn-run {
+  from { transform: rotate(-25deg); }
+  to { transform: rotate(25deg); }
+}
+
+/* Mascot: swishing tail */
+
+[data-theme="dinosaurs"] .dn-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 60%;
+  animation: dn-tail 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes dn-tail {
+  from { transform: rotate(-8deg); }
+  to { transform: rotate(8deg); }
+}
+
+/* Timer: a bubbling swamp */
+
+[data-theme="dinosaurs"] .timer-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 15% 70%, rgba(0, 40, 0, 0.14) 0 4px, transparent 5px),
+    radial-gradient(circle at 45% 35%, rgba(0, 40, 0, 0.12) 0 3px, transparent 4px),
+    radial-gradient(circle at 75% 65%, rgba(0, 40, 0, 0.14) 0 5px, transparent 6px);
+  background-size: 60px 100%;
+}
+
+[data-theme="dinosaurs"] .timer-fill i {
+  display: block;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  animation: dn-blob 1.8s ease-in infinite;
+}
+
+[data-theme="dinosaurs"] .timer-fill i:nth-child(1) { left: 10%; }
+[data-theme="dinosaurs"] .timer-fill i:nth-child(2) { left: 36%; animation-delay: -0.5s; }
+[data-theme="dinosaurs"] .timer-fill i:nth-child(3) { left: 61%; animation-delay: -1.1s; }
+[data-theme="dinosaurs"] .timer-fill i:nth-child(4) { left: 85%; animation-delay: -1.4s; }
+
+@keyframes dn-blob {
+  0% { transform: translateY(6px) scale(0.4); opacity: 0; }
+  60% { transform: translateY(-4px) scale(1); opacity: 1; }
+  80% { transform: translateY(-6px) scale(1.3); opacity: 0.6; }
+  100% { transform: translateY(-6px) scale(1.6); opacity: 0; }
+}
