@@ -2,7 +2,7 @@
 // cutscene player (browser). Each adventure adds its own backdrops, props,
 // actions and beats in its theme module (theme.story). No DOM access here.
 
-import { MUSIC_MOODS } from './music.js';
+import { MUSIC_MOODS } from '../audio/music.js';
 
 export { MUSIC_MOODS };
 

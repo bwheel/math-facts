@@ -3,9 +3,9 @@
 // one after another, but nothing moves. Used large in level intros and small
 // in miss hints.
 
-import { sfx } from './audio.js';
-import { TRICKS, hintPlan } from './strategies.js';
-import { makeAdditionFact } from './facts.js';
+import { sfx } from '../audio/audio.js';
+import { TRICKS, hintPlan } from '../game/strategies.js';
+import { makeAdditionFact } from '../game/facts.js';
 
 const SHAPES = {
   bubble: '<circle cx="12" cy="12" r="10" fill="var(--cc)"/><circle cx="8.5" cy="8" r="3" fill="#fff" opacity=".7"/>',

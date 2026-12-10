@@ -3,7 +3,7 @@
 
 import { allFacts } from './facts.js';
 import { FIRST_LEVEL_ID, LEVELS, LEVEL_GROUPS, getLevel } from './levels.js';
-import { DEFAULT_THEME_ID, THEME_IDS } from './themes/index.js';
+import { DEFAULT_THEME_ID, THEME_IDS } from '../themes/index.js';
 
 export const STORAGE_KEY = 'mathFacts.v1';
 

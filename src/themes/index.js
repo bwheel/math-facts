@@ -1,6 +1,6 @@
-// The adventure registry. To add an adventure: write js/themes/<id>.js,
-// css/themes/<id>.css and stories/<id>.md, link the stylesheet in index.html,
-// list it here, then run `node tools/build-stories.mjs`. The tests check that
+// The adventure registry. To add an adventure: write src/themes/<id>.js,
+// src/themes/<id>.css and stories/<id>.md, link the stylesheet in index.html,
+// list it here, then run `node scripts/build-stories.mjs`. The tests check that
 // every adventure provides what the game needs and every story id exists.
 //
 // An adventure module's default export:
@@ -23,13 +23,13 @@
 //                  (waypoints between stops), style: 'curve' | 'road' | 'arc',
 //                  trail?: 'rainbow', labels?: 9 × 'left' | 'right',
 //                  fog: color, world(): SVG markup of the whole world }
-//   story        ids the story file may use (see js/story-kit.js):
+//   story        ids the story file may use (see src/story/story-kit.js):
 //                  backdrops { id: { filter?, tint? } }, props { id: SVG body
 //                  on a 100×100 grid }, actions { id: { target, anim } },
 //                  beats { id: { target, anim, ms } }
 //   music        { root (MIDI), scale, lead, pad, bass, drums, map: { bpm,
 //                  chords, melody }, levelBpm, files: { trackId: 'audio/…' } }
-//                (see js/music.js; a named file plays instead of the
+//                (see src/audio/music.js; a named file plays instead of the
 //                generated track when it loads)
 
 import construction from './construction.js';

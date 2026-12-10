@@ -1,5 +1,5 @@
 // Sound effects, synthesized with the Web Audio API (no audio files).
-// The music (js/music.js) shares this audio context and ducks under effects.
+// The music (src/audio/music.js) shares this audio context and ducks under effects.
 
 let ctx = null;
 let master = null; // effects

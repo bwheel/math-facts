@@ -1,6 +1,6 @@
 // Outer Space: a little robot astronaut flying further from Earth.
 
-import { face, mascot, svg } from '../art.js';
+import { face, mascot, svg } from '../ui/art.js';
 import { crossers, el, pick, place, prop, seeded, twinklers } from './scene.js';
 
 const ROCKET_COLORS = [

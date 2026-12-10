@@ -1,9 +1,9 @@
 // Level definitions. Levels are grouped by operation; v2 only has addition.
-// Each level practices one strategy on its own fact set (js/facts.js).
+// Each level practices one strategy on its own fact set (src/game/facts.js).
 // Levels get harder by the kind of problem (their fact set), not by time:
 // every level gets the same time per card when the timer is on.
 // Future operations get their own group and continue the unlock chain.
-// Stop names and icons come from the current theme (js/themes/).
+// Stop names and icons come from the current theme (src/themes/).
 
 export const TIMER_SECONDS = 10;
 export const CARDS_PER_ROUND = 20;

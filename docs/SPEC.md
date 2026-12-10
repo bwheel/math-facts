@@ -468,7 +468,7 @@ music: triumph
 
 ### Build
 
-- `node tools/build-stories.mjs` reads `stories/*.md` and writes `js/stories.gen.js`, a plain JS module the game imports. It uses Node built-ins only (no npm packages).
+- `node scripts/build-stories.mjs` reads `stories/*.md` and writes `src/story/stories.gen.js`, a plain JS module the game imports. It uses Node built-ins only (no npm packages).
 - **The generated file is committed**, so GitHub Pages still serves the repo with no build on the server, and the game runs locally with `python3 -m http.server`.
 - The build **fails with a clear message** when:
   - a scene is missing;
@@ -477,7 +477,7 @@ music: triumph
   - a panel has more than 2 bubbles;
   - a cutscene's estimated length (typing + reading hold + beats) is outside 0.5–1.5 minutes;
   - a backdrop, pose, prop, action, beat or music id is unknown.
-- `node --test` includes a test that `js/stories.gen.js` matches what the build would produce from the current story files, so a stale generated file is caught.
+- `node --test` includes a test that `src/story/stories.gen.js` matches what the build would produce from the current story files, so a stale generated file is caught.
 
 ## Saving
 
@@ -510,8 +510,8 @@ music: triumph
 
 ## Code layout
 
-- Each adventure is a code module (`js/themes/<id>.js`) plus a stylesheet (`css/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path), story props, backdrops, actions and beats, and its music data.
-- Story text comes only from `js/stories.gen.js`. The code contains no story lines.
+- Each adventure is a code module (`src/themes/<id>.js`) plus a stylesheet (`src/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path), story props, backdrops, actions and beats, and its music data.
+- Story text comes only from `src/story/stories.gen.js`. The code contains no story lines.
 - All art is drawn in code (inline SVG and CSS). Map stop icons are emoji.
 - Adding an adventure means writing its theme module, stylesheet and story file, then registering it. Tests check that every adventure provides what the game needs and that every id its story uses exists.
 

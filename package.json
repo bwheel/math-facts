@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "stories": "node tools/build-stories.mjs",
+    "stories": "node scripts/build-stories.mjs",
     "test": "node --test"
   },
   "devDependencies": {

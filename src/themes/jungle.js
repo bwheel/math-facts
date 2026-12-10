@@ -1,6 +1,6 @@
 // Jungle Safari: a monkey swinging from the river bank up to the mountain top.
 
-import { face, mascot, svg } from '../art.js';
+import { face, mascot, svg } from '../ui/art.js';
 import { crossers, fallers, pick, seeded, swayers } from './scene.js';
 
 const BUTTERFLY_COLORS = [

@@ -1,6 +1,6 @@
 // Magic Rainbow: a unicorn sparkling up to the Sky Castle.
 
-import { face, mascot, svg } from '../art.js';
+import { face, mascot, svg } from '../ui/art.js';
 import { crossers, pick, place, prop, risers, seeded, twinklers } from './scene.js';
 
 const RAINBOW = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa'];

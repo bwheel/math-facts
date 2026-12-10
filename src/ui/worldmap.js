@@ -4,11 +4,11 @@
 // and the travel animation after a level is passed for the first time.
 
 import { icons } from './art.js';
-import { sfx } from './audio.js';
-import { LEVELS, TIMER_SECONDS } from './levels.js';
-import { isPassed } from './storage.js';
-import { propSVG } from './themes/scene.js';
-import { stopFor } from './themes/index.js';
+import { sfx } from '../audio/audio.js';
+import { LEVELS, TIMER_SECONDS } from '../game/levels.js';
+import { isPassed } from '../game/storage.js';
+import { propSVG } from '../themes/scene.js';
+import { stopFor } from '../themes/index.js';
 
 const Z_MAX = 1;
 const Z_MIN = 0.3;

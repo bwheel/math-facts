@@ -1,5 +1,5 @@
 // Inline SVG art shared by every theme: icons and the mascot face kit.
-// Each theme's own mascot and scene art lives in js/themes/<id>.js.
+// Each theme's own mascot and scene art lives in src/themes/<id>.js.
 
 export const svg = (body, vb = '0 0 24 24', extra = '') =>
   `<svg viewBox="${vb}" aria-hidden="true" focusable="false" ${extra}>${body}</svg>`;

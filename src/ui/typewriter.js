@@ -3,8 +3,8 @@
 // visually hidden copy. The not-yet-typed letters keep their space, so
 // bubbles don't change size while typing.
 
-import { sfx } from './audio.js';
-import { CPS, typingDelays } from './pacing.js';
+import { sfx } from '../audio/audio.js';
+import { CPS, typingDelays } from '../game/pacing.js';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

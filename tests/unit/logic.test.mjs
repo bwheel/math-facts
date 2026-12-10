@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { additionFacts, allFacts, factsFor } from '../js/facts.js';
-import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, TIMER_SECONDS, nextLevel, starsFor } from '../js/levels.js';
-import { SOUND_FLAVORS } from '../js/audio.js';
-import { SHARED_PHRASES, createPhrasePicker, phrasesFor } from '../js/phrases.js';
-import { applyResult, buildDeck, isBetter, summarize } from '../js/round.js';
-import { PROGRESS_VERSION, SCENE_IDS, STORAGE_KEY, defaultAdventure, defaultProgress, firstUnpassed, loadProgress, resetAdventure, saveProgress } from '../js/storage.js';
-import { DEFAULT_THEME_ID, THEMES, THEME_IDS, getTheme, stopFor } from '../js/themes/index.js';
-import { DEFAULT_WEIGHT, MAX_WEIGHT, pickWeighted, updateWeight } from '../js/weights.js';
+import { additionFacts, allFacts, factsFor } from '../../src/game/facts.js';
+import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, TIMER_SECONDS, nextLevel, starsFor } from '../../src/game/levels.js';
+import { SOUND_FLAVORS } from '../../src/audio/audio.js';
+import { SHARED_PHRASES, createPhrasePicker, phrasesFor } from '../../src/story/phrases.js';
+import { applyResult, buildDeck, isBetter, summarize } from '../../src/game/round.js';
+import { PROGRESS_VERSION, SCENE_IDS, STORAGE_KEY, defaultAdventure, defaultProgress, firstUnpassed, loadProgress, resetAdventure, saveProgress } from '../../src/game/storage.js';
+import { DEFAULT_THEME_ID, THEMES, THEME_IDS, getTheme, stopFor } from '../../src/themes/index.js';
+import { DEFAULT_WEIGHT, MAX_WEIGHT, pickWeighted, updateWeight } from '../../src/game/weights.js';
 
 function seeded(seed = 1) {
   let s = seed;

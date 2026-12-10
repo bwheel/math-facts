@@ -10,7 +10,7 @@ shows that level's trick with an animated picture, and after a miss it shows
 the trick for that exact fact.
 
 Plain HTML, CSS and JavaScript modules, with no dependencies and no outside
-requests. See [SPEC.md](SPEC.md) for the full design.
+requests. See [docs/SPEC.md](docs/SPEC.md) for the full design.
 
 ## Run locally
 
@@ -28,11 +28,11 @@ The story text lives in Markdown, one file per adventure in `stories/`, plus
 editing a story, rebuild the generated module (Node built-ins only, no npm):
 
 ```sh
-node tools/build-stories.mjs          # writes js/stories.gen.js
-node tools/build-stories.mjs --check  # fails if js/stories.gen.js is stale
+node scripts/build-stories.mjs          # writes src/story/stories.gen.js
+node scripts/build-stories.mjs --check  # fails if src/story/stories.gen.js is stale
 ```
 
-`js/stories.gen.js` is committed, so hosting needs no build step. The build
+`src/story/stories.gen.js` is committed, so hosting needs no build step. The build
 fails with a clear message when a scene is missing, a cutscene has the wrong
 number of panels or runs too long or short, a speech bubble is over 20 words or
 3 sentences, a panel has more than 2 bubbles, or an id (backdrop, pose, prop,
@@ -41,7 +41,7 @@ action, beat or music mood) is unknown.
 ## Tests
 
 The game logic, story build and adventure data have unit tests using Node's
-built-in test runner. They also check that `js/stories.gen.js` is up to date:
+built-in test runner. They also check that `src/story/stories.gen.js` is up to date:
 
 ```sh
 node --test
@@ -57,31 +57,31 @@ and `/ (root)`. All paths are relative, so it works at `<user>.github.io/<repo>/
 | File | What it does |
 |------|--------------|
 | `index.html` | All screens (map, level intro, game, results), the cutscene layer, dialogs and the adventure picker |
-| `css/style.css` | Layout, controls, map, cutscenes, strategy visuals, shared motion, reduced-motion rules |
-| `css/themes/<id>.css` | One adventure's colors, scene styling, guide motion and timer decoration |
-| `js/main.js` | Screens and flow: map, story steps, level intro, round, miss hints, results, picker |
-| `js/worldmap.js` | The adventure map: world, path, fog, camera, drag to look back, travel animation |
-| `js/cutscene.js` | The cutscene player: panels, poses, props, typed bubbles, beats, skip |
-| `js/typewriter.js` | Typewriter text in reading order, with a full copy for screen readers |
-| `js/visuals.js` | Animated strategy pictures (number line, twins, ten-frames, add ten/nine, make ten, trick cards) |
-| `js/strategies.js` | Which strategy a level teaches and which one fits a fact; hint numbers |
-| `js/pacing.js` | Typing speeds and reading holds (shared by the game and the story build) |
-| `js/music.js` | Generated music per adventure (map, levels, cutscene moods, results sting) |
-| `js/audio.js` | Web Audio sound effects; ducks the music under effects |
-| `js/story-kit.js` | Poses, prop actions and shared beats a story may use |
-| `js/stories.gen.js` | Generated from `stories/*.md`. Do not edit |
-| `js/facts.js` | All facts per operation, and the fact set each level draws from |
-| `js/levels.js` | Level table (fact set per level), timer length, pass mark, stars |
-| `js/round.js` | Deck building (with repeats for small fact sets), scoring, personal bests, unlocking |
-| `js/weights.js` | Extra-practice weights (shared by all adventures) and weighted picking |
-| `js/storage.js` | `localStorage` record (version 3, per adventure) under `mathFacts.v1`, with upgrades from versions 1 and 2 |
-| `js/art.js` | SVG icons and the guide face kit |
-| `js/themes/<id>.js` | One adventure: guide, map layout and world art, story props, backdrops, actions, beats, music |
-| `js/themes/index.js` | Adventure registry (documents the fields an adventure provides) |
-| `js/themes/scene.js` | Building blocks for animated background scenes and story props |
-| `js/phrases.js` | Shared plus adventure encouragement, rotated without repeats |
+| `src/styles/style.css` | Layout, controls, map, cutscenes, strategy visuals, shared motion, reduced-motion rules |
+| `src/themes/<id>.css` | One adventure's colors, scene styling, guide motion and timer decoration |
+| `src/main.js` | Screens and flow: map, story steps, level intro, round, miss hints, results, picker |
+| `src/ui/worldmap.js` | The adventure map: world, path, fog, camera, drag to look back, travel animation |
+| `src/ui/cutscene.js` | The cutscene player: panels, poses, props, typed bubbles, beats, skip |
+| `src/ui/typewriter.js` | Typewriter text in reading order, with a full copy for screen readers |
+| `src/ui/visuals.js` | Animated strategy pictures (number line, twins, ten-frames, add ten/nine, make ten, trick cards) |
+| `src/game/strategies.js` | Which strategy a level teaches and which one fits a fact; hint numbers |
+| `src/game/pacing.js` | Typing speeds and reading holds (shared by the game and the story build) |
+| `src/audio/music.js` | Generated music per adventure (map, levels, cutscene moods, results sting) |
+| `src/audio/audio.js` | Web Audio sound effects; ducks the music under effects |
+| `src/story/story-kit.js` | Poses, prop actions and shared beats a story may use |
+| `src/story/stories.gen.js` | Generated from `stories/*.md`. Do not edit |
+| `src/game/facts.js` | All facts per operation, and the fact set each level draws from |
+| `src/game/levels.js` | Level table (fact set per level), timer length, pass mark, stars |
+| `src/game/round.js` | Deck building (with repeats for small fact sets), scoring, personal bests, unlocking |
+| `src/game/weights.js` | Extra-practice weights (shared by all adventures) and weighted picking |
+| `src/game/storage.js` | `localStorage` record (version 3, per adventure) under `mathFacts.v1`, with upgrades from versions 1 and 2 |
+| `src/ui/art.js` | SVG icons and the guide face kit |
+| `src/themes/<id>.js` | One adventure: guide, map layout and world art, story props, backdrops, actions, beats, music |
+| `src/themes/index.js` | Adventure registry (documents the fields an adventure provides) |
+| `src/themes/scene.js` | Building blocks for animated background scenes and story props |
+| `src/story/phrases.js` | Shared plus adventure encouragement, rotated without repeats |
 | `stories/` | The story files (Markdown) |
-| `tools/build-stories.mjs` | Compiles and checks the story files |
+| `scripts/build-stories.mjs` | Compiles and checks the story files |
 
 ## Music
 
@@ -98,9 +98,9 @@ the generated track plays.
 Adding an operation later: add its facts and fact sets to `OPERATIONS` in
 `facts.js` and a new group to `LEVEL_GROUPS` in `levels.js`.
 
-Adding an adventure: write `js/themes/<id>.js` (see the field list at the top
-of `js/themes/index.js`), `css/themes/<id>.css` and `stories/<id>.md`, link the
+Adding an adventure: write `src/themes/<id>.js` (see the field list at the top
+of `src/themes/index.js`), `src/themes/<id>.css` and `stories/<id>.md`, link the
 stylesheet in `index.html`, add the adventure to `THEMES` in
-`js/themes/index.js`, and run `node tools/build-stories.mjs`. The tests check
+`src/themes/index.js`, and run `node scripts/build-stories.mjs`. The tests check
 that every adventure provides what the game needs and that every id its story
 uses exists.

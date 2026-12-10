@@ -1,6 +1,6 @@
 // Undersea: the default theme. An octopus guide, going deeper into the ocean.
 
-import { mascot, svg } from '../art.js';
+import { mascot, svg } from '../ui/art.js';
 import { crossers, el, pick, place, risers, seeded, swayers } from './scene.js';
 
 const FISH_COLORS = [

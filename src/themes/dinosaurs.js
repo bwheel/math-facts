@@ -1,6 +1,6 @@
 // Dinosaurs: a baby dinosaur hatchling stomping up to Dino Peak.
 
-import { face, mascot, svg } from '../art.js';
+import { face, mascot, svg } from '../ui/art.js';
 import { crossers, el, pick, place, prop, risers, seeded, swayers } from './scene.js';
 
 const DINO_COLORS = [

@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { allFacts, factsFor, makeAdditionFact } from '../js/facts.js';
-import { LEVELS } from '../js/levels.js';
-import { MUSIC_MOODS, compileTrack, parseMelody, trackSpec, SCALES } from '../js/music.js';
-import { CPS, holdMs, panelMs, sentenceCount, typingMs, wordCount } from '../js/pacing.js';
-import { SCENE_IDS, sceneAfter } from '../js/storage.js';
-import { STORIES, STRATEGY_TEXT } from '../js/stories.gen.js';
-import { BEST_ORDER, INTRO_EXAMPLES, STRATEGY_IDS, TRICKS, fillTemplate, fits, hintPlan, hintStrategy, introKey, levelStrategy } from '../js/strategies.js';
-import { ANIMS, POSES, PROP_ANIMS, storyIds } from '../js/story-kit.js';
-import { THEMES } from '../js/themes/index.js';
-import { OUT_FILE, buildStories, compileStory, parseStory } from '../tools/build-stories.mjs';
+import { allFacts, factsFor, makeAdditionFact } from '../../src/game/facts.js';
+import { LEVELS } from '../../src/game/levels.js';
+import { MUSIC_MOODS, compileTrack, parseMelody, trackSpec, SCALES } from '../../src/audio/music.js';
+import { CPS, holdMs, panelMs, sentenceCount, typingMs, wordCount } from '../../src/game/pacing.js';
+import { SCENE_IDS, sceneAfter } from '../../src/game/storage.js';
+import { STORIES, STRATEGY_TEXT } from '../../src/story/stories.gen.js';
+import { BEST_ORDER, INTRO_EXAMPLES, STRATEGY_IDS, TRICKS, fillTemplate, fits, hintPlan, hintStrategy, introKey, levelStrategy } from '../../src/game/strategies.js';
+import { ANIMS, POSES, PROP_ANIMS, storyIds } from '../../src/story/story-kit.js';
+import { THEMES } from '../../src/themes/index.js';
+import { OUT_FILE, buildStories, compileStory, parseStory } from '../../scripts/build-stories.mjs';
 
 const f = makeAdditionFact;
 
@@ -157,14 +157,14 @@ test('melodies parse and every track compiles for every adventure', () => {
 
 // ---------------------------------------------------------------- story build
 
-test('js/stories.gen.js is up to date with the story files', () => {
+test('src/story/stories.gen.js is up to date with the story files', () => {
   const { code, errors } = buildStories();
   assert.deepEqual(errors, []);
-  assert.equal(readFileSync(OUT_FILE, 'utf8'), code, 'run: node tools/build-stories.mjs');
+  assert.equal(readFileSync(OUT_FILE, 'utf8'), code, 'run: node scripts/build-stories.mjs');
 });
 
 const undersea = THEMES.find((t) => t.id === 'undersea');
-const okStory = readFileSync(new URL('../stories/undersea.md', import.meta.url), 'utf8');
+const okStory = readFileSync(new URL('../../stories/undersea.md', import.meta.url), 'utf8');
 const errorsFor = (text) => compileStory(parseStory(text, 'x.md'), undersea, 'x.md').errors;
 
 test('the story build accepts a good story', () => {

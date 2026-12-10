@@ -3,10 +3,10 @@
 // Panels advance on their own. The first tap finishes the typing, the next
 // tap goes to the next panel, and Skip ends the cutscene.
 
-import { playMusic } from './music.js';
-import { CPS, holdMs } from './pacing.js';
-import { backdropFor, beatFor } from './story-kit.js';
-import { propSVG } from './themes/scene.js';
+import { playMusic } from '../audio/music.js';
+import { CPS, holdMs } from '../game/pacing.js';
+import { backdropFor, beatFor } from '../story/story-kit.js';
+import { propSVG } from '../themes/scene.js';
 import { typeLines } from './typewriter.js';
 
 const $ = (id) => document.getElementById(id);

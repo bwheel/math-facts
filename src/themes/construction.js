@@ -1,6 +1,6 @@
 // Construction Site: a dump truck building its way up to the crane top.
 
-import { face, mascot, svg } from '../art.js';
+import { face, mascot, svg } from '../ui/art.js';
 import { crossers, pick, place, prop, seeded } from './scene.js';
 
 const TRUCK_COLORS = [

@@ -1,5 +1,5 @@
 /* Math Facts Adventures: shared layout, controls and motion.
-   Each theme's colors, scene and decorations live in css/themes/<id>.css,
+   Each theme's colors, scene and decorations live in src/themes/<id>.css,
    scoped to [data-theme="<id>"]. */
 
 :root {
