@@ -152,8 +152,17 @@ const turtleArt = `
 
 const bubblesArt = (() => {
   let b = '<path d="M30 96 Q34 82 46 80 Q58 80 62 92 Z" fill="#6b5a7a"/><path d="M40 84 Q46 76 52 84" fill="#ff9f68" opacity=".7"/>';
-  const pts = [[46, 70, 7], [52, 56, 5], [42, 44, 8], [54, 30, 6], [44, 18, 9], [60, 12, 4], [36, 60, 4]];
-  for (const [x, y, r] of pts) b += `<circle cx="${x}" cy="${y}" r="${r}" fill="#bff3ff" opacity=".5" stroke="#fff" stroke-width="1.5"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 4}" fill="#fff"/>`;
+  const pts = [
+    [46, 70, 7],
+    [52, 56, 5],
+    [42, 44, 8],
+    [54, 30, 6],
+    [44, 18, 9],
+    [60, 12, 4],
+    [36, 60, 4],
+  ];
+  for (const [x, y, r] of pts)
+    b += `<circle cx="${x}" cy="${y}" r="${r}" fill="#bff3ff" opacity=".5" stroke="#fff" stroke-width="1.5"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 4}" fill="#fff"/>`;
   return b;
 })();
 
@@ -198,7 +207,11 @@ function reefWorld() {
     coral += `<path d="M${x} ${y} v-40 m0 18 l-16 -22 m16 10 l14 -26" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round" opacity=".8"/>`;
   }
   let vents = '';
-  for (const [x, y] of [[120, 1800], [560, 1830], [860, 1760]]) {
+  for (const [x, y] of [
+    [120, 1800],
+    [560, 1830],
+    [860, 1760],
+  ]) {
     vents += `<path d="M${x - 40} ${y + 40} L${x - 14} ${y - 30} H${x + 14} L${x + 40} ${y + 40} Z" fill="#4a3c5a" opacity=".75"/>`;
     for (let k = 0; k < 6; k++) vents += `<circle cx="${x + (r() - 0.5) * 30}" cy="${y - 50 - k * 40}" r="${4 + r() * 7}" fill="#bff3ff" opacity=".35"/>`;
   }
@@ -279,7 +292,17 @@ export default {
   map: {
     size: [1000, 3500],
     // A dive downward: zigzag from the surface to the trench.
-    stops: [[300, 260], [690, 620], [320, 980], [690, 1340], [330, 1700], [680, 2060], [330, 2420], [680, 2780], [520, 3200]],
+    stops: [
+      [300, 260],
+      [690, 620],
+      [320, 980],
+      [690, 1340],
+      [330, 1700],
+      [680, 2060],
+      [330, 2420],
+      [680, 2780],
+      [520, 3200],
+    ],
     via: [[[520, 420]], [[520, 800]], [[520, 1160]], [[520, 1520]], [[520, 1880]], [[520, 2240]], [[520, 2600]], [[620, 3000]]],
     style: 'curve',
     fog: '#0a2340',

@@ -1,8 +1,7 @@
 // Inline SVG art shared by every theme: icons and the mascot face kit.
 // Each theme's own mascot and scene art lives in src/themes/<id>.js.
 
-export const svg = (body, vb = '0 0 24 24', extra = '') =>
-  `<svg viewBox="${vb}" aria-hidden="true" focusable="false" ${extra}>${body}</svg>`;
+export const svg = (body, vb = '0 0 24 24', extra = '') => `<svg viewBox="${vb}" aria-hidden="true" focusable="false" ${extra}>${body}</svg>`;
 
 const stroke = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
 
@@ -18,31 +17,25 @@ export const icons = {
   star: svg(
     `<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>`,
   ),
-  lock: svg(
-    `<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" ${stroke} stroke-width="2.6"/>`,
-  ),
-  unlock: svg(
-    `<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 017.6-1.7" ${stroke} stroke-width="2.6"/>`,
-  ),
+  lock: svg(`<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" ${stroke} stroke-width="2.6"/>`),
+  unlock: svg(`<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 017.6-1.7" ${stroke} stroke-width="2.6"/>`),
   soundOn: svg(
     `<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11" ${stroke} stroke-width="2.4"/>`,
   ),
-  soundOff: svg(
-    `<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" ${stroke} stroke-width="2.4"/>`,
-  ),
+  soundOff: svg(`<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" ${stroke} stroke-width="2.4"/>`),
   backspace: svg(
     `<path d="M9 5h10.5A1.5 1.5 0 0121 6.5v11a1.5 1.5 0 01-1.5 1.5H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M11.5 9.5l5 5M16.5 9.5l-5 5" ${stroke} stroke-width="2.4"/>`,
   ),
   map: svg(
     `<path d="M3 6.5l5.5-2.5 7 2.5L21 4v13.5l-5.5 2.5-7-2.5L3 20z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M8.5 4v13.5M15.5 6.5V20" stroke="currentColor" stroke-width="2.3"/>`,
   ),
-  replay: svg(
-    `<path d="M4.5 12a7.5 7.5 0 102.2-5.3" ${stroke} stroke-width="2.6"/><path d="M4 3.5v4.5h4.5" ${stroke} stroke-width="2.6"/>`,
-  ),
+  replay: svg(`<path d="M4.5 12a7.5 7.5 0 102.2-5.3" ${stroke} stroke-width="2.6"/><path d="M4 3.5v4.5h4.5" ${stroke} stroke-width="2.6"/>`),
   arrow: svg(`<path d="M4 12h15M13 6l6 6-6 6" ${stroke}/>`),
   play: svg(`<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`),
   skip: svg(`<path d="M5 6v12l8-6zM13 6v12l8-6z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`),
-  book: svg(`<path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="2.3"/>`),
+  book: svg(
+    `<path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 6v13.5" stroke="currentColor" stroke-width="2.3"/>`,
+  ),
   compass: svg(`<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/>`),
   trophy: svg(
     `<path d="M7 4h10v5a5 5 0 01-10 0z" fill="currentColor"/><path d="M7 6H4v1.5A3.5 3.5 0 007.5 11M17 6h3v1.5a3.5 3.5 0 01-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14v3.5M8 20.5h8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>`,
@@ -51,9 +44,7 @@ export const icons = {
   palette: svg(
     `<path d="M12 3a9 9 0 100 18c1.4 0 2-1 2-2 0-1.5-1.5-1.8-1.5-3.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4-4-7-9-7z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.7" fill="#ff6b6b"/><circle cx="9.5" cy="7" r="1.7" fill="#ffc533"/><circle cx="14.5" cy="7" r="1.7" fill="#2ec16b"/><circle cx="17.5" cy="11" r="1.7" fill="#3aa6d9"/>`,
   ),
-  flag: svg(
-    `<path d="M6 21V4" ${stroke} stroke-width="2.4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6" fill="currentColor"/>`,
-  ),
+  flag: svg(`<path d="M6 21V4" ${stroke} stroke-width="2.4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6" fill="currentColor"/>`),
 };
 
 /**

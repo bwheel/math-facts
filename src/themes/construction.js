@@ -25,10 +25,7 @@ function truckSVG([cab, bed]) {
 }
 
 function cloudSVG() {
-  return svg(
-    `<path d="M18 40 Q4 40 6 30 Q8 20 20 22 Q22 8 38 8 Q52 8 56 20 Q70 16 76 28 Q84 32 80 40 Z" fill="#fff" opacity=".9"/>`,
-    '0 0 86 46',
-  );
+  return svg(`<path d="M18 40 Q4 40 6 30 Q8 20 20 22 Q22 8 38 8 Q52 8 56 20 Q70 16 76 28 Q84 32 80 40 Z" fill="#fff" opacity=".9"/>`, '0 0 86 46');
 }
 
 const crane = svg(
@@ -132,16 +129,23 @@ const towerArt = `
 
 const clockArt = `
   <circle cx="50" cy="50" r="40" fill="#fffdf5" stroke="#9a6233" stroke-width="6"/>
-  ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => {
-    const a = (i * Math.PI) / 6;
-    return `<circle cx="${(50 + 31 * Math.sin(a)).toFixed(1)}" cy="${(50 - 31 * Math.cos(a)).toFixed(1)}" r="${i % 3 ? 2 : 3.5}" fill="#1d2a4a"/>`;
-  }).join('')}
+  ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    .map((i) => {
+      const a = (i * Math.PI) / 6;
+      return `<circle cx="${(50 + 31 * Math.sin(a)).toFixed(1)}" cy="${(50 - 31 * Math.cos(a)).toFixed(1)}" r="${i % 3 ? 2 : 3.5}" fill="#1d2a4a"/>`;
+    })
+    .join('')}
   <path d="M50 50 V24 M50 50 L66 58" stroke="#1d2a4a" stroke-width="5" stroke-linecap="round"/>
   <circle cx="50" cy="50" r="4" fill="#ff6b4a"/>`;
 
 const brickStackArt = (() => {
   let out = '<rect x="10" y="86" width="80" height="8" rx="2" fill="#9c6b3f"/>';
-  const rows = [[14, 72, 4], [22, 58, 3], [30, 44, 2], [38, 30, 1]];
+  const rows = [
+    [14, 72, 4],
+    [22, 58, 3],
+    [30, 44, 2],
+    [38, 30, 1],
+  ];
   for (const [x, y, n] of rows) {
     for (let i = 0; i < n; i++) out += `<rect x="${x + i * 18}" y="${y}" width="17" height="13" rx="2" fill="#d9603b" stroke="#8a3520" stroke-width="2"/>`;
   }
@@ -170,10 +174,12 @@ const paintFlagsArt = `
   <path d="M78 90 L86 58 L92 60 L84 90 Z" fill="#9c6b3f"/><path d="M84 52 L94 55 L92 62 L84 59 Z" fill="#ffd43b"/>`;
 
 const burst = (x, y, c) =>
-  [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-    const a = (i * Math.PI) / 4;
-    return `<path d="M${x + 6 * Math.cos(a)} ${y + 6 * Math.sin(a)} L${(x + 16 * Math.cos(a)).toFixed(1)} ${(y + 16 * Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
-  }).join('');
+  [0, 1, 2, 3, 4, 5, 6, 7]
+    .map((i) => {
+      const a = (i * Math.PI) / 4;
+      return `<path d="M${x + 6 * Math.cos(a)} ${y + 6 * Math.sin(a)} L${(x + 16 * Math.cos(a)).toFixed(1)} ${(y + 16 * Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+    })
+    .join('');
 const fireworksArt = burst(24, 26, '#ff6b6b') + burst(74, 20, '#ffd43b') + burst(52, 56, '#4dabf7') + burst(20, 72, '#69db7c') + burst(80, 70, '#c3a6ff');
 const clockFireworksArt = place(fireworksArt, 0, -6, 1) + place(towerArt, 22, 26, 0.6) + place(clockArt, 37, 28, 0.26);
 
@@ -189,7 +195,20 @@ const hardHat = svg(
 function townWorld() {
   const r = seeded(13);
   let houses = '';
-  const spots = [[420, 1500], [1100, 1600], [1420, 1560], [2000, 1600], [300, 900], [480, 560], [1060, 560], [180, 300], [2280, 1080], [1000, 260], [1400, 300], [300, 1150]];
+  const spots = [
+    [420, 1500],
+    [1100, 1600],
+    [1420, 1560],
+    [2000, 1600],
+    [300, 900],
+    [480, 560],
+    [1060, 560],
+    [180, 300],
+    [2280, 1080],
+    [1000, 260],
+    [1400, 300],
+    [300, 1150],
+  ];
   spots.forEach(([x, y], i) => {
     const c = pick(['#ff8f8f', '#ffc078', '#91a7ff', '#8ce99a', '#faa2c1'], i);
     houses += `<rect x="${x - 50}" y="${y - 40}" width="100" height="80" rx="6" fill="${c}" stroke="#5b6b7c" stroke-width="4"/>
@@ -203,7 +222,11 @@ function townWorld() {
     trees += `<circle cx="${x}" cy="${y}" r="${18 + r() * 14}" fill="${pick(['#40c057', '#2f9e44', '#69db7c'], i)}" opacity=".9"/>`;
   }
   let bricks = '';
-  for (const [x, y] of [[520, 950], [560, 1080], [880, 950]]) {
+  for (const [x, y] of [
+    [520, 950],
+    [560, 1080],
+    [880, 950],
+  ]) {
     for (let k = 0; k < 3; k++) bricks += `<rect x="${x}" y="${y + k * 22}" width="70" height="20" rx="3" fill="#d9603b" stroke="#8a3520" stroke-width="3"/>`;
   }
   return `
@@ -279,7 +302,17 @@ export default {
   map: {
     size: [2400, 1900],
     // A top-down town: roads with right-angle turns, over the river, through the hill, into the town square.
-    stops: [[230, 1700], [720, 1700], [720, 1340], [720, 1020], [1250, 1020], [1750, 1020], [1750, 620], [2150, 620], [2150, 280]],
+    stops: [
+      [230, 1700],
+      [720, 1700],
+      [720, 1340],
+      [720, 1020],
+      [1250, 1020],
+      [1750, 1020],
+      [1750, 620],
+      [2150, 620],
+      [2150, 280],
+    ],
     via: [[], [], [], [], [], [], [], []],
     style: 'road',
     fog: '#5f6b52',

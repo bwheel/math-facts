@@ -7,7 +7,17 @@ import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, TIMER_SECONDS, nextLevel, starsF
 import { SOUND_FLAVORS } from '../../src/audio/audio.js';
 import { SHARED_PHRASES, createPhrasePicker, phrasesFor } from '../../src/story/phrases.js';
 import { applyResult, buildDeck, isBetter, summarize } from '../../src/game/round.js';
-import { PROGRESS_VERSION, SCENE_IDS, STORAGE_KEY, defaultAdventure, defaultProgress, firstUnpassed, loadProgress, resetAdventure, saveProgress } from '../../src/game/storage.js';
+import {
+  PROGRESS_VERSION,
+  SCENE_IDS,
+  STORAGE_KEY,
+  defaultAdventure,
+  defaultProgress,
+  firstUnpassed,
+  loadProgress,
+  resetAdventure,
+  saveProgress,
+} from '../../src/game/storage.js';
 import { DEFAULT_THEME_ID, THEMES, THEME_IDS, getTheme, stopFor } from '../../src/themes/index.js';
 import { DEFAULT_WEIGHT, MAX_WEIGHT, pickWeighted, updateWeight } from '../../src/game/weights.js';
 
@@ -89,7 +99,10 @@ test('nine levels, one strategy each, with the same time on every level', () => 
     LEVELS.map((l) => l.chip),
     ['+1', '+2', 'Doubles', 'Doubles +1', '≤ 10', '+10', '+9', '> 10', 'All'],
   );
-  assert.ok(LEVELS.every((l) => l.name), 'every level has a name');
+  assert.ok(
+    LEVELS.every((l) => l.name),
+    'every level has a name',
+  );
   assert.equal(TIMER_SECONDS, 10);
   assert.equal(CARDS_PER_ROUND, 20);
   assert.equal(PASS_CORRECT, 18);
@@ -118,7 +131,10 @@ test("a deck is 20 facts from the level's set; big sets never repeat", () => {
         assert.equal(counts.size, 20, `${lvl.id}: no repeats`);
       } else {
         assert.equal(counts.size, pool.length, `${lvl.id}: every fact comes up`);
-        assert.ok([...counts.values()].every((n) => n <= 2), `${lvl.id}: at most twice`);
+        assert.ok(
+          [...counts.values()].every((n) => n <= 2),
+          `${lvl.id}: at most twice`,
+        );
         for (let i = 1; i < deck.length; i++) assert.notEqual(deck[i].key, deck[i - 1].key, `${lvl.id}: never twice in a row`);
       }
     }
@@ -402,7 +418,10 @@ test('a version 2 record with no picked theme goes to Undersea; all passed is fi
   assert.equal(u.finished, true);
   assert.deepEqual(u.seen, SCENE_IDS, 'every cutscene, the ending too, is unlocked');
   assert.equal(u.seen.length, 10);
-  assert.deepEqual(u.unlocked, LEVELS.map((l) => l.id));
+  assert.deepEqual(
+    u.unlocked,
+    LEVELS.map((l) => l.id),
+  );
   assert.equal(u.at, LEVELS.length - 1);
   assert.equal(firstUnpassed(u), LEVELS.length);
   assert.equal(q.adventure, null, 'the picker still opens');
@@ -474,7 +493,10 @@ test('every theme defines everything the game needs', () => {
     }
     assert.equal(t.stops.length, LEVELS.length, `${where}: one stop per level`);
     assert.equal(new Set(t.stops.map((s) => s.name)).size, LEVELS.length, `${where}: stop names are unique`);
-    assert.ok(t.stops.every((s) => s.name && s.icon), `${where}: stops have names and icons`);
+    assert.ok(
+      t.stops.every((s) => s.name && s.icon),
+      `${where}: stops have names and icons`,
+    );
     for (const lvl of LEVELS) assert.equal(stopFor(t, lvl), t.stops[lvl.index]);
     assert.ok(t.phrases.correct.length && t.phrases.miss.length, `${where}: phrases`);
     assert.ok(t.burst.kinds.length && t.burst.kinds.every((k) => PARTICLES.has(k)), `${where}: burst kinds`);

@@ -132,7 +132,10 @@ function tenFrameSteps(root, plan, theme) {
   board.append(f);
   const steps = [{ run: () => (root.append(board), equation(root, `${plan.a} + ${plan.b} = ?`)), wait: 250 }];
   let count = 0;
-  for (const [n, color] of [[plan.a, 1], [plan.b, 2]]) {
+  for (const [n, color] of [
+    [plan.a, 1],
+    [plan.b, 2],
+  ]) {
     for (let i = 0; i < n; i++) {
       steps.push({
         run(instant) {
@@ -310,9 +313,10 @@ function trickCardSteps(root, text) {
   });
   steps.push({
     run() {
-      board.innerHTML = TRICKS
-        .map((id) => `<span class="trick-mini" title="${text[id]?.name ?? id}"><span aria-hidden="true">${TRICK_ICONS[id]}</span><b>${text[id]?.name ?? id}</b></span>`)
-        .join('');
+      board.innerHTML = TRICKS.map(
+        (id) =>
+          `<span class="trick-mini" title="${text[id]?.name ?? id}"><span aria-hidden="true">${TRICK_ICONS[id]}</span><b>${text[id]?.name ?? id}</b></span>`,
+      ).join('');
       board.classList.add('all');
     },
     wait: 600,

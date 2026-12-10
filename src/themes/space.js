@@ -121,7 +121,9 @@ function miniBot(x, y, s, color) {
      <path d="M42 50 Q50 56 58 50" stroke="#7ff3ff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
      <rect x="30" y="66" width="40" height="26" rx="10" fill="#dfe7f2" stroke="#9fb3cc" stroke-width="3"/>
      <path d="M20 70 L8 58 M80 70 L92 56" stroke="#c9d4e0" stroke-width="6" stroke-linecap="round"/>`,
-    x, y, s,
+    x,
+    y,
+    s,
   );
 }
 const familyArt = miniBot(0, 18, 0.55, '#ff6b6b') + miniBot(46, 10, 0.6, '#48e5a0') + miniBot(30, 54, 0.42, '#ffd166');
@@ -154,8 +156,18 @@ const cometArt = `
 
 const starCloudArt = (() => {
   let out = `<circle cx="40" cy="54" r="28" fill="#ff8fd6" opacity=".3"/><circle cx="62" cy="46" r="30" fill="#c3a6ff" opacity=".35"/><circle cx="52" cy="62" r="24" fill="#7fd8ff" opacity=".25"/>`;
-  const pts = [[30, 40, 5], [52, 30, 4], [72, 38, 6], [44, 58, 4], [66, 62, 5], [36, 72, 3], [80, 54, 3], [58, 48, 3]];
-  for (const [x, y, k] of pts) out += `<path d="M${x} ${y - k * 1.6} L${x + k * 0.5} ${y - k * 0.5} L${x + k * 1.6} ${y} L${x + k * 0.5} ${y + k * 0.5} L${x} ${y + k * 1.6} L${x - k * 0.5} ${y + k * 0.5} L${x - k * 1.6} ${y} L${x - k * 0.5} ${y - k * 0.5} Z" fill="#fff6b0"/>`;
+  const pts = [
+    [30, 40, 5],
+    [52, 30, 4],
+    [72, 38, 6],
+    [44, 58, 4],
+    [66, 62, 5],
+    [36, 72, 3],
+    [80, 54, 3],
+    [58, 48, 3],
+  ];
+  for (const [x, y, k] of pts)
+    out += `<path d="M${x} ${y - k * 1.6} L${x + k * 0.5} ${y - k * 0.5} L${x + k * 1.6} ${y} L${x + k * 0.5} ${y + k * 0.5} L${x} ${y + k * 1.6} L${x - k * 0.5} ${y + k * 0.5} L${x - k * 1.6} ${y} L${x - k * 0.5} ${y - k * 0.5} Z" fill="#fff6b0"/>`;
   return out;
 })();
 

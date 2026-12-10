@@ -107,8 +107,7 @@ export function seeded(seed = 1) {
 }
 
 /** Wraps story-prop art (drawn on a 100×100 grid). */
-export const propSVG = (body, vb = '0 0 100 100') =>
-  `<svg viewBox="${vb}" aria-hidden="true" focusable="false" class="prop-svg">${body}</svg>`;
+export const propSVG = (body, vb = '0 0 100 100') => `<svg viewBox="${vb}" aria-hidden="true" focusable="false" class="prop-svg">${body}</svg>`;
 
 /** Places a 100×100 prop drawing inside another one. */
 export const place = (svgBody, x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">${svgBody}</g>`;

@@ -275,7 +275,10 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
           ${
             rewatch.length
               ? `<span class="wm-rewatch-row">${rewatch
-                  .map(([id, text, label]) => `<button type="button" class="wm-rewatch" data-scene="${id}" aria-label="${label}">${icons.play}<span>${text}</span></button>`)
+                  .map(
+                    ([id, text, label]) =>
+                      `<button type="button" class="wm-rewatch" data-scene="${id}" aria-label="${label}">${icons.play}<span>${text}</span></button>`,
+                  )
                   .join('')}</span>`
               : ''
           }
@@ -407,7 +410,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
   function fogPuffs(W, H) {
     let s = '';
     let seed = 17;
-    const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     for (let i = 0; i < Math.round((W * H) / 90000); i++) {
       s += `<circle cx="${Math.round(r() * W)}" cy="${Math.round(r() * H)}" r="${Math.round(80 + r() * 160)}"/>`;
     }
@@ -481,16 +484,20 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
           return p;
         });
         world.querySelector('.wm-path').append(arrows);
-        await animateFor(950, (t) => {
-          marks.forEach((m, k) => {
-            const u = Math.min(1, Math.max(0, t * 1.35 - k * 0.17));
-            const a = seg.getPointAtLength(u * len);
-            const b = seg.getPointAtLength(Math.min(len, u * len + 2));
-            const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-            m.setAttribute('transform', `translate(${a.x} ${a.y}) rotate(${ang})`);
-            m.style.opacity = u > 0 && u < 1 ? 1 : 0;
-          });
-        }, () => skipped);
+        await animateFor(
+          950,
+          (t) => {
+            marks.forEach((m, k) => {
+              const u = Math.min(1, Math.max(0, t * 1.35 - k * 0.17));
+              const a = seg.getPointAtLength(u * len);
+              const b = seg.getPointAtLength(Math.min(len, u * len + 2));
+              const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+              m.setAttribute('transform', `translate(${a.x} ${a.y}) rotate(${ang})`);
+              m.style.opacity = u > 0 && u < 1 ? 1 : 0;
+            });
+          },
+          () => skipped,
+        );
         arrows.remove();
       }
 
@@ -498,11 +505,15 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
       if (!skipped && seg) {
         sfx.travel(1.3);
         player.classList.add('moving');
-        await animateFor(1300, (t) => {
-          const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-          const p = seg.getPointAtLength(e * len);
-          movePlayer(p.x, p.y);
-        }, () => skipped);
+        await animateFor(
+          1300,
+          (t) => {
+            const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            const p = seg.getPointAtLength(e * len);
+            movePlayer(p.x, p.y);
+          },
+          () => skipped,
+        );
         player.classList.remove('moving');
         seg.classList.replace('ahead', 'done');
       }
@@ -529,9 +540,13 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
             sfx.fanfare();
             el.classList.add('goal-reveal');
           } else sfx.shimmer();
-          await animateFor(900, (t) => {
-            grow.forEach((c, k) => c.setAttribute('r', (k === 0 ? STOP_HOLE : PATH_HOLE) * Math.min(1, t * 1.2)));
-          }, () => skipped);
+          await animateFor(
+            900,
+            (t) => {
+              grow.forEach((c, k) => c.setAttribute('r', (k === 0 ? STOP_HOLE : PATH_HOLE) * Math.min(1, t * 1.2)));
+            },
+            () => skipped,
+          );
         }
       }
 

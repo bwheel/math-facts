@@ -46,7 +46,7 @@ export function getLevel(id) {
 
 export function nextLevel(id) {
   const lvl = getLevel(id);
-  return lvl ? LEVELS[lvl.index + 1] ?? null : null;
+  return lvl ? (LEVELS[lvl.index + 1] ?? null) : null;
 }
 
 /** ★ at 18/20 (pass), ★★ at 19/20, ★★★ at 20/20. */

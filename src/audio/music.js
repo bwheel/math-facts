@@ -162,7 +162,15 @@ export function trackSpec(music, id) {
     drums: music.drums,
   };
   if (id === 'map') {
-    return { ...base, volume: 1, bpm: music.map.bpm, chords: music.map.chords, melody: music.map.melody, bassPattern: music.map.bassPattern ?? 'walk', drumLevel: 1 };
+    return {
+      ...base,
+      volume: 1,
+      bpm: music.map.bpm,
+      chords: music.map.chords,
+      melody: music.map.melody,
+      bassPattern: music.map.bassPattern ?? 'walk',
+      drumLevel: 1,
+    };
   }
   const lv = /^level([1-9])$/.exec(id);
   if (lv) {
@@ -197,8 +205,16 @@ export function trackSpec(music, id) {
 }
 
 const BASS_PATTERNS = {
-  pulse: [[0, 0, 3], [4, 0, 3]],
-  walk: [[0, 0, 2], [2, 2, 2], [4, 4, 2], [6, 2, 2]],
+  pulse: [
+    [0, 0, 3],
+    [4, 0, 3],
+  ],
+  walk: [
+    [0, 0, 2],
+    [2, 2, 2],
+    [4, 4, 2],
+    [6, 2, 2],
+  ],
   eighths: [0, 1, 2, 3, 4, 5, 6, 7].map((s) => [s, s % 4 === 3 ? 4 : 0, 1]),
 };
 
@@ -432,10 +448,13 @@ function fadeOut(ctx, gain, fade, done) {
   g.cancelScheduledValues(t);
   g.setValueAtTime(Math.max(0.0001, g.value), t);
   g.exponentialRampToValueAtTime(0.0001, t + fade);
-  setTimeout(() => {
-    done?.();
-    gain.disconnect();
-  }, fade * 1000 + 400);
+  setTimeout(
+    () => {
+      done?.();
+      gain.disconnect();
+    },
+    fade * 1000 + 400,
+  );
 }
 
 class FileTrack {

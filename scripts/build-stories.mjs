@@ -279,27 +279,30 @@ export function parseStrategies(text, file) {
   const out = {};
   let cur = null;
   let comment = false;
-  text.replace(/\r\n?/g, '\n').split('\n').forEach((raw, i) => {
-    const line = raw.trim();
-    if (line.startsWith('<!--')) comment = true;
-    if (comment) {
-      if (line.includes('-->')) comment = false;
-      return;
-    }
-    if (!line) return;
-    if (line.startsWith('# ')) {
-      const id = line.slice(2).trim();
-      if (!STRATEGY_IDS.includes(id)) errors.push(`${file}:${i + 1}: unknown strategy "${id}" (use ${STRATEGY_IDS.join(', ')})`);
-      cur = out[id] = {};
-      return;
-    }
-    const m = /^([A-Za-z0-9]+):\s*(.+)$/.exec(line);
-    if (!m || !cur) {
-      errors.push(`${file}:${i + 1}: expected "key: text" under a "# strategy" heading`);
-      return;
-    }
-    cur[m[1]] = m[2].trim();
-  });
+  text
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .forEach((raw, i) => {
+      const line = raw.trim();
+      if (line.startsWith('<!--')) comment = true;
+      if (comment) {
+        if (line.includes('-->')) comment = false;
+        return;
+      }
+      if (!line) return;
+      if (line.startsWith('# ')) {
+        const id = line.slice(2).trim();
+        if (!STRATEGY_IDS.includes(id)) errors.push(`${file}:${i + 1}: unknown strategy "${id}" (use ${STRATEGY_IDS.join(', ')})`);
+        cur = out[id] = {};
+        return;
+      }
+      const m = /^([A-Za-z0-9]+):\s*(.+)$/.exec(line);
+      if (!m || !cur) {
+        errors.push(`${file}:${i + 1}: expected "key: text" under a "# strategy" heading`);
+        return;
+      }
+      cur[m[1]] = m[2].trim();
+    });
 
   for (const id of STRATEGY_IDS) {
     const s = out[id];
@@ -316,7 +319,8 @@ export function parseStrategies(text, file) {
       checkBubble(value, `${file}: ${id}.${key}`, errors);
       const allowed = TEMPLATE_KEYS[id][key] ?? [];
       for (const [, ph] of value.matchAll(/\{(\w+)\}/g)) {
-        if (!allowed.includes(ph)) errors.push(`${file}: "${id}.${key}" uses {${ph}}, which it doesn't have (use ${allowed.map((a) => `{${a}}`).join(' ') || 'no placeholders'})`);
+        if (!allowed.includes(ph))
+          errors.push(`${file}: "${id}.${key}" uses {${ph}}, which it doesn't have (use ${allowed.map((a) => `{${a}}`).join(' ') || 'no placeholders'})`);
       }
     }
   }

@@ -7,7 +7,9 @@ const RAINBOW = ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa
 
 /** A shooting star with a rainbow tail, flying right. */
 function rainbowStarSVG(i) {
-  const tail = RAINBOW.map((c, k) => `<path d="M0 ${8 + k * 4} H40" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity="${0.5 + k * 0.08}"/>`).join('');
+  const tail = RAINBOW.map((c, k) => `<path d="M0 ${8 + k * 4} H40" stroke="${c}" stroke-width="4" stroke-linecap="round" opacity="${0.5 + k * 0.08}"/>`).join(
+    '',
+  );
   return svg(
     `${tail}
      <path d="M52 6 L56.5 16 L67 17 L59 24 L61.5 34.5 L52 29 L42.5 34.5 L45 24 L37 17 L47.5 16 Z" fill="${pick(['#ffd43b', '#fff', '#ffc2e0'], i)}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
@@ -26,7 +28,9 @@ function cloudSVG() {
 }
 
 const arc = svg(
-  RAINBOW.map((c, k) => `<path d="M${20 + k * 14} 300 A${280 - k * 14} ${280 - k * 14} 0 0 1 ${580 - k * 14} 300" fill="none" stroke="${c}" stroke-width="14"/>`).join(''),
+  RAINBOW.map(
+    (c, k) => `<path d="M${20 + k * 14} 300 A${280 - k * 14} ${280 - k * 14} 0 0 1 ${580 - k * 14} 300" fill="none" stroke="${c}" stroke-width="14"/>`,
+  ).join(''),
   '0 0 600 300',
   'preserveAspectRatio="xMidYMax meet"',
 );
@@ -162,7 +166,17 @@ const glowStar = svg(
 );
 
 // Floating islands in the clouds, joined by rainbow arcs.
-const ISLANDS = [[260, 1100], [680, 740], [1100, 1100], [1520, 700], [1940, 1080], [2360, 660], [2780, 1040], [3180, 680], [3420, 380]];
+const ISLANDS = [
+  [260, 1100],
+  [680, 740],
+  [1100, 1100],
+  [1520, 700],
+  [1940, 1080],
+  [2360, 660],
+  [2780, 1040],
+  [3180, 680],
+  [3420, 380],
+];
 
 function rainbowWorld() {
   const r = seeded(9);

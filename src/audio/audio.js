@@ -246,9 +246,7 @@ export const sfx = {
       };
       const seq = runs[level] ?? runs[3];
       const step = level >= 10 ? 0.075 : 0.085;
-      seq.forEach((s, i) =>
-        tone({ freq: NOTE(s), type: 'triangle', at: i * step, dur: 0.22, vol: 0.18 }),
-      );
+      seq.forEach((s, i) => tone({ freq: NOTE(s), type: 'triangle', at: i * step, dur: 0.22, vol: 0.18 }));
       const end = seq.length * step;
       if (level >= 5) {
         [0, 4, 7].forEach((s) => bell(NOTE(s + 12), end, 0.9, 0.12));

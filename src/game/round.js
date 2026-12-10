@@ -66,9 +66,7 @@ export function summarize(results) {
   const correct = results.filter((r) => r.outcome === 'correct');
   const incorrect = results.filter((r) => r.outcome === 'incorrect').length;
   const timedOut = results.filter((r) => r.outcome === 'timeout').length;
-  const avgMs = correct.length
-    ? correct.reduce((s, r) => s + r.ms, 0) / correct.length
-    : null;
+  const avgMs = correct.length ? correct.reduce((s, r) => s + r.ms, 0) / correct.length : null;
   return {
     total: results.length,
     correct: correct.length,

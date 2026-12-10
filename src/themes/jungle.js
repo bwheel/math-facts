@@ -119,8 +119,17 @@ const drumArt = `
   <path d="M10 20 l8 6 M90 20 l-8 6 M50 8 v8" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>`;
 
 const butterflyArrowArt = (() => {
-  const fly = (x, y, c) => `<path d="M${x} ${y} q-9 -10 -12 -2 q2 8 12 4 q-8 6 -6 11 q6 2 6 -11 q0 13 6 11 q2 -5 -6 -11 q10 4 12 -4 q-3 -8 -12 2 Z" fill="${c}"/>`;
-  const pts = [[16, 50, '#ff8fb1'], [34, 50, '#ffd166'], [52, 50, '#7fd8ff'], [70, 50, '#c3a6ff'], [56, 32, '#ff9f43'], [56, 68, '#8be9c7'], [86, 50, '#ff6b6b']];
+  const fly = (x, y, c) =>
+    `<path d="M${x} ${y} q-9 -10 -12 -2 q2 8 12 4 q-8 6 -6 11 q6 2 6 -11 q0 13 6 11 q2 -5 -6 -11 q10 4 12 -4 q-3 -8 -12 2 Z" fill="${c}"/>`;
+  const pts = [
+    [16, 50, '#ff8fb1'],
+    [34, 50, '#ffd166'],
+    [52, 50, '#7fd8ff'],
+    [70, 50, '#c3a6ff'],
+    [56, 32, '#ff9f43'],
+    [56, 68, '#8be9c7'],
+    [86, 50, '#ff6b6b'],
+  ];
   return pts.map(([x, y, c]) => fly(x, y, c)).join('');
 })();
 
@@ -181,7 +190,8 @@ function jungleWorld() {
     vines += `<path d="M${x} 1300 q30 160 0 320 t0 320" stroke="#2e7d32" stroke-width="6" fill="none" opacity=".6"/>`;
   }
   let stairs = '';
-  for (let i = 0; i < 6; i++) stairs += `<rect x="${470 + i * 14}" y="${860 - i * 34}" width="${200 - i * 28}" height="30" rx="4" fill="#9aa08a" stroke="#6b705c" stroke-width="3" opacity=".9"/>`;
+  for (let i = 0; i < 6; i++)
+    stairs += `<rect x="${470 + i * 14}" y="${860 - i * 34}" width="${200 - i * 28}" height="30" rx="4" fill="#9aa08a" stroke="#6b705c" stroke-width="3" opacity=".9"/>`;
   return `
     <defs><linearGradient id="jg-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffd8a8"/><stop offset=".15" stop-color="#9fe0b0"/><stop offset=".5" stop-color="#3fa860"/><stop offset="1" stop-color="#1f6b35"/>
@@ -256,8 +266,31 @@ export default {
   map: {
     size: [1100, 3600],
     // A climb upward: from the river, past the waterfall, into the treetops, then up the stone stairs.
-    stops: [[300, 3340], [760, 2980], [360, 2620], [740, 2260], [360, 1900], [740, 1540], [380, 1120], [600, 720], [620, 250]],
-    via: [[[560, 3200]], [[560, 2800]], [[560, 2440]], [[560, 2080]], [[560, 1720]], [[560, 1330]], [[480, 920]], [[700, 560], [520, 440], [640, 340]]],
+    stops: [
+      [300, 3340],
+      [760, 2980],
+      [360, 2620],
+      [740, 2260],
+      [360, 1900],
+      [740, 1540],
+      [380, 1120],
+      [600, 720],
+      [620, 250],
+    ],
+    via: [
+      [[560, 3200]],
+      [[560, 2800]],
+      [[560, 2440]],
+      [[560, 2080]],
+      [[560, 1720]],
+      [[560, 1330]],
+      [[480, 920]],
+      [
+        [700, 560],
+        [520, 440],
+        [640, 340],
+      ],
+    ],
     style: 'curve',
     fog: '#14402a',
     world: jungleWorld,

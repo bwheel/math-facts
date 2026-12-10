@@ -131,7 +131,8 @@ const bigDino = (color, belly) => `
   <circle cx="85" cy="11" r="2.5" fill="#1d2a4a"/>
   <path d="M84 18 Q89 20 92 17" stroke="#1d2a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
   <path d="M24 80 V94 M36 82 V96 M48 82 V96 M58 78 V92" stroke="${color}" stroke-width="8" stroke-linecap="round"/>`;
-const herdArt = place(bigDino('#5ab4e8', '#d6f0ff'), -4, 0, 0.62) + place(bigDino('#f59e5b', '#ffe6c9'), 40, 30, 0.6) + place(bigDino('#b48be8', '#efe3ff'), 10, 52, 0.45);
+const herdArt =
+  place(bigDino('#5ab4e8', '#d6f0ff'), -4, 0, 0.62) + place(bigDino('#f59e5b', '#ffe6c9'), 40, 30, 0.6) + place(bigDino('#b48be8', '#efe3ff'), 10, 52, 0.45);
 const mamaArt = bigDino('#5ab4e8', '#d6f0ff');
 
 const triceratopsArt = `
@@ -283,8 +284,31 @@ export default {
   map: {
     size: [3800, 1500],
     // Left to right over hills, down into the swamp, past the volcano, then switchbacks up the peak.
-    stops: [[220, 1060], [640, 960], [1060, 1050], [1480, 1230], [1900, 1000], [2320, 1110], [2760, 1180], [3180, 900], [3460, 330]],
-    via: [[[430, 980]], [[850, 1000]], [[1270, 1160]], [[1690, 1140]], [[2110, 1060]], [[2540, 1160]], [[2980, 1080]], [[3400, 790], [3220, 650], [3420, 500]]],
+    stops: [
+      [220, 1060],
+      [640, 960],
+      [1060, 1050],
+      [1480, 1230],
+      [1900, 1000],
+      [2320, 1110],
+      [2760, 1180],
+      [3180, 900],
+      [3460, 330],
+    ],
+    via: [
+      [[430, 980]],
+      [[850, 1000]],
+      [[1270, 1160]],
+      [[1690, 1140]],
+      [[2110, 1060]],
+      [[2540, 1160]],
+      [[2980, 1080]],
+      [
+        [3400, 790],
+        [3220, 650],
+        [3420, 500],
+      ],
+    ],
     style: 'curve',
     fog: '#5a3b2c',
     world: dinoWorld,

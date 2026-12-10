@@ -115,7 +115,10 @@ export const TEMPLATE_KEYS = {
 export const INTRO_EXAMPLES = {
   plus1: [[6, 1]],
   plus2: [[6, 2]],
-  doubles: [[3, 3], [6, 6]],
+  doubles: [
+    [3, 3],
+    [6, 6],
+  ],
   doublesPlus1: [[6, 7]],
   sumsTo10: [[6, 3]],
   plus10: [[10, 4]],

@@ -10,7 +10,18 @@ import { MUSIC_MOODS, compileTrack, parseMelody, trackSpec, SCALES } from '../..
 import { CPS, holdMs, panelMs, sentenceCount, typingMs, wordCount } from '../../src/game/pacing.js';
 import { SCENE_IDS, sceneAfter } from '../../src/game/storage.js';
 import { STORIES, STRATEGY_TEXT } from '../../src/story/stories.gen.js';
-import { BEST_ORDER, INTRO_EXAMPLES, STRATEGY_IDS, TRICKS, fillTemplate, fits, hintPlan, hintStrategy, introKey, levelStrategy } from '../../src/game/strategies.js';
+import {
+  BEST_ORDER,
+  INTRO_EXAMPLES,
+  STRATEGY_IDS,
+  TRICKS,
+  fillTemplate,
+  fits,
+  hintPlan,
+  hintStrategy,
+  introKey,
+  levelStrategy,
+} from '../../src/game/strategies.js';
 import { ANIMS, POSES, PROP_ANIMS, storyIds } from '../../src/story/story-kit.js';
 import { THEMES } from '../../src/themes/index.js';
 import { OUT_FILE, buildStories, compileStory, parseStory } from '../../scripts/build-stories.mjs';
@@ -20,9 +31,7 @@ const f = makeAdditionFact;
 // ---------------------------------------------------------------- strategies
 
 test('each level teaches its own strategy', () => {
-  assert.deepEqual(LEVELS.map(levelStrategy), [
-    'countOn', 'countOn', 'doubles', 'doublesPlusOne', 'tenFrame', 'addTen', 'addNine', 'makeTen', 'pickTrick',
-  ]);
+  assert.deepEqual(LEVELS.map(levelStrategy), ['countOn', 'countOn', 'doubles', 'doublesPlusOne', 'tenFrame', 'addTen', 'addNine', 'makeTen', 'pickTrick']);
   assert.equal(TRICKS.length, 7, 'seven tricks');
   assert.deepEqual([...BEST_ORDER].sort(), [...TRICKS].sort());
 });
@@ -84,10 +93,7 @@ test('hint plans match the spec examples', () => {
   assert.equal(fillTemplate(STRATEGY_TEXT.countOn.hint2, hintPlan(f(6, 2), 'countOn')), 'Start at 6. Hop, hop: 7, 8.');
   assert.equal(hintPlan(f(2, 9), 'countOn').variant, 'hint2');
   assert.equal(hintPlan(f(1, 4), 'countOn').steps, '5');
-  assert.deepEqual(
-    (({ other, sum }) => ({ other, sum }))(hintPlan(f(10, 10), 'addTen')),
-    { other: 10, sum: 20 },
-  );
+  assert.deepEqual((({ other, sum }) => ({ other, sum }))(hintPlan(f(10, 10), 'addTen')), { other: 10, sum: 20 });
   assert.equal(hintPlan(f(9, 9), 'addNine').ten, 19);
 });
 
@@ -145,11 +151,18 @@ test('melodies parse and every track compiles for every adventure', () => {
     }
     const map = trackSpec(t.music, 'map');
     const levels = LEVELS.map((l) => trackSpec(t.music, `level${l.num}`));
-    assert.ok(levels.every((l) => l.volume / map.volume === 0.4), 'level loops play at 40% of the map volume');
+    assert.ok(
+      levels.every((l) => l.volume / map.volume === 0.4),
+      'level loops play at 40% of the map volume',
+    );
     assert.equal(levels.length, 9);
     assert.equal(new Set(levels.map((l) => l.melody)).size, 9, `${t.id}: each level has its own melody`);
     assert.equal(new Set(levels.map((l) => l.bpm)).size, 9, `${t.id}: and its own tempo`);
-    assert.deepEqual(levels.map((l) => l.bpm), [...levels.map((l) => l.bpm)].sort((a, b) => a - b), 'tension builds a little');
+    assert.deepEqual(
+      levels.map((l) => l.bpm),
+      [...levels.map((l) => l.bpm)].sort((a, b) => a - b),
+      'tension builds a little',
+    );
   }
   const leads = new Set(THEMES.map((t) => `${t.music.lead}/${t.music.drums}/${t.music.root}`));
   assert.equal(leads.size, THEMES.length, 'each adventure has its own instruments and key');
@@ -176,7 +189,10 @@ test('the story build fails with clear messages', () => {
     [okStory.replace(/# After 3[\s\S]*?(?=# Level 4)/, ''), /missing scene "After 3"/],
     [okStory.replace(/# Level 9[\s\S]*?(?=# Ending)/, ''), /missing scene "Level 9"/],
     [okStory.replace('# Level 9', '# Level 10'), /unknown scene "Level 10"/],
-    [okStory.replace('Oh no! The Glow Pearl is gone.', 'Oh no! One two three four five six seven eight nine ten eleven twelve thirteen fourteen.'), /bubble has 2\d words \(max 20\)/],
+    [
+      okStory.replace('Oh no! The Glow Pearl is gone.', 'Oh no! One two three four five six seven eight nine ten eleven twelve thirteen fourteen.'),
+      /bubble has 2\d words \(max 20\)/,
+    ],
     [okStory.replace('Oh no! The Glow Pearl is gone.', 'Oh no! Oh no! Oh no!'), /bubble has \d sentences \(max 3\)/],
     [okStory.replace('props: seahorse:enter', 'props: dragon:enter'), /unknown prop "dragon"/],
     [okStory.replace('props: seahorse:enter', 'props: seahorse:explode'), /unknown prop action "explode"/],
@@ -191,11 +207,20 @@ test('the story build fails with clear messages', () => {
     [okStory.replace('retry: The tide washed', 'redo: The tide washed'), /needs a "retry:" line/],
     [okStory.replace('## Panel\nbackdrop: reef-dim\npose: thinking\nprops: glow-sand\n', ''), /has 2 panels \(needs 3–5\)/],
     [okStory.replace('Will you help me find the pearl', 'Crab: Hi!\n\nSeahorse: Hello!\n\nWill you help me find the pearl'), /panel has 3 bubbles \(max 2\)/],
-    [okStory.replace(/(# Opening\nmusic: mystery\n)/, '$1\n## Panel\npose: happy\n\nOne more panel with a few more words to read here.\n\n## Panel\npose: happy\n\nAnd one more panel with a few more words to read.\n'), /has 6 panels/],
+    [
+      okStory.replace(
+        /(# Opening\nmusic: mystery\n)/,
+        '$1\n## Panel\npose: happy\n\nOne more panel with a few more words to read here.\n\n## Panel\npose: happy\n\nAnd one more panel with a few more words to read.\n',
+      ),
+      /has 6 panels/,
+    ],
   ];
   for (const [text, pattern] of cases) {
     const errs = errorsFor(text);
-    assert.ok(errs.some((e) => pattern.test(e)), `${pattern}: ${errs.join(' | ') || 'no errors'}`);
+    assert.ok(
+      errs.some((e) => pattern.test(e)),
+      `${pattern}: ${errs.join(' | ') || 'no errors'}`,
+    );
   }
 });
 
