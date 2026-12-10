@@ -185,6 +185,7 @@ test('the story build accepts a good story', () => {
 });
 
 test('the story build fails with clear messages', () => {
+  /** @type {[string, RegExp][]} */
   const cases = [
     [okStory.replace(/# After 3[\s\S]*?(?=# Level 4)/, ''), /missing scene "After 3"/],
     [okStory.replace(/# Level 9[\s\S]*?(?=# Ending)/, ''), /missing scene "Level 9"/],

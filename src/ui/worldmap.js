@@ -98,7 +98,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
     world.style.transition = trans;
     world.style.transform = `translate(${tx}px, ${ty}px) scale(${cam.z})`;
     const inv = `scale(${(1 / cam.z).toFixed(4)})`;
-    for (const el of world.querySelectorAll('.wm-scaled')) {
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (world.querySelectorAll('.wm-scaled'))) {
       el.style.transition = trans;
       el.style.transform = inv;
     }
@@ -285,7 +285,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
         </div>
       </div>`;
     if (!locked) li.querySelector('.wm-stop-btn').addEventListener('click', () => onPlay(lvl));
-    for (const b of li.querySelectorAll('.wm-rewatch')) b.addEventListener('click', () => onRewatch(b.dataset.scene));
+    for (const b of /** @type {NodeListOf<HTMLElement>} */ (li.querySelectorAll('.wm-rewatch'))) b.addEventListener('click', () => onRewatch(b.dataset.scene));
     return li;
   }
 
@@ -432,15 +432,17 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
     let skipped = false;
     const hooks = new Set();
     const sleep = (ms) =>
-      new Promise((res) => {
-        const t = setTimeout(done, ms);
-        function done() {
-          clearTimeout(t);
-          hooks.delete(done);
-          res();
-        }
-        hooks.add(done);
-      });
+      /** @type {Promise<void>} */ (
+        new Promise((res) => {
+          const t = setTimeout(done, ms);
+          function done() {
+            clearTimeout(t);
+            hooks.delete(done);
+            res();
+          }
+          hooks.add(done);
+        })
+      );
     const skip = () => {
       skipped = true;
       for (const h of [...hooks]) h();
@@ -496,7 +498,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
               const b = seg.getPointAtLength(Math.min(len, u * len + 2));
               const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
               m.setAttribute('transform', `translate(${a.x} ${a.y}) rotate(${ang})`);
-              m.style.opacity = u > 0 && u < 1 ? 1 : 0;
+              m.style.opacity = u > 0 && u < 1 ? '1' : '0';
             });
           },
           () => skipped,
@@ -546,7 +548,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
           await animateFor(
             900,
             (t) => {
-              grow.forEach((c, k) => c.setAttribute('r', (k === 0 ? STOP_HOLE : PATH_HOLE) * Math.min(1, t * 1.2)));
+              grow.forEach((c, k) => c.setAttribute('r', String((k === 0 ? STOP_HOLE : PATH_HOLE) * Math.min(1, t * 1.2))));
             },
             () => skipped,
           );
@@ -598,7 +600,8 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
   }
 
   function animateFor(ms, fn, stop) {
-    return new Promise((res) => {
+    /** @type {Promise<void>} */
+    const done = new Promise((res) => {
       const t0 = performance.now();
       const tick = (now) => {
         if (stop()) return res();
@@ -609,6 +612,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
       };
       requestAnimationFrame(tick);
     });
+    return done;
   }
 
   window.addEventListener('resize', () => {
@@ -638,7 +642,9 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
       return !!busy;
     },
     focusCurrent() {
-      const el = world.querySelector('.wm-stop.current .wm-stop-btn') ?? world.querySelector('.wm-stop:not(.next) .wm-stop-btn');
+      const el = /** @type {HTMLElement | null} */ (
+        world.querySelector('.wm-stop.current .wm-stop-btn') ?? world.querySelector('.wm-stop:not(.next) .wm-stop-btn')
+      );
       el?.focus({ preventScroll: true });
     },
   };

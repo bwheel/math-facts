@@ -8,7 +8,11 @@ export const SHARED_PHRASES = {
 };
 
 /** The shared phrases plus the theme's own. */
+/** @typedef {Record<string, string[]>} PhraseLists Phrase lists by kind (correct, miss, ...). */
+
+/** @returns {PhraseLists} */
 export function phrasesFor(theme) {
+  /** @type {PhraseLists} */
   const lists = {};
   for (const kind of Object.keys(SHARED_PHRASES)) {
     lists[kind] = [...new Set([...SHARED_PHRASES[kind], ...(theme?.phrases?.[kind] ?? [])])];
@@ -25,6 +29,10 @@ function shuffle(arr, rng) {
   return a;
 }
 
+/**
+ * @param {PhraseLists} [lists]
+ * @param {() => number} [rng]
+ */
 export function createPhrasePicker(lists = SHARED_PHRASES, rng = Math.random) {
   const bags = {};
   const last = {};

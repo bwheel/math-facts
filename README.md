@@ -60,6 +60,16 @@ npm run lint:fix   # apply safe fixes and formatting
 npm run format     # format only
 ```
 
+## Type checking
+
+The JavaScript is type checked by TypeScript (`tsconfig.json`, `checkJs`, no
+emit). Types come from inference plus JSDoc comments; there are no `.ts` files.
+CI fails on type errors.
+
+```sh
+npm run typecheck
+```
+
 ## Deploy
 
 GitHub Actions (`.github/workflows/deploy.yml`) runs the tests and the build on

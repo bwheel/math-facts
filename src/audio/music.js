@@ -491,7 +491,7 @@ function loadFile(ctx, url) {
     fileCache.set(
       url,
       fetch(url)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((buf) => ctx.decodeAudioData(buf))
         .catch(() => null),
     );

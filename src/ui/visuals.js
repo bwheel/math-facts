@@ -81,7 +81,7 @@ function countOnSteps(root, plan, theme) {
   const ticks = [];
   for (let n = lo; n <= hi; n++) {
     const t = div('nl-tick', `<span>${n}</span>`);
-    t.dataset.n = n;
+    t.dataset.n = String(n);
     ticks.push(t);
     line.append(t);
   }

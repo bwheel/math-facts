@@ -164,6 +164,9 @@ function sanitize(raw) {
   return p;
 }
 
+/** @typedef {Pick<Storage, 'getItem' | 'setItem'>} ProgressStorage localStorage, or a stand-in with the same two methods. */
+
+/** @param {ProgressStorage} [storage] */
 export function loadProgress(storage = globalThis.localStorage) {
   try {
     const text = storage?.getItem(STORAGE_KEY);
@@ -173,6 +176,7 @@ export function loadProgress(storage = globalThis.localStorage) {
   }
 }
 
+/** @param {ProgressStorage} [storage] */
 export function saveProgress(progress, storage = globalThis.localStorage) {
   try {
     storage?.setItem(STORAGE_KEY, JSON.stringify(progress));

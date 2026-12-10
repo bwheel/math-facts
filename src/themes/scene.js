@@ -27,6 +27,10 @@ export function crossers(root, { count, reducedMotion, make, cls = '', top = [12
 }
 
 /** Things that float up from the bottom (bubbles, smoke, hearts). Skipped with reduced motion. */
+/**
+ * @param {HTMLElement} root
+ * @param {{ count: number, reducedMotion?: boolean, cls: string, make?: (i: number) => string, size?: number[], duration?: number[], left?: number[] }} opts
+ */
 export function risers(root, { count, reducedMotion, cls, make = () => '', size = [6, 22], duration = [8, 18], left = [0, 100] }) {
   if (reducedMotion) return;
   for (let i = 0; i < count; i++) {
@@ -42,6 +46,10 @@ export function risers(root, { count, reducedMotion, cls, make = () => '', size 
 }
 
 /** Things that drift down from the top (leaves). Skipped with reduced motion. */
+/**
+ * @param {HTMLElement} root
+ * @param {{ count: number, reducedMotion?: boolean, cls: string, make?: (i: number) => string, size?: number[], duration?: number[] }} opts
+ */
 export function fallers(root, { count, reducedMotion, cls, make = () => '', size = [14, 26], duration = [12, 20] }) {
   if (reducedMotion) return;
   for (let i = 0; i < count; i++) {
@@ -59,6 +67,9 @@ export function fallers(root, { count, reducedMotion, cls, make = () => '', size
 /**
  * Plants and vines spread across the width that sway from their base.
  * from: 'bottom' (seaweed, ferns) or 'top' (hanging vines).
+ * width: a fixed width, or a [min, max] range.
+ * @param {HTMLElement} root
+ * @param {{ count: number, cls: string, make: (i: number, h: number) => string, height?: number[], width?: number | number[], from?: 'bottom' | 'top' }} opts
  */
 export function swayers(root, { count, cls, make, height = [90, 200], width = 40, from = 'bottom' }) {
   const bed = el(`sc-bed sc-bed-${from}`);
@@ -76,6 +87,10 @@ export function swayers(root, { count, cls, make, height = [90, 200], width = 40
 }
 
 /** Small things that twinkle in place (stars, sparkles). */
+/**
+ * @param {HTMLElement} root
+ * @param {{ count: number, cls: string, make?: (i: number) => string, top?: number[], size?: number[] }} opts
+ */
 export function twinklers(root, { count, cls, make = () => '', top = [0, 70], size = [2, 5] }) {
   for (let i = 0; i < count; i++) {
     const d = el(`sc-twinkle ${cls}`, make(i));

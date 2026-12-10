@@ -46,7 +46,7 @@ export function playCutscene({ theme, story, sceneId, reduced, sceneEl }) {
   const propsEl = $('cs-props');
   const bubblesEl = $('cs-bubbles');
   const dots = $('cs-dots');
-  const tint = root.querySelector('.cs-tint');
+  const tint = /** @type {HTMLElement} */ (root.querySelector('.cs-tint'));
   const skipBtn = $('cs-skip');
 
   guide.innerHTML = theme.mascot();

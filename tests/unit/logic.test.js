@@ -188,6 +188,7 @@ test('weights: up on miss/timeout, up a little when slow, down when fast', () =>
 const fact = (a, b) => ({ key: `${a}+${b}`, a, b, answer: a + b, symbol: '+' });
 
 test('summarize counts outcomes and averages correct answers only', () => {
+  /** @type {import('../../src/game/round.js').RoundResult[]} */
   const results = [
     { fact: fact(1, 2), outcome: 'correct', ms: 2000 },
     { fact: fact(2, 2), outcome: 'correct', ms: 4000 },

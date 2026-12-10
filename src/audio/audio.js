@@ -73,6 +73,10 @@ export function isMuted() {
   return muted;
 }
 
+/**
+ * One oscillator note. `to` glides the pitch to that frequency over `dur`.
+ * @param {{ freq: number, to?: number, type?: OscillatorType, at?: number, dur?: number, vol?: number, attack?: number }} opts
+ */
 function tone({ freq, to, type = 'sine', at = 0, dur = 0.2, vol = 0.25, attack = 0.01 }) {
   const t0 = ctx.currentTime + at;
   const osc = ctx.createOscillator();

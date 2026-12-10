@@ -60,8 +60,11 @@ function spreadOut(counts, rng) {
 }
 
 /**
- * @param {{fact, outcome: 'correct'|'incorrect'|'timeout', ms: number, given?: string}[]} results
+ * One answered card.
+ * @typedef {{ fact: any, outcome: 'correct' | 'incorrect' | 'timeout', ms: number, given?: string }} RoundResult
  */
+
+/** @param {RoundResult[]} results */
 export function summarize(results) {
   const correct = results.filter((r) => r.outcome === 'correct');
   const incorrect = results.filter((r) => r.outcome === 'incorrect').length;

@@ -139,7 +139,7 @@ timerBtn.addEventListener('click', () => {
 
 // ---------------------------------------------------------------- confirm dialog
 
-const confirmEl = $('confirm');
+const confirmEl = /** @type {HTMLDialogElement} */ ($('confirm'));
 function confirmDialog(text, okLabel = 'Yes', cancelLabel = 'No') {
   if (typeof confirmEl.showModal !== 'function') {
     return Promise.resolve(window.confirm(text));
@@ -271,7 +271,8 @@ function celebrateFinish() {
 }
 
 const helloEl = $('hello');
-let helloTimer = 0;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let helloTimer;
 function sayHello() {
   clearTimeout(helloTimer);
   helloEl.hidden = false;
@@ -731,14 +732,16 @@ function updateStreakBadge() {
   if (s >= 3) replay(els.streakBadge, 'pop');
 }
 
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let streakHideTimer;
 function celebrateStreak(n) {
   later(() => sfx.streak(n), 180);
   const b = els.banner;
   b.innerHTML = `<span>🔥 ${STREAK_MILESTONES[n]}</span>`;
   b.className = `streak-banner s${n}`;
   replay(b, 'show');
-  clearTimeout(celebrateStreak.hideId);
-  celebrateStreak.hideId = setTimeout(() => b.classList.remove('show'), n >= 10 ? 2300 : 1600);
+  clearTimeout(streakHideTimer);
+  streakHideTimer = setTimeout(() => b.classList.remove('show'), n >= 10 ? 2300 : 1600);
   setMood(els.mascot, n >= 5 ? 'cheer' : 'happy');
   if (!reducedMotion) {
     later(() => burst(b, { count: n >= 10 ? 40 : n >= 5 ? 24 : 12, kind: 'sparkle', spread: n >= 10 ? 320 : 200 }), 80);
@@ -820,7 +823,7 @@ const res = {
   map: $('btn-map'),
 };
 
-document.querySelectorAll('[data-icon]').forEach((el) => {
+/** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-icon]')).forEach((el) => {
   el.innerHTML = icons[el.dataset.icon];
 });
 res.story.innerHTML = `${icons.book}<span>Continue the story</span>`;
@@ -860,11 +863,11 @@ function renderResults(level, summary, info) {
   res.stars.innerHTML = starsHTML(summary.stars);
   res.stars.setAttribute('aria-label', `${summary.stars} of 3 stars`);
   res.stars.setAttribute('role', 'img');
-  [...res.stars.children].forEach((s, i) => (s.style.animationDelay = `${200 + i * 250}ms`));
+  [.../** @type {HTMLCollectionOf<HTMLElement>} */ (res.stars.children)].forEach((s, i) => (s.style.animationDelay = `${200 + i * 250}ms`));
 
   res.correct.textContent = summary.correct;
   res.timeout.textContent = summary.timedOut;
-  res.timeout.closest('.count').hidden = !game.timed;
+  /** @type {HTMLElement} */ (res.timeout.closest('.count')).hidden = !game.timed;
   res.wrong.textContent = summary.incorrect;
 
   res.pb.hidden = !info.newBest;
@@ -945,7 +948,7 @@ function flashKey(k) {
 }
 
 els.pad.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-key]');
+  const btn = /** @type {HTMLElement} */ (/** @type {Element} */ (e.target).closest('[data-key]'));
   if (!btn) return;
   handleKey(btn.dataset.key);
   flashKey(btn.dataset.key);
@@ -1007,10 +1010,10 @@ quitBtn.addEventListener('click', askQuit);
 // ---------------------------------------------------------------- adventures
 
 const adventureBtn = $('adventure-btn');
-const picker = $('picker');
+const picker = /** @type {HTMLDialogElement} */ ($('picker'));
 const pickerGrid = $('picker-grid');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
-const favicon = document.querySelector('link[rel="icon"]');
+const favicon = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[rel="icon"]'));
 
 function buildScene() {
   sceneEl.innerHTML = '';
@@ -1067,7 +1070,7 @@ function openPicker() {
   picker.returnValue = '';
   if (typeof picker.showModal === 'function') picker.showModal();
   else picker.setAttribute('open', '');
-  pickerGrid.querySelector('[aria-pressed="true"]')?.focus();
+  /** @type {HTMLElement | null} */ (pickerGrid.querySelector('[aria-pressed="true"]'))?.focus();
 }
 
 picker.addEventListener('close', async () => {
