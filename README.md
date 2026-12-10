@@ -51,8 +51,11 @@ npm run coverage       # coverage report in the terminal and coverage/
 
 ## Deploy
 
-GitHub Pages: Settings → Pages → "Deploy from a branch", pick the default branch
-and `/ (root)`. All paths are relative, so it works at `<user>.github.io/<repo>/`.
+GitHub Actions (`.github/workflows/deploy.yml`) runs the tests and the build on
+every push and pull request. Pushes to `master` then deploy `dist/` to GitHub
+Pages. One-time setup: Settings → Pages → Source: **GitHub Actions**. Asset paths
+are relative, so the site works at `<user>.github.io/<repo>/`. Dependabot
+(`.github/dependabot.yml`) opens weekly update PRs for npm packages and actions.
 
 ## Layout
 
