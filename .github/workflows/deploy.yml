@@ -29,6 +29,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Lint and format check
+        run: npx biome ci .
+
       - name: Unit tests
         run: npm test
 

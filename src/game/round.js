@@ -90,7 +90,8 @@ export function isBetter(candidate, best) {
 
 /** Records a finished round into one adventure's progress (mutates it). */
 export function applyResult(progress, level, summary) {
-  const rec = (progress.levels[level.id] ??= { stars: 0, best: null, plays: 0 });
+  progress.levels[level.id] ??= { stars: 0, best: null, plays: 0 };
+  const rec = progress.levels[level.id];
   rec.plays += 1;
 
   const prevStars = rec.stars;

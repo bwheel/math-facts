@@ -1,0 +1,5 @@
+# Formatting-only commits, skipped by `git blame` (GitHub does this automatically;
+# locally: git config blame.ignoreRevsFile .git-blame-ignore-revs).
+
+# Add Biome and apply its formatting
+4388152f6ae5f304f3034ed496b3a1100f2508b8

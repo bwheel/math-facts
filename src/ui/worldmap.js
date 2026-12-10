@@ -410,7 +410,10 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
   function fogPuffs(W, H) {
     let s = '';
     let seed = 17;
-    const r = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const r = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     for (let i = 0; i < Math.round((W * H) / 90000); i++) {
       s += `<circle cx="${Math.round(r() * W)}" cy="${Math.round(r() * H)}" r="${Math.round(80 + r() * 160)}"/>`;
     }
@@ -508,7 +511,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
         await animateFor(
           1300,
           (t) => {
-            const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
             const p = seg.getPointAtLength(e * len);
             movePlayer(p.x, p.y);
           },

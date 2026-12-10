@@ -130,7 +130,15 @@ function tenFrameSteps(root, plan, theme) {
   const f = tenFrame();
   const board = div('vis-board');
   board.append(f);
-  const steps = [{ run: () => (root.append(board), equation(root, `${plan.a} + ${plan.b} = ?`)), wait: 250 }];
+  const steps = [
+    {
+      run: () => {
+        root.append(board);
+        return equation(root, `${plan.a} + ${plan.b} = ?`);
+      },
+      wait: 250,
+    },
+  ];
   let count = 0;
   for (const [n, color] of [
     [plan.a, 1],
@@ -161,7 +169,15 @@ function doublesSteps(root, plan, theme) {
   const row1 = div('twin-row');
   const row2 = div('twin-row');
   board.append(row1, row2);
-  const steps = [{ run: () => (root.append(board), equation(root, `${plan.a} + ${plan.b} = ?`)), wait: 250 }];
+  const steps = [
+    {
+      run: () => {
+        root.append(board);
+        return equation(root, `${plan.a} + ${plan.b} = ?`);
+      },
+      wait: 250,
+    },
+  ];
   steps.push({
     run(instant) {
       for (let i = 0; i < n; i++) row1.append(counter(theme, 1));

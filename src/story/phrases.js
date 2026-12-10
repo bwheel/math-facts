@@ -31,7 +31,7 @@ export function createPhrasePicker(lists = SHARED_PHRASES, rng = Math.random) {
   return function next(kind) {
     const list = lists[kind];
     if (!bags[kind] || bags[kind].length === 0) {
-      let bag = shuffle(list, rng);
+      const bag = shuffle(list, rng);
       if (bag.length > 1 && bag[bag.length - 1] === last[kind]) {
         [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
       }

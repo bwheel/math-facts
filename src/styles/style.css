@@ -63,6 +63,7 @@ body {
   background: var(--bg) fixed;
   transition: background 0.4s;
   min-height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: vh fallback for browsers without dvh */
   min-height: 100dvh;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
@@ -252,6 +253,7 @@ main {
 .screen {
   position: relative;
   min-height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: vh fallback for browsers without dvh */
   min-height: 100dvh;
   padding: 16px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
 }
@@ -1017,6 +1019,7 @@ body:not([data-screen="map"]) .timer-btn {
 
 .screen-game {
   height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: vh fallback for browsers without dvh */
   height: 100dvh;
   min-height: 0;
   display: flex;
@@ -1623,7 +1626,6 @@ body:not([data-screen="map"]) .timer-btn {
 
 .particle.bubble {
   border-radius: 50%;
-  background: none;
   border: 2px solid rgba(255, 255, 255, 0.95);
   background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.95), rgba(160, 230, 255, 0.35) 45%, transparent 70%);
 }
@@ -1989,6 +1991,7 @@ body:not([data-screen="map"]) .timer-btn {
   padding: 18px clamp(14px, 3vw, 28px) 24px;
   width: min(96vw, 880px);
   max-height: 94vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: vh fallback for browsers without dvh */
   max-height: 94dvh;
   background: var(--card);
   color: var(--ink);
@@ -2238,6 +2241,7 @@ body:not([data-screen="map"]) .timer-btn {
 
 .screen-intro {
   height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: vh fallback for browsers without dvh */
   height: 100dvh;
   min-height: 0;
   display: flex;

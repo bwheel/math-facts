@@ -21,7 +21,7 @@ const LAST = LEVELS.length - 1;
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let reducedMotion = motionQuery.matches;
 
-let progress = loadProgress();
+const progress = loadProgress();
 setMuted(progress.muted);
 let theme = getTheme(progress.adventure);
 let story = STORIES[theme.id];

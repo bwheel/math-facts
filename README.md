@@ -49,6 +49,17 @@ npm run test:watch     # rerun on changes (including story edits)
 npm run coverage       # coverage report in the terminal and coverage/
 ```
 
+## Lint and format
+
+[Biome](https://biomejs.dev) lints and formats the JavaScript, CSS and JSON
+(`biome.json`). CI fails on lint errors or unformatted files.
+
+```sh
+npm run lint       # check lint and formatting
+npm run lint:fix   # apply safe fixes and formatting
+npm run format     # format only
+```
+
 ## Deploy
 
 GitHub Actions (`.github/workflows/deploy.yml`) runs the tests and the build on

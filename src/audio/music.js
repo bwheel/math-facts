@@ -249,7 +249,7 @@ export function compileTrack(spec) {
 
 // ---------------------------------------------------------------- synthesis
 
-const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 let noiseBuf = null;
 
 function osc(ctx, dest, { type = 'sine', freq, t, dur, vol, attack = 0.01, release = null, detune = 0, filter = null }) {
@@ -313,7 +313,7 @@ const LEAD = {
     osc(ctx, d, { type: 'triangle', freq: f, t, dur: dur + 0.08, vol: v * 0.8, attack: 0.06, release: 0.1 });
     osc(ctx, d, { freq: f * 2, t, dur: dur + 0.05, vol: v * 0.12, attack: 0.08 });
   },
-  celesta(ctx, d, f, t, dur, v) {
+  celesta(ctx, d, f, t, _dur, v) {
     osc(ctx, d, { freq: f * 2, t, dur: 0.9, vol: v * 0.7, attack: 0.003 });
     osc(ctx, d, { freq: f * 4.01, t, dur: 0.35, vol: v * 0.18, attack: 0.003 });
   },

@@ -101,7 +101,7 @@ function bubbles(n, at = 0, spread = 0.4) {
   }
 }
 
-const NOTE = (semis) => 523.25 * Math.pow(2, semis / 12); // relative to C5
+const NOTE = (semis) => 523.25 * 2 ** (semis / 12); // relative to C5
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 // Theme sound flavors. Each adds a flourish of n little sounds spread over
