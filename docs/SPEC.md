@@ -1,10 +1,23 @@
-# Math Facts Adventures (v2 Spec)
+# Math Facts Adventures (v3 Spec)
 
-An animated math adventure game for kids around **age 8 (grade 2)** to practice addition facts. It runs in a web browser. It opens on a **title screen** where a player starts a new game or loads one of four **save files**. A new game starts with picking one of six **adventures** (undersea, outer space, dinosaurs and more). Each adventure has its own short story, its own guide character, its own map and its own music. The player reaches the story's goal by completing its levels, which are flash-card rounds. Along the way, timed **bonus quests** branch off the map as mini stories of their own. The math is the same in every adventure.
+An animated math adventure game for kids around **age 8 (grade 2)** to practice addition facts. It runs in a web browser and as a desktop app. Every graphic is SVG, so it looks the same on every screen. It opens on a **title screen** where a player starts a new game or loads one of four **save files**. A new game starts with picking one of six **adventures** (undersea, outer space, dinosaurs and more). Each adventure has its own short story, its own guide character, its own map and its own music. The player reaches the story's goal by completing its levels, which are flash-card rounds. Along the way, timed **bonus quests** branch off the map as mini stories of their own. The math is the same in every adventure.
 
 The guide talks to the player in typed-out text (there is no voice) and calls them **"adventurer"**. Before each level, the guide explains the level and shows a helpful way to think about the problems. Short cutscenes play between levels, with longer ones at the start and end of each adventure.
 
-## What changed from v1
+## What changed from v2
+
+v3 changes how the game is drawn and where it runs. The game itself plays the same as in v2.
+
+| Area | v2 | v3 |
+|------|----|----|
+| Graphics | Scenes drawn in SVG and CSS, but map stop, quest and button icons were emoji and symbol characters | **Every graphic is SVG.** Icons are SVG files drawn for the game. There are no emoji, symbol characters or raster images in the game (see [Graphics](#graphics)) |
+| Files | Optional audio files in `public/` | **All non-code files** (icons, the app icon, audio and fonts) live in `assets/` |
+| Platforms | A web page | A web page that can be **installed and played offline**, and a **Linux desktop app** built with **Tauri 2** (see [Platforms](#platforms)) |
+| Desktop | None | A **Quit** button, a **Fullscreen** switch, and a window that remembers its size and position |
+| Story files | Quest icons were emoji (`icon: 🏁`) | Quest icons name an SVG icon (`icon: race-flag`) |
+| Testing | Smoke tests in Chromium | Smoke tests in Chromium, Firefox and WebKit |
+
+## What changed from v1 to v2
 
 | Area | v1 | v2 |
 |------|----|----|
@@ -27,13 +40,18 @@ The guide talks to the player in typed-out text (there is no voice) and calls th
 
 ## Scope
 
-- **v2 covers addition only.** Subtraction, multiplication and division are planned for later versions. The level system should still be built so new operations can be added later as more level groups.
-- It runs on a laptop, Chromebook or tablet. Touch and keyboard both work, and nothing needs to be installed.
+- **v3 still covers addition only.** Subtraction, multiplication and division are planned for later versions. The level system should still be built so new operations can be added later as more level groups.
+- It runs from the same code in two ways (see [Platforms](#platforms)):
+  - in a **web browser** on a laptop, Chromebook or tablet, where it can also be installed and played offline;
+  - as a **desktop app on Linux**.
+- Touch, mouse and keyboard all work.
+- **Phones are not supported.** Neither are Windows or macOS desktop apps or app stores yet. The game should still be built so these can be added later (see [Later: app stores](#later-app-stores)).
 
 ## Title screen
 
 - The game **always starts here**. It shows the title, *Math Facts Adventures*, over a gently animated scene where the six guides take turns waving. Title music starts on the first tap or key press (see [Music](#music)).
 - It has three big buttons: **New Game**, **Load** and **Settings**.
+- In the desktop app, a fourth button, **Quit**, sits below them. It is smaller than the other three, but still at least 64px. It closes the app straight away with no confirmation, since progress is already saved. In the browser there is no Quit button.
 - When every save slot is empty, **Load** is greyed out and says "No saved games yet".
 - Tab or the arrow keys move between buttons, and Enter picks one.
 
@@ -77,6 +95,7 @@ There are **four save slots**. Each used slot holds one player's game: a name, a
 - It holds two big on/off switches, each with an icon and a word for its state:
   - **Music**: map, level, quest, cutscene and title music.
   - **Sound effects**: every other sound, including typing ticks and strategy demo blips.
+- In the desktop app there is a third switch, **Fullscreen** (see [Desktop app](#desktop-app-linux)). The browser has no Fullscreen switch.
 - A change plays a pop (when effects are on) and is saved right away.
 - When settings are opened during a game (from the map or the pause menu), they also show **Reset this adventure**, with a confirmation step that names the adventure and the save. It resets the current adventure in the current save: its levels, quest stops, stars, bests and unlocked cutscenes. Other adventures, the save's fact weights, and the device settings are kept.
 - Settings belong to the device and are shared by all four saves.
@@ -173,6 +192,8 @@ The player picks an adventure. Each one is a self-contained story with a goal, a
 | **Construction Site**: *Dusty Builds the Clock Tower* | Dusty the dump truck | A hard hat | Build the town a new clock tower before the big festival | A **top-down town map**: roads with right-angle turns, a river crossing and a hill, ending at the town square |
 
 ### Story outlines
+
+The emoji in these tables only say what each stop's or quest's icon shows. In the game every icon is an SVG drawn for it (see [Graphics](#graphics)).
 
 Each chapter matches one stop. "Map prop" is what appears on the map at that stop after the chapter is passed. Each adventure's bonus quests are listed under its chapters. A quest's prop appears where its branch leaves the main path once the quest is finished. The quests are races and hurry-up games, which suits their timed rounds. Full scripts live in the story files.
 
@@ -535,8 +556,8 @@ Unchanged from v1. Each save file has its own weights, shared by all of its adve
 - The music fades and crossfades between screens and never cuts off abruptly.
 - Music ducks under sound effects and under the level intro's demo blips.
 - Level intros, the countdown and miss hints keep the level loop playing, quietly.
-- **Source:** tracks are generated in code with the Web Audio API, from note and pattern data per adventure. Audio files are allowed: any track may name an audio file (e.g. `audio/undersea/map.mp3`, stored as `public/audio/undersea/map.mp3`) to use in its place, with no code changes. If a file is missing or fails to load, the generated track plays.
-- Browsers only allow audio after a tap, so music starts on the player's first tap or key press on the title screen.
+- **Source:** tracks are generated in code with the Web Audio API, from note and pattern data per adventure. Audio files are allowed: any track may name an audio file (e.g. `audio/undersea/map.mp3`, stored as `assets/audio/undersea/map.mp3`) to use in its place, with no code changes. If a file is missing or fails to load, the generated track plays.
+- Browsers only allow audio after a tap, so music starts on the player's first tap or key press on the title screen. The desktop app follows the same rule, so both platforms behave the same.
 - The **Music** and **Sound effects** switches in [settings](#settings-screen) turn each kind of sound on or off. The [quick mute button](#quick-mute) silences everything at once.
 
 ## Sound effects
@@ -613,7 +634,7 @@ music: triumph
 
 # Quest 1
 name: Seahorse Race
-icon: 🏁
+icon: race-flag
 
 # Quest 1 Opening
 music: adventure
@@ -640,7 +661,7 @@ unlocks: kelp-flags
 ...
 ```
 
-- **Scenes:** `# Opening`, `# Level 1` … `# Level 9`, `# After 1` … `# After 8`, and `# Ending`. For each quest 1–4: `# Quest N` (its `name` and map `icon`), `# Quest N Opening`, `# Quest N Stop 1` … `# Quest N Stop 3`, and `# Quest N Ending`. Every adventure file must have all of them.
+- **Scenes:** `# Opening`, `# Level 1` … `# Level 9`, `# After 1` … `# After 8`, and `# Ending`. For each quest 1–4: `# Quest N` (its `name` and map `icon`, which names an icon file in the adventure's icon folder, e.g. `icon: race-flag` is `assets/icons/undersea/race-flag.svg`), `# Quest N Opening`, `# Quest N Stop 1` … `# Quest N Stop 3`, and `# Quest N Ending`. Every adventure file must have all of them.
 - Quest 4's stop intros can use `{set}`, which is filled in with the name of the fact set that was drawn, e.g. "This time it's {set}!".
 - **Scene settings:** `music:` picks a cutscene mood. `unlocks:` names the map prop that appears when the scene is unlocked (a story prop after a level, or a quest prop at a quest's ending).
 - **Panel settings:** `backdrop`, `pose`, `props` (comma-separated), `action` and `beat` (the action beat before the next panel). Each must name an id the adventure's code defines.
@@ -658,12 +679,14 @@ unlocks: kelp-flags
   - a panel has more than 2 bubbles;
   - a cutscene's estimated length (typing + reading hold + beats) is outside 0.5–1.5 minutes (0.5–1 minute for quest cutscenes);
   - a quest is missing its name or icon;
-  - a backdrop, pose, prop, action, beat or music id is unknown.
+  - a backdrop, pose, prop, action, beat or music id is unknown;
+  - a quest's icon has no SVG file in the adventure's icon folder, or the file holds an emoji or other text instead of drawn shapes.
 - A story error fails `npm run build` and `npm test`. In the dev server it shows in the browser and terminal, and the last good stories keep playing.
 
 ## Saving
 
-- Everything is saved in the browser (`localStorage`) under `mathFacts.v1`, as in v1. There are no accounts and nothing leaves the device.
+- Everything is saved in `localStorage` under `mathFacts.v1`, as in v1. In the browser that is the browser's storage for the game's site. In the desktop app it is the app's own storage (see [Desktop app](#desktop-app-linux)). There are no accounts and nothing leaves the device.
+- v3 needs **no change to the record**. It stays at version 4. The desktop app's window size, position and fullscreen state are not part of the record (see [Window](#window)).
 - **Record version 4** holds:
   - **Device settings:** music on/off, sound effects on/off, and quick mute.
   - **Four save slots.** Each one is either empty or holds:
@@ -695,29 +718,174 @@ unlocks: kelp-flags
 - Feedback never relies on red/green color alone. It always pairs color with an icon and a sound.
 - Text contrast stays readable (WCAG AA for large text) in every adventure, including in speech bubbles over scenes.
 
+## Graphics
+
+Every graphic in the game is **SVG**. Emoji, symbol characters used as pictures (★, ▶, ✓, ⚙, 🔊), raster images (PNG, JPEG, GIF, WebP) and icon fonts are not used anywhere in the game. Emoji and symbols are drawn differently by every system (Windows, macOS, ChromeOS, Android, iPadOS and Linux), and some older systems can't show newer ones. SVG looks the same everywhere and stays sharp at any size.
+
+There are two kinds of SVG:
+
+- **Drawn in code**, as in v2. This covers the animated scenes and backdrops, the guides and their poses, story and quest props, avatars, strategy visuals, bursts, parades, the fog and the map paths. They stay as inline SVG built by code, because they animate and take the adventure's colors.
+- **Icon files.** Every icon is one SVG file in `assets/icons/`:
+  - **Map stop icons:** 9 per adventure.
+  - **Quest icons:** 4 per adventure.
+  - **Strategy icons:** one for each of the seven tricks.
+  - **UI icons:** rewatch (play), settings (gear), sound on, sound off, music, sound effects, fullscreen, pause, home, back, quit, delete, check, lock, star (filled and empty), trophy, bonus badge, and the correct, oops and time's-up marks.
+
+### Assets folder
+
+All non-code files live in `assets/`:
+
+```
+assets/
+  icons/
+    ui/            gear.svg, pause.svg, sound-on.svg, star.svg, trophy.svg, ...
+    strategies/    count-on.svg, doubles.svg, make-ten.svg, ...
+    undersea/      tide-pool.svg, kelp-forest.svg, ... race-flag.svg, ...
+    space/  dinosaurs/  jungle/  rainbow/  construction/
+  app-icon.svg     the one source for the desktop app and browser install icons
+  audio/           optional music files (see Music)
+  fonts/           the self-hosted web font, if one is used
+```
+
+- Code, the story files (`stories/`) and tests are not assets. They stay where they are.
+- Files in `assets/audio/` and `assets/fonts/` are copied into the build as they are. Icon files are not copied one by one. They are built into the sprite instead (see below).
+
+### Icon files
+
+- **Drawn for this game.** All icons are original, in one flat, rounded style that matches the guides, with thick outlines so they read well on busy scenes. Each shows the same thing as the emoji in this spec's tables.
+- **Format rules:**
+  - a square `viewBox="0 0 64 64"`, and no `width` or `height`;
+  - shapes only: no `<text>`, no emoji, no embedded images, no scripts, no links to other files, and no fonts;
+  - outlines and the main color use `currentColor`, so an icon takes the color of the text next to it. Where an adventure tints an icon, it uses the CSS variables `--icon-fill` and `--icon-accent`, with a built-in fallback color.
+- They must read clearly at 24px and look good at 64px and larger.
+- **Names:** lowercase with dashes, e.g. `kelp-forest.svg`. An icon's id is its folder plus its name: `undersea/kelp-forest`, `ui/gear`.
+
+### Icon sprite
+
+- At build time, a Vite plugin (`scripts/vite-plugin-icons.mjs`) combines every icon into one SVG sprite, with one `<symbol id="icon-undersea-kelp-forest">` per file, and inlines it into the page. The game draws an icon with `<svg><use href="#icon-…"/></svg>`. This means one copy of each icon however many times it appears, nothing extra to load, and it works offline.
+- Like the stories, the sprite is **generated and not committed**. The dev server rebuilds it and reloads the page when an icon changes.
+- **The build fails with a clear message** when an icon breaks a format rule, or when a theme module or story file names an icon that has no file. Unit tests also check that every stop and quest has an icon, and that no icon file goes unused.
+- No emoji are allowed in `src/`, `stories/` or `assets/`. A unit test scans these folders for emoji and symbol characters used as pictures, and fails if it finds one.
+
+### Icons and accessibility
+
+- An icon next to a word (a stop name, a switch's state) is hidden from screen readers (`aria-hidden="true"`).
+- An icon button with no visible word (gear, pause, mute, rewatch) keeps its spoken label (`aria-label`), as in v2.
+- Feedback still pairs color with an icon and a sound, never color alone.
+
+### App icon
+
+- `assets/app-icon.svg` is the one source for the app's icon: the desktop app's window and launcher icon, and the browser's install icon and tab icon. It shows the six guides' colors around a big "+".
+- The browser tab uses the SVG directly. The desktop package and the browser install need PNG sizes, so those are made from the SVG at build time with `tauri icon` and are not committed. They are the only raster files, and they are never shown inside the game.
+
+## Platforms
+
+One `dist/` build runs on both platforms. The game's screens, rules and saves are the same on each. Only the few things listed here differ.
+
+### Browser
+
+- **Supported:** current versions of Chrome, Edge, Firefox and Safari, on laptops, Chromebooks and tablets (iPad and Android tablets), in landscape and portrait. Phones are not supported.
+- Saves are in the browser's `localStorage` (see [Saving](#saving)).
+
+#### Install and offline
+
+The browser version can be installed like an app and played without internet. Browsers call this a **progressive web app**.
+
+- A **web app manifest** gives the name (*Math Facts Adventures*, short name *Math Facts*), the app icon, a theme color, and `display: standalone`, so an installed game opens in its own window without browser bars.
+- Installing uses the browser's own install button or "Add to Home Screen". The game never shows its own install prompt, since the players are kids.
+- A **service worker** stores the whole build on the first visit: the page, scripts, styles, the icon sprite, fonts and any audio files. After one visit online, the game loads and plays fully offline.
+- **Updates:** when a newer build is published, the service worker downloads it in the background. The next launch uses it. It never reloads the page during play, and updates never touch saves.
+- The service worker is made by the build from the list of built files (`scripts/build-service-worker.mjs`), with no runtime library. It is off in `npm run dev` and in the desktop app.
+- Service workers only run over `https` or on `localhost`. So offline play works with `npm run preview`, or once the game is hosted over `https` (e.g. GitHub Pages). On plain `http` the game still runs, just not offline.
+
+### Desktop app (Linux)
+
+- The desktop app is built with **Tauri 2**. It wraps the same `dist/` build in a native window, using the system's web engine (WebKitGTK on Linux). There is no browser bar, and it needs no internet.
+- **Packages:** `.deb` (Debian and Ubuntu), `.rpm` (Fedora) and `.AppImage` (any distribution), for 64-bit x86.
+- **Not signed, and no auto-updates.** To update, the player installs a newer package over the old one. Saves are kept.
+
+#### Window
+
+- The window title is *Math Facts Adventures*, with the app icon.
+- The first time, it opens at **1280 × 800**, or 90% of the screen if that is smaller, centered on the main screen. It can be resized, but never smaller than **960 × 640**.
+- It **remembers** its size, position, maximized state and fullscreen state between launches, using Tauri's window-state plugin. If the saved position is no longer on any screen (e.g. a monitor was unplugged), it opens centered on the main screen.
+- **Fullscreen:**
+  - The **Fullscreen** switch in [settings](#settings-screen) turns it on and off, with a fullscreen icon and a word for its state.
+  - **F11** turns it on and off from any screen.
+  - **Escape** keeps its v2 job of opening the pause menu, and does not leave fullscreen.
+- **Quitting:** the title screen's [Quit button](#title-screen), closing the window, or **Ctrl+Q**, which works on any screen. Quitting during a level or quest stop drops the round, as **Back to map** does. Everything else is already saved.
+
+#### Desktop saving
+
+- Saves use the app's own `localStorage`, which WebKitGTK keeps under the user's data folder (`~/.local/share/<app identifier>/`). Uninstalling the app does not delete them.
+- The **app identifier** is `com.mathfactsadventures.app`. It must **never change**, because the saves are filed under it. A new identifier would open with empty saves.
+- Browser saves and desktop saves are separate. Moving saves between them is out of scope.
+- The record and its upgrades are the same as in the browser.
+
+#### Safety and privacy
+
+- The app makes no network requests. A strict Content Security Policy allows only the app's own files.
+- Tauri permissions are limited to what the game uses: closing the window, fullscreen, and window state. There is no file, shell or network access.
+
+#### Platform module
+
+- `src/platform/` is the **only** code that knows which platform it is running on. It tells desktop from browser by Tauri's global API (`window.__TAURI__`, with `withGlobalTauri` turned on), and provides `isDesktop`, `quit()`, `isFullscreen()` and `setFullscreen(on)`.
+- The rest of the game asks this module and never checks for Tauri itself. It uses Tauri's global API, so the game still has **no npm runtime dependencies**.
+- In the browser, `isDesktop` is false. The Quit button and the Fullscreen switch are not shown.
+
+#### Desktop build
+
+- `src-tauri/` holds the Tauri config (`tauri.conf.json`), the Rust entry point and the Cargo files. The Rust code is only the Tauri setup plus the window-state plugin, with no game logic. The generated icon PNGs (`src-tauri/icons/`) and Rust's `target/` folder are not committed.
+- The app's version comes from `package.json`, so there is one version number.
+- `npm run desktop` opens the app on the Vite dev server, with live reload.
+- `npm run desktop:build` builds `dist/`, makes the icons, and packages the app into `src-tauri/target/release/bundle/`.
+- Building needs the stable Rust toolchain and the WebKitGTK development packages. The README lists them for Fedora and Ubuntu.
+- **CI:** pushing a version tag (e.g. `v3.0.0`), or running the workflow by hand, builds the three Linux packages on Ubuntu and attaches them to a GitHub Release. Ordinary pushes and pull requests don't build the desktop app.
+- **Before a release, the desktop app is checked by hand:** it installs, music starts on the first tap, a level can be played, Quit works, and after a relaunch the saves, window size and fullscreen state are kept.
+
+### Later: app stores
+
+App stores (Flathub, Microsoft Store, Mac App Store, Google Play and the Apple App Store) are planned but **not part of v3**. The v3 choices keep that door open:
+
+- Tauri 2 can also build Windows, macOS, iOS and Android apps from the same `dist/` and `src-tauri/`.
+- Only `src/platform/` knows which platform it is on.
+- All art is SVG, so it scales to any screen.
+- The app identifier is fixed now, as the stores require.
+
 ## Code layout
 
 - `src/` holds the game: `main.js` (screens and flow), `game/` (facts, levels, quests, rounds, weights, saving and save slots, strategies, pacing), `ui/` (title screen, load and new game screens, settings and pause, map, cutscenes, typewriter, strategy visuals, icons and avatars), `audio/` (sound effects, music), `story/` (story kit, phrases, generated stories), `themes/` (one module and one stylesheet per adventure, plus the registry and scene helpers) and `styles/` (shared stylesheet).
-- `stories/` holds the story files, `scripts/` the story build, `tests/unit/` the unit tests and `tests/e2e/` the browser smoke tests.
+- `src/platform/` is the only place that knows browser from desktop (see [Platform module](#platform-module)).
+- `assets/` holds every non-code file: icons, the app icon, audio and fonts (see [Assets folder](#assets-folder)).
+- `src-tauri/` holds the desktop app shell (see [Desktop build](#desktop-build)).
+- `stories/` holds the story files, `scripts/` the build steps (stories, icon sprite and service worker), `tests/unit/` the unit tests and `tests/e2e/` the browser smoke tests.
 - Each adventure is a code module (`src/themes/<id>.js`) plus a stylesheet (`src/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path, plus the four quest branches), story and quest props, backdrops, actions and beats, and its music data.
 - Story text comes only from `src/story/stories.gen.js`. The code contains no story lines.
-- All art is drawn in code (inline SVG and CSS). Map stop icons are emoji.
-- Adding an adventure means writing its theme module, stylesheet and story file, then registering it. Tests check that every adventure provides what the game needs and that every id its story uses exists.
+- All art is SVG: scenes, characters and visuals are drawn in code, and icons are SVG files in `assets/icons/` (see [Graphics](#graphics)). Theme modules name their stop icons by id (e.g. `icon: 'kelp-forest'`) and never hold emoji.
+- Adding an adventure means writing its theme module, stylesheet, story file and icon folder, then registering it. Tests check that every adventure provides what the game needs and that every id its story uses exists.
 
 ## Tech and hosting
 
 - Plain HTML, CSS and JavaScript (ES modules), with no framework and no runtime dependencies. npm packages are development tools only:
   - **Vite**: dev server and production build (bundled, minified, hashed files in `dist/`), plus the story build (see [Build](#build));
-  - **Vitest**: unit tests; **Playwright**: browser smoke tests, run locally only;
+  - **Vitest**: unit tests; **Playwright**: browser smoke tests in Chromium, Firefox and WebKit (close to Safari and to the desktop app's WebKitGTK), run locally only;
+  - **Tauri CLI** (`@tauri-apps/cli`): runs and packages the desktop app, and makes the icon PNGs from `assets/app-icon.svg`;
   - **Biome**: lint and formatting; **TypeScript**: type checks the JavaScript (`checkJs`, types from JSDoc, no `.ts` files).
-- **CI:** GitHub Actions runs the lint, type check, unit tests and build on every push and pull request.
+- The desktop app adds a small Rust program (see [Desktop build](#desktop-build)). The game itself stays plain JavaScript.
+- **CI:** GitHub Actions runs the lint, type check, unit tests and build (including the icon checks) on every push and pull request. Version tags also build the Linux desktop packages.
 - **Hosting:** the workflow can deploy `dist/` to **GitHub Pages** on pushes to the default branch. It is off for now (the repository variable `DEPLOY_PAGES` turns it on), and the game runs locally with `npm run dev` or `npm run preview`.
-- The build uses relative paths, so the game works both at `<user>.github.io/<repo>/` and on a local server.
-- Optional audio files live in `public/` and are copied into the build as they are.
-- Fonts are system fonts or one self-hosted web font. Optional audio files are self-hosted. There are no outside requests (no CDNs, analytics or tracking).
+- The build uses relative paths, so the game works at `<user>.github.io/<repo>/`, on a local server, and inside the desktop app. The service worker and manifest use relative paths too.
+- Optional audio files live in `assets/audio/` and are copied into the build as they are. There is no `public/` folder.
+- Fonts are system fonts or one self-hosted web font in `assets/fonts/`. Optional audio files are self-hosted. There are no outside requests (no CDNs, analytics or tracking), in the browser or the desktop app.
 
-## Out of scope for v2
+## Out of scope for v3
 
+- Phones
+- Desktop apps for Windows or macOS
+- App stores of any kind (see [Later: app stores](#later-app-stores))
+- Code signing and auto-updates for the desktop app
+- Moving saves between the browser and the desktop app
+- An in-game install prompt for the browser version
 - Subtraction, multiplication and division
 - Accounts, cloud saves, or moving saves between devices
 - More than four save files, typed save names, and renaming a save
