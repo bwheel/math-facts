@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="6" y="18" width="24" height="24" rx="6" style="fill:var(--icon-fill,#ffffff)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="12.5" cy="24.5" r="3" style="fill:var(--icon-accent,#3a8fe8)"/><circle cx="18" cy="30" r="3" style="fill:var(--icon-accent,#3a8fe8)"/><circle cx="23.5" cy="35.5" r="3" style="fill:var(--icon-accent,#3a8fe8)"/>
+  <rect x="36" y="18" width="24" height="24" rx="6" style="fill:var(--icon-fill,#ffffff)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="42.5" cy="24.5" r="3" style="fill:var(--icon-accent,#3a8fe8)"/><circle cx="48" cy="30" r="3" style="fill:var(--icon-accent,#3a8fe8)"/><circle cx="53.5" cy="35.5" r="3" style="fill:var(--icon-accent,#3a8fe8)"/>
+</svg>

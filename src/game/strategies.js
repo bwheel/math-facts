@@ -9,6 +9,17 @@ export const BEST_ORDER = ['countOn', 'doubles', 'doublesPlusOne', 'addTen', 'ad
 export const TRICKS = ['countOn', 'doubles', 'doublesPlusOne', 'tenFrame', 'addTen', 'addNine', 'makeTen'];
 export const STRATEGY_IDS = [...TRICKS, 'pickTrick'];
 
+/** Each trick's icon: assets/icons/strategies/<name>.svg. */
+export const TRICK_ICONS = {
+  countOn: 'count-on',
+  doubles: 'doubles',
+  doublesPlusOne: 'doubles-plus-one',
+  tenFrame: 'ten-frame',
+  addTen: 'add-ten',
+  addNine: 'add-nine',
+  makeTen: 'make-ten',
+};
+
 /** The strategy each fact set teaches. */
 export const SET_STRATEGY = {
   plus1: 'countOn',

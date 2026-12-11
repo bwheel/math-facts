@@ -328,7 +328,7 @@ Gloom gave back purple and all the colors. Our rainbow is whole again. Thank you
 
 # Quest 1
 name: Bunny Hop Race
-icon: 🥕
+icon: carrot
 
 # Quest 1 Opening
 music: adventure
@@ -398,7 +398,7 @@ Racing with you makes my heart sparkle, adventurer!
 
 # Quest 2
 name: Crystal Chimes
-icon: 🔔
+icon: bell
 
 # Quest 2 Opening
 music: mystery
@@ -468,7 +468,7 @@ Thank you, adventurer. You make beautiful music with math!
 
 # Quest 3
 name: Wish Catch
-icon: 🧺
+icon: basket
 
 # Quest 3 Opening
 music: mystery
@@ -538,7 +538,7 @@ Do you know my wish? More fun with you, adventurer!
 
 # Quest 4
 name: Cloud Painting
-icon: 🎨
+icon: paint-palette
 
 # Quest 4 Opening
 music: happy

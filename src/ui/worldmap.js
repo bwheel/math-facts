@@ -7,7 +7,7 @@
 // Map nodes are stop ids: add1…add9 on the main path, q1s1…q4s3 on the
 // branches. A path segment is named by the stop it leads to.
 
-import { icons } from './art.js';
+import { icons, stopIcon } from './art.js';
 import { sfx } from '../audio/audio.js';
 import { LEVELS } from '../game/levels.js';
 import { QUESTS, branchIndex, getStop } from '../game/quests.js';
@@ -27,7 +27,7 @@ const NS = 'http://www.w3.org/2000/svg';
 
 function starsHTML(n) {
   let html = '';
-  for (let i = 0; i < 3; i++) html += `<span class="star${i < n ? ' on' : ''}">${icons.star}</span>`;
+  for (let i = 0; i < 3; i++) html += i < n ? `<span class="star on">${icons.star}</span>` : `<span class="star">${icons.starEmpty}</span>`;
   return html;
 }
 
@@ -319,7 +319,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
   /** The name and icon of a quest, from the story file. */
   function questInfo(num) {
     const q = ctx.story.scenes[`quest${num}`];
-    return { name: q?.name ?? `Bonus ${num}`, icon: q?.icon ?? '⭐' };
+    return { name: q?.name ?? `Bonus ${num}`, icon: q ? stopIcon(ctx.theme.id, q.icon) : icons.bolt };
   }
 
   function rewatchRow(list) {
@@ -363,7 +363,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
       if (passed && i < LAST && adv.seen.includes(`after${i + 1}`)) rewatch.push([`after${i + 1}`, 'Story', `Watch the ${name} story again`]);
       if (i === LAST && adv.seen.includes('ending')) rewatch.push(['ending', 'Ending', 'Watch the ending again']);
       label = locked ? `Level ${stop.num}, ${name}. Locked.` : `Level ${stop.num}, ${name}. ${stop.name}. ${starText}.`;
-      circle = `<span class="stop-icon">${icon}</span><span class="stop-num">${stop.num}</span>`;
+      circle = `<span class="stop-icon">${stopIcon(ctx.theme.id, icon)}</span><span class="stop-num">${stop.num}</span>`;
       info = `<span class="stop-name">${name}</span>
         ${locked ? '' : `<span class="stop-stars">${starsHTML(stars)}</span>`}
         <span class="stop-meta"><span class="chip">${stop.chip}</span></span>`;

@@ -1,4 +1,4 @@
-import { icons } from './ui/art.js';
+import { icons, stopIcon } from './ui/art.js';
 import { setSoundFlavor, setSoundSettings, sfx, unlockAudio } from './audio/audio.js';
 import { playCutscene, POSE_CLASSES } from './ui/cutscene.js';
 import { LEVELS, PASS_CORRECT, nextLevel, slowAfterMs } from './game/levels.js';
@@ -28,6 +28,7 @@ import { STORIES, STRATEGY_TEXT } from './story/stories.gen.js';
 import { fillTemplate, hintPlan, hintStrategy, introDemo, introTrick } from './game/strategies.js';
 import { DEFAULT_THEME_ID, THEMES, getTheme, stopFor } from './themes/index.js';
 import { showText, typeLines } from './ui/typewriter.js';
+import { isDesktop, isFullscreen, quit, registerOffline, setFullscreen } from './platform/index.js';
 import { playHintVisual, playIntroVisual } from './ui/visuals.js';
 import { DEFAULT_WEIGHT, updateWeight } from './game/weights.js';
 import { createWorldMap } from './ui/worldmap.js';
@@ -130,7 +131,7 @@ function fmtSeconds(ms) {
 function starsHTML(n, total = 3) {
   let html = '';
   for (let i = 0; i < total; i++) {
-    html += `<span class="star${i < n ? ' on' : ''}">${icons.star}</span>`;
+    html += i < n ? `<span class="star on">${icons.star}</span>` : `<span class="star">${icons.starEmpty}</span>`;
   }
   return html;
 }
@@ -158,10 +159,10 @@ const questHead = (num) => story.scenes[`quest${num}`];
 function stopInfo(s) {
   if (s.kind === 'quest') {
     const q = questHead(s.quest);
-    return { icon: q.icon, name: q.name, title: `${q.name}, stop ${s.stop}`, short: `Stop ${s.stop}` };
+    return { icon: stopIcon(theme.id, q.icon), name: q.name, title: `${q.name}, stop ${s.stop}`, short: `Stop ${s.stop}` };
   }
   const m = stopFor(theme, s);
-  return { icon: m.icon, name: m.name, title: `Level ${s.num}, ${m.name}`, short: String(s.num) };
+  return { icon: stopIcon(theme.id, m.icon), name: m.name, title: `Level ${s.num}, ${m.name}`, short: String(s.num) };
 }
 
 /** The story lines (intro, pass, retry) of a stop. */
@@ -239,6 +240,8 @@ const titleGuides = $('title-guides');
 titleGuides.innerHTML = titleGuidesHTML();
 $('title-new').innerHTML = `${icons.plus}<span>New Game</span>`;
 $('title-settings').innerHTML = `${icons.gear}<span>Settings</span>`;
+$('title-quit').innerHTML = `${icons.quit}<span>Quit</span>`;
+$('title-quit').hidden = !isDesktop; // the browser has no Quit button
 arrowNav($('title-menu'), '.menu-btn');
 
 /** The six guides take turns waving. */
@@ -276,6 +279,41 @@ function showTitle() {
 $('title-new').addEventListener('click', () => showNewGame());
 $('title-load').addEventListener('click', () => showLoad());
 $('title-settings').addEventListener('click', () => openSettings('title'));
+$('title-quit').addEventListener('click', () => quitGame());
+
+// ---------------------------------------------------------------- desktop app
+
+/** Desktop only. Closes the app straight away: progress is already saved. A round in play is dropped, as Back to map does. */
+function quitGame() {
+  if (!isDesktop) return;
+  stopRound();
+  quit();
+}
+
+let fullscreenOn = false;
+/** Desktop only: F11 or the settings switch. The window remembers it between launches. */
+async function toggleFullscreen() {
+  if (!isDesktop) return;
+  fullscreenOn = !(await isFullscreen());
+  await setFullscreen(fullscreenOn);
+  if (settingsEl.open) renderSettings();
+}
+
+// F11 and Ctrl+Q work on every screen, menus and dialogs included.
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (!isDesktop) return;
+    if (e.key === 'F11') {
+      e.preventDefault();
+      toggleFullscreen();
+    } else if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'q') {
+      e.preventDefault();
+      quitGame();
+    }
+  },
+  { capture: true },
+);
 
 // ---------------------------------------------------------------- load
 
@@ -396,6 +434,8 @@ function createSave(themeId) {
 const settingsEl = /** @type {HTMLDialogElement} */ ($('settings'));
 const switchMusic = $('switch-music');
 const switchEffects = $('switch-effects');
+const switchFullscreen = $('switch-fullscreen');
+switchFullscreen.hidden = !isDesktop; // the browser has no Fullscreen switch
 const resetBtn = $('settings-reset');
 let settingsFrom = 'title'; // 'title', 'map' or 'pause'
 $('settings-back').innerHTML = icons.back;
@@ -410,12 +450,19 @@ function renderSwitch(el, on, name, onIcon, offIcon) {
 }
 function renderSettings() {
   renderSwitch(switchMusic, record.settings.music, 'Music', icons.music, icons.musicOff);
-  renderSwitch(switchEffects, record.settings.effects, 'Sound effects', icons.soundOn, icons.soundOff);
+  renderSwitch(switchEffects, record.settings.effects, 'Sound effects', icons.effects, icons.effectsOff);
+  if (isDesktop) renderSwitch(switchFullscreen, fullscreenOn, 'Fullscreen', icons.fullscreen, icons.fullscreenOff);
 }
 
 function openSettings(from) {
   settingsFrom = from;
   renderSettings();
+  if (isDesktop) {
+    isFullscreen().then((on) => {
+      fullscreenOn = on;
+      renderSettings();
+    });
+  }
   const inGame = from !== 'title' && cur;
   resetBtn.hidden = !inGame;
   resetBtn.innerHTML = `${icons.replay}<span>Reset this adventure</span>`;
@@ -433,6 +480,10 @@ function toggleSetting(key) {
 }
 switchMusic.addEventListener('click', () => toggleSetting('music'));
 switchEffects.addEventListener('click', () => toggleSetting('effects'));
+switchFullscreen.addEventListener('click', async () => {
+  await toggleFullscreen();
+  sfx.pop();
+});
 
 settingsEl.addEventListener('close', () => {
   if (settingsEl.returnValue === 'reset') return;
@@ -1209,7 +1260,7 @@ let streakHideTimer;
 function celebrateStreak(n) {
   later(() => sfx.streak(n), 180);
   const b = els.banner;
-  b.innerHTML = `<span>🔥 ${STREAK_MILESTONES[n]}</span>`;
+  b.innerHTML = `<span>${icons.flame}${STREAK_MILESTONES[n]}</span>`;
   b.className = `streak-banner s${n}`;
   replay(b, 'show');
   clearTimeout(streakHideTimer);
@@ -1357,7 +1408,7 @@ function renderResults(round, summary, info) {
   }
   if (info.quest) {
     const q = questHead(info.quest.num);
-    lines.push(`${icons.bolt}<span>Bonus quest: ${q.icon} ${q.name}!</span>`);
+    lines.push(`${icons.bolt}<span>Bonus quest: ${stopIcon(theme.id, q.icon)} ${q.name}!</span>`);
   }
   res.status.innerHTML = lines.map((l) => `<span class="status-line">${l}</span>`).join('');
   res.status.hidden = !lines.length;
@@ -1491,7 +1542,6 @@ const pickerGrid = $('picker-grid');
 const pickerBack = $('picker-back');
 const pickerClose = $('picker-close');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
-const favicon = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[rel="icon"]'));
 let pickerMode = 'map'; // 'map' or 'new' (New Game step 3)
 
 function buildScene() {
@@ -1506,10 +1556,6 @@ function applyTheme(next) {
   document.body.dataset.theme = theme.id;
   document.title = `${story.title} · Math Facts Adventures`;
   themeMeta?.setAttribute('content', theme.themeColor);
-  if (favicon) {
-    const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${theme.emoji}</text></svg>`;
-    favicon.href = `data:image/svg+xml,${encodeURIComponent(icon)}`;
-  }
   document.querySelectorAll('[data-mascot]').forEach((el) => {
     el.innerHTML = theme.mascot();
   });
@@ -1636,3 +1682,4 @@ applyTheme(theme);
 renderMute();
 // The game always starts on the title screen.
 showTitle();
+registerOffline();

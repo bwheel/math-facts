@@ -317,7 +317,7 @@ We built it together, adventurer. You are a super builder!
 
 # Quest 1
 name: Rain Race
-icon: ☔
+icon: umbrella
 
 # Quest 1 Opening
 music: tense
@@ -381,7 +381,7 @@ Great teamwork, adventurer! The workers can dig again after the rain. Honk, honk
 
 # Quest 2
 name: Brick Tower Challenge
-icon: 🧱
+icon: bricks
 
 # Quest 2 Opening
 music: adventure
@@ -445,7 +445,7 @@ You are a super stacker, adventurer! Honk, honk, hooray!
 
 # Quest 3
 name: Elevator Express
-icon: 🛗
+icon: elevator
 
 # Quest 3 Opening
 music: adventure
@@ -510,7 +510,7 @@ That was the fastest elevator ride ever, adventurer!
 
 # Quest 4
 name: Festival Lights
-icon: 💡
+icon: light-bulb
 
 # Quest 4 Opening
 music: happy

@@ -9,6 +9,11 @@ one, sums to 10, +10, +9, bridging ten, then all mixed. Before each level the gu
 shows that level's trick with an animated picture, and after a miss it shows
 the trick for that exact fact.
 
+It runs in a web browser (where it can be installed and played offline) and as
+a Linux desktop app. Every graphic is SVG: scenes and characters are drawn in
+code, and icons are SVG files in `assets/icons/`. There are no emoji or raster
+images in the game.
+
 Plain HTML, CSS and JavaScript modules, with no runtime dependencies and no
 outside requests (npm packages are development tools only). See [docs/SPEC.md](docs/SPEC.md) for the full design.
 
@@ -27,10 +32,13 @@ npm run dev       # dev server with live reload
 | `npm run build` | Production build in `dist/` |
 | `npm run preview` | Serve `dist/` locally |
 | `npm test` | Unit tests (`test:watch` to rerun on changes, `coverage` for a report) |
-| `npm run e2e` | Browser smoke tests (local only) |
+| `npm run e2e` | Browser smoke tests in Chromium, Firefox and WebKit (local only) |
 | `npm run lint` | Lint and format check (`lint:fix` to fix, `format` to format only) |
 | `npm run typecheck` | Type check the JavaScript |
 | `npm run stories` | Build the story module by hand |
+| `npm run desktop` | Open the desktop app on the dev server, with live reload |
+| `npm run desktop:build` | Build `dist/`, make the app icons and package the desktop app |
+| `npm run desktop:icons` | Make the desktop icon PNGs from `assets/app-icon.svg` |
 
 CI runs `lint`, `typecheck`, `test` and `build`; run them before pushing.
 
@@ -52,9 +60,43 @@ lines; quest 4's intros may use `{set}` for the level set drawn that play) and
 The story build fails with a clear message when a scene is missing, a cutscene has the wrong
 number of panels or runs too long or short (story cutscenes 3–5 panels and
 30–90 seconds, quest cutscenes 3–4 panels and 30–60 seconds), a quest has no
-name or icon, a speech bubble is over 20 words or
+name or icon, a quest's icon has no SVG file in `assets/icons/<adventure>/`
+(or the file breaks the icon rules), a speech bubble is over 20 words or
 3 sentences, a panel has more than 2 bubbles, or an id (backdrop, pose, prop,
-action, beat or music mood) is unknown.
+action, beat or music mood) is unknown. A quest's `icon:` names a file in the
+adventure's icon folder: `icon: race-flag` is
+`assets/icons/undersea/race-flag.svg`.
+
+## Graphics and icons
+
+Every graphic is SVG. The animated scenes, guides, props, avatars and strategy
+pictures are drawn in code. Every icon is one SVG file in `assets/icons/`:
+
+| Folder | Icons |
+|--------|-------|
+| `ui/` | Buttons and marks: gear, pause, sound, music, effects, fullscreen, quit, stars, check, cross, clock, … |
+| `strategies/` | One per trick (count on, doubles, …), named in `TRICK_ICONS` in `src/game/strategies.js` |
+| `<adventure>/` | Its 9 map stops (named by `stops[].icon` in `src/themes/<id>.js`) and 4 quests (named by `icon:` in its story) |
+
+The rules for an icon file:
+
+- a square `viewBox="0 0 64 64"`, and no `width` or `height`;
+- shapes and groups only: no `<text>`, emoji, images, scripts, links, ids or fonts;
+- outlines and the main color use `currentColor`; a colored icon uses
+  `style="fill:var(--icon-fill,#hex)"` (and `--icon-accent`) so an adventure can
+  tint it;
+- reads clearly at 24px; names are lowercase words with dashes.
+
+A Vite plugin (`scripts/vite-plugin-icons.mjs`) builds every icon into one SVG
+sprite inlined in the page, and the code draws one with `icon('ui/gear')` from
+`src/ui/art.js`. The sprite is generated, never committed; the dev server
+reloads the page when an icon changes. The build fails when an icon breaks a
+rule or the code names an icon with no file, and the unit tests check that no
+icon file goes unused and that `src/`, `stories/` and `assets/` hold no emoji.
+
+`assets/app-icon.svg` is the one source for the app icon: the browser tab, the
+browser install icons and the desktop app's icons. The PNG sizes are made from
+it at build time with `tauri icon` and never committed.
 
 ## Tests
 
@@ -71,15 +113,28 @@ npm run coverage       # coverage report in the terminal and coverage/
 ### Browser smoke tests (local only)
 
 `tests/e2e/` has [Playwright](https://playwright.dev) tests that build the game
-and drive it in Chromium: the title screen and settings, a new game in every
+and drive it in Chromium, Firefox and WebKit (close to Safari and to the
+desktop app's WebKitGTK): the title screen and settings, a new game in every
 adventure (slot, name, adventure, opening, map), level 1 untimed with a right
 answer, a wrong answer with its hint, the pause menu and loading the save after
-a reload, and a bonus quest's opening and timed round. Any page or console error fails a test. They are not run in CI.
+a reload, a bonus quest's opening and timed round, every icon coming from the
+sprite with no emoji on screen, offline play after one visit, and the
+desktop-only Quit button, Ctrl+Q, Fullscreen switch and F11 (with a stand-in
+for Tauri). Any page or console error fails a test. They are not run in CI.
 
 ```sh
-npx playwright install chromium   # once
+npx playwright install chromium firefox webkit   # once
 npm run e2e
 npx playwright show-report        # after a failure: screenshots and traces
+```
+
+Playwright's WebKit needs Ubuntu or Debian libraries. On another Linux (e.g.
+Fedora), run that project in Playwright's container:
+
+```sh
+npm run build
+podman run --rm --ipc=host -v "$PWD":/work:Z -w /work mcr.microsoft.com/playwright:v1.66.0-noble \
+  bash -c 'npx vite preview --port 4173 --strictPort & sleep 3; npx playwright test --project=webkit'
 ```
 
 ## Lint and format
@@ -118,6 +173,56 @@ preview`). The workflow can also deploy `dist/` to GitHub Pages on pushes to
 
 Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 
+## Install and offline (browser)
+
+The production build is a progressive web app: a web app manifest
+(`manifest.webmanifest`) and a service worker (`sw.js`), both made by
+`scripts/build-service-worker.mjs` from the list of built files, with no
+runtime library. After one visit online the whole build is stored, and the game
+loads and plays offline; it can be installed with the browser's own install
+button or "Add to Home Screen". A newer build downloads in the background and
+starts at the next launch. Service workers only run over `https` or on
+`localhost` (`npm run preview` works), and they are off in `npm run dev` and in
+the desktop app.
+
+## Desktop app (Linux)
+
+`src-tauri/` wraps the same `dist/` build in a [Tauri 2](https://tauri.app)
+window using the system's WebKitGTK. The Rust code is only the Tauri setup and
+the window-state plugin (size, position, maximized and fullscreen are
+remembered). The desktop app adds a Quit button on the title screen, a
+Fullscreen switch in settings, F11 and Ctrl+Q; `src/platform/` is the only code
+that knows which platform it runs on. Saves live in the app's own
+`localStorage` under `~/.local/share/com.mathfactsadventures.app/`. The app
+identifier `com.mathfactsadventures.app` must never change, or the app would
+open with empty saves.
+
+Building needs the stable Rust toolchain ([rustup](https://rustup.rs)) and the
+WebKitGTK development packages:
+
+```sh
+# Fedora
+sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libappindicator-gtk3-devel librsvg2-devel rpm-build
+sudo dnf group install c-development
+# Ubuntu / Debian
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+```
+
+```sh
+npm run desktop          # the app on the dev server, with live reload
+npm run desktop:build    # packages in src-tauri/target/release/bundle/ (.deb, .rpm, .AppImage)
+```
+
+The version comes from `package.json`. Pushing a version tag (e.g. `v3.0.0`),
+or running `.github/workflows/desktop.yml` by hand (a draft release), builds
+the three packages on Ubuntu and attaches them to a GitHub Release. The packages
+are not signed and don't update themselves: install a newer one over the old
+one, and the saves are kept.
+
+**Before a release, check the desktop app by hand:** it installs, music starts
+on the first tap, a level can be played, Quit works, and after a relaunch the
+saves, window size and fullscreen state are kept.
+
 ## Layout
 
 | Path | What it is |
@@ -125,13 +230,18 @@ Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 | `index.html` | All screens (title, load, new game, map, intro, game, results), the cutscene layer, and the dialogs (confirm, adventure picker, settings, pause) |
 | `src/` | The game (below) |
 | `stories/` | The story files (Markdown) |
-| `public/` | Files copied into the build as they are (create it for audio files) |
+| `assets/` | Every non-code file: `icons/` (SVG icons), `app-icon.svg`, and the optional `audio/` and `fonts/` (copied into the build as they are). There is no `public/` folder |
+| `src-tauri/` | The desktop app shell: `tauri.conf.json`, `capabilities/`, the Rust entry point and Cargo files |
 | `scripts/build-stories.mjs` | Compiles and checks the story files |
 | `scripts/vite-plugin-stories.mjs` | Runs the story build in Vite, Vitest and the dev server |
+| `scripts/icons.mjs` | Reads and checks the icon files, finds the icons the code names, builds the sprite |
+| `scripts/vite-plugin-icons.mjs` | Inlines the icon sprite into the page; fails the build on icon errors |
+| `scripts/vite-plugin-assets.mjs` | Serves and copies `assets/audio/` and `assets/fonts/` |
+| `scripts/build-service-worker.mjs` | Web app manifest, install icons and service worker (production build only) |
 | `tests/unit/` | Unit tests (Vitest) |
 | `tests/e2e/` | Browser smoke tests (Playwright, local only) |
 | `docs/` | `SPEC.md` (the full design) and `TOOLING-PLAN.md` |
-| `.github/` | CI workflow and Dependabot |
+| `.github/` | CI workflow, desktop release workflow and Dependabot |
 | `vite.config.js` | Build, dev server and Vitest settings |
 | `biome.json`, `tsconfig.json`, `playwright.config.js` | Lint and format, type check, and browser test settings |
 
@@ -157,7 +267,9 @@ Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 | `ui/cutscene.js` | The cutscene player: panels, poses, props, typed bubbles, beats, skip |
 | `ui/typewriter.js` | Typewriter text in reading order, with a full copy for screen readers |
 | `ui/visuals.js` | Animated strategy pictures (number line, twins, ten-frames, add ten/nine, make ten, trick cards) |
-| `ui/art.js` | SVG icons (pause, gear, home, music…) and the guide face kit |
+| `ui/art.js` | `icon()` (draws an icon from the sprite), the UI icon set, and the guide face kit |
+| **`platform/`** | |
+| `platform/index.js` | The only code that knows browser from desktop: `isDesktop`, `quit()`, `isFullscreen()`, `setFullscreen()`, and the offline service worker registration |
 | **`audio/`** | |
 | `audio/music.js` | Generated music per adventure (map, levels, cutscene moods, results sting) |
 | `audio/audio.js` | Web Audio sound effects; ducks the music under effects |
@@ -177,8 +289,8 @@ Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 
 Every track is generated in code from note and pattern data in each
 adventure's `music` field. To use a recorded track instead, add the file
-under `public/` (e.g. `public/audio/undersea/map.mp3`) and name it, without
-`public/`, in that adventure's `music.files`, e.g.
+under `assets/audio/` (e.g. `assets/audio/undersea/map.mp3`) and name it, without
+`assets/`, in that adventure's `music.files`, e.g.
 `files: { map: 'audio/undersea/map.mp3' }`. Track ids are
 `map`, `level1`…`level9`, the quest loops `quest1s1`…`quest4s3` (quest, stop)
 and the cutscene moods `mystery`, `happy`, `adventure`, `tense` and
@@ -195,7 +307,8 @@ Adding an operation later: add its facts and fact sets to `OPERATIONS` in
 `src/game/facts.js` and a new group to `LEVEL_GROUPS` in `src/game/levels.js`.
 
 Adding an adventure: write `src/themes/<id>.js` (see the field list at the top
-of `src/themes/index.js`), `src/themes/<id>.css` and `stories/<id>.md`, link the
+of `src/themes/index.js`), `src/themes/<id>.css`, `stories/<id>.md` and its icon
+folder `assets/icons/<id>/` (9 stop icons and 4 quest icons), link the
 stylesheet in `index.html`, add the adventure to `THEMES` in
 `src/themes/index.js`, and run `npm test`. The tests check that every adventure
 provides what the game needs and that every id its story uses exists. Restart

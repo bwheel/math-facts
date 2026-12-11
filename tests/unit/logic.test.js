@@ -779,15 +779,15 @@ const MASCOT_PARTS = ['m-body', 'm-eyes-open', 'm-pupils', 'm-eyes-happy', 'm-mo
 test('every theme defines everything the game needs', () => {
   for (const t of THEMES) {
     const where = `theme ${t.id}`;
-    for (const key of ['id', 'name', 'tagline', 'emoji', 'themeColor', 'goWord', 'keepGoing']) {
+    for (const key of ['id', 'name', 'tagline', 'themeColor', 'goWord', 'keepGoing']) {
       assert.equal(typeof t[key], 'string', `${where}: ${key}`);
       assert.ok(t[key].length > 0, `${where}: ${key}`);
     }
     assert.equal(t.stops.length, LEVELS.length, `${where}: one stop per level`);
     assert.equal(new Set(t.stops.map((s) => s.name)).size, LEVELS.length, `${where}: stop names are unique`);
     assert.ok(
-      t.stops.every((s) => s.name && s.icon),
-      `${where}: stops have names and icons`,
+      t.stops.every((s) => s.name && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s.icon)),
+      `${where}: stops have names and icon names (the icons are checked in assets.test.js)`,
     );
     for (const lvl of LEVELS) assert.equal(stopFor(t, lvl), t.stops[lvl.index]);
     assert.ok(t.phrases.correct.length && t.phrases.miss.length, `${where}: phrases`);

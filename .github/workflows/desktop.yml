@@ -1,0 +1,77 @@
+name: Desktop app
+
+# Builds the Linux desktop app (.deb, .rpm and .AppImage, 64-bit x86) with
+# Tauri 2 and attaches the packages to a GitHub Release.
+# - Pushing a version tag (e.g. v3.0.0) builds and publishes that release.
+# - Running the workflow by hand builds a draft release for package.json's
+#   version, to check before tagging.
+# Ordinary pushes and pull requests don't build the desktop app (deploy.yml runs
+# the checks). Before a release, check the app by hand: see README.md.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: System packages for Tauri (WebKitGTK and friends)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf rpm file
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Checks
+        run: |
+          npx biome ci .
+          npm run typecheck
+          npm test
+
+      - name: Build the packages
+        run: npm run desktop:build
+
+      - name: Keep the packages with the run
+        uses: actions/upload-artifact@v5
+        with:
+          name: math-facts-adventures-linux
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+      - name: Attach to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=(src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/rpm/*.rpm src-tauri/target/release/bundle/appimage/*.AppImage)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME}"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Math Facts Adventures $tag" --generate-notes
+          else
+            tag="v$(node -p "require('./package.json').version")"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Math Facts Adventures $tag" --notes "Draft built by hand from $GITHUB_SHA."
+          fi
+          gh release upload "$tag" "${files[@]}" --clobber

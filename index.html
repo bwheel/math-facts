@@ -6,7 +6,7 @@
   <title>Math Facts Adventures</title>
   <meta name="description" content="Addition math adventures for kids: undersea, outer space, dinosaurs, jungle, rainbow and construction stories, each with its own guide, map and music.">
   <meta name="theme-color" content="#1679b8">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%99%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="src/styles/style.css">
   <link rel="stylesheet" href="src/themes/undersea.css">
   <link rel="stylesheet" href="src/themes/space.css">
@@ -31,6 +31,7 @@
         <button id="title-new" class="big-btn menu-btn btn-new" type="button"></button>
         <button id="title-load" class="big-btn menu-btn btn-load" type="button"></button>
         <button id="title-settings" class="big-btn menu-btn btn-settings" type="button"></button>
+        <button id="title-quit" class="big-btn menu-btn btn-quit" type="button" hidden></button>
       </nav>
     </section>
 
@@ -103,7 +104,7 @@
         <button id="game-pause" class="icon-btn pause-btn" type="button" aria-label="Pause"></button>
         <div class="level-tag" id="game-level"></div>
         <ol class="pips" id="pips" aria-label="Cards"></ol>
-        <div class="streak-badge" id="streak-badge" hidden><span aria-hidden="true">🔥</span><b id="streak-count">0</b></div>
+        <div class="streak-badge" id="streak-badge" hidden><span class="streak-flame" aria-hidden="true" data-icon="flame"></span><b id="streak-count">0</b></div>
       </div>
 
       <div class="play">
@@ -232,6 +233,7 @@
       <div class="switches">
         <button type="button" class="switch" id="switch-music" role="switch" aria-checked="true"></button>
         <button type="button" class="switch" id="switch-effects" role="switch" aria-checked="true"></button>
+        <button type="button" class="switch" id="switch-fullscreen" role="switch" aria-checked="false" hidden></button>
       </div>
       <button type="button" class="big-btn btn-reset" id="settings-reset" hidden></button>
     </form>

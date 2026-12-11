@@ -319,7 +319,7 @@ Thank you, adventurer! You helped wake up the whole jungle.
 
 # Quest 1
 name: Firefly Round-Up
-icon: 🫙
+icon: firefly-jar
 
 # Quest 1 Opening
 music: mystery
@@ -389,7 +389,7 @@ You are so quick, adventurer. Even the fireflies think so!
 
 # Quest 2
 name: Raft Run
-icon: 🛶
+icon: canoe
 
 # Quest 2 Opening
 music: adventure
@@ -459,7 +459,7 @@ You steered just like a real river captain, adventurer!
 
 # Quest 3
 name: Tile Trail
-icon: 🔆
+icon: sun-tile
 
 # Quest 3 Opening
 music: mystery
@@ -529,7 +529,7 @@ Your quick math lit up the whole room, adventurer!
 
 # Quest 4
 name: Drum Circle
-icon: 🥁
+icon: drum
 
 # Quest 4 Opening
 music: happy

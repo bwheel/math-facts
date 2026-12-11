@@ -1,5 +1,6 @@
-// Browser smoke tests, run locally only (not in CI): npm run e2e
-// First time: npx playwright install chromium
+// Browser smoke tests in Chromium, Firefox and WebKit (close to Safari and to
+// the desktop app's WebKitGTK), run locally only (not in CI): npm run e2e
+// First time: npx playwright install chromium firefox webkit
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
@@ -15,7 +16,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   // Tests the production build, as it would be deployed.
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,

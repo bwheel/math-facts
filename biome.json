@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/*.html", "!**/*.md"]
+    "includes": ["**", "!**/*.html", "!**/*.md", "!**/*.svg", "!src-tauri/target", "!src-tauri/gen"]
   },
   "formatter": {
     "enabled": true,

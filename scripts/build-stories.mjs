@@ -8,9 +8,9 @@
 //
 // The build fails with a clear message when a story breaks the rules in
 // docs/SPEC.md (missing scenes, panel counts, reading limits, length, unknown
-// ids, a quest without a name or icon).
+// ids, a quest without a name or icon, a quest icon with no SVG file).
 
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +32,7 @@ import { QUESTS, QUEST_SECONDS } from '../src/game/quests.js';
 import { STRATEGY_IDS, TEMPLATE_KEYS, introKey, levelStrategy } from '../src/game/strategies.js';
 import { beatFor, storyIds } from '../src/story/story-kit.js';
 import { THEMES } from '../src/themes/index.js';
+import { checkIcon, iconPath, isIconName } from './icons.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT_FILE = join(ROOT, 'src', 'story', 'stories.gen.js');
@@ -233,7 +234,14 @@ export function compileStory(parsed, theme, file) {
       if (sc.panels.length) errors.push(`${at(sc.line)}: "${sceneTitle(id)}" has no panels, only its name and icon`);
       for (const key of QUEST_KEYS) if (!s[key]) errors.push(`${at(sc.line)}: "${sceneTitle(id)}" needs a "${key}:" line`);
       if (s.name && wordCount(s.name) > 4) errors.push(`${at(sc.settings.name.line)}: quest name "${s.name}" is over 4 words`);
-      if (s.icon && (/[A-Za-z0-9]/.test(s.icon) || [...s.icon].length > 4)) errors.push(`${at(sc.settings.icon.line)}: quest icon should be one emoji`);
+      if (s.icon) {
+        const where = `${at(sc.settings.icon.line)}: quest icon "${s.icon}"`;
+        const id = `${theme.id}/${s.icon}`;
+        const file = `assets/icons/${id}.svg`;
+        if (!isIconName(s.icon)) errors.push(`${where} should name an icon file in assets/icons/${theme.id}/, e.g. "icon: race-flag"`);
+        else if (!existsSync(iconPath(id))) errors.push(`${where} has no file: ${file}`);
+        else for (const e of checkIcon(readFileSync(iconPath(id), 'utf8'))) errors.push(`${where}: ${file} ${e}`);
+      }
       misplaced(LEVEL_KEYS, 'a Level or Quest Stop scene');
       misplaced(CUTSCENE_KEYS, 'a cutscene');
       story.scenes[id] = { name: s.name, icon: s.icon };

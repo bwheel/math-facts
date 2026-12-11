@@ -1,13 +1,15 @@
 // The adventure registry. To add an adventure: write src/themes/<id>.js,
-// src/themes/<id>.css and stories/<id>.md, link the stylesheet in index.html,
+// src/themes/<id>.css, stories/<id>.md and the icons in assets/icons/<id>/,
+// link the stylesheet in index.html,
 // list it here, then run `node scripts/build-stories.mjs`. The tests check that
 // every adventure provides what the game needs and every story id exists.
 //
 // An adventure module's default export:
-//   id, name, tagline, emoji (favicon), themeColor (browser bar)
+//   id, name, tagline, themeColor (browser bar)
 //   goWord       last word of the "Ready… Set…" countdown
 //   keepGoing    encouragement on the results screen after a missed pass
-//   stops        9 × { name, icon }, one per level on the map
+//   stops        9 × { name, icon }, one per level on the map; icon names
+//                assets/icons/<id>/<icon>.svg
 //   phrases      { correct: [...], miss: [...] }, added to the shared phrases
 //   burst        { kinds: [...particle kinds], colors: [...] }
 //   sound        sound flavor id (see audio.js FLAVORS)

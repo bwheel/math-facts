@@ -332,7 +332,7 @@ The reef glows again! Thank you, adventurer. You are the best math explorer in t
 
 # Quest 1
 name: Seahorse Race
-icon: 🏁
+icon: race-flag
 
 # Quest 1 Opening
 music: adventure
@@ -402,7 +402,7 @@ Let's leave the flags here. Then everyone can have races in the kelp!
 
 # Quest 2
 name: Shell Sort
-icon: 🦀
+icon: crab
 
 # Quest 2 Opening
 music: adventure
@@ -472,7 +472,7 @@ That was fast work, adventurer. The crabs will never forget you!
 
 # Quest 3
 name: Echo Song
-icon: 🎵
+icon: music-note
 
 # Quest 3 Opening
 music: happy
@@ -543,7 +543,7 @@ Now the whole pass can hear the music. You have great timing, adventurer!
 
 # Quest 4
 name: Glow Relay
-icon: ✨
+icon: sparkles
 
 # Quest 4 Opening
 music: adventure

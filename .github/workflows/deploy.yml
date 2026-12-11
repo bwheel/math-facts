@@ -1,6 +1,7 @@
 name: CI / Deploy
 
-# Every push and pull request runs the checks and the build.
+# Every push and pull request runs the checks and the build (the build also
+# checks the icons). The desktop app is built by desktop.yml, on version tags.
 # Pushes to master (and manual runs on master) then deploy to GitHub Pages,
 # but only when the repository variable DEPLOY_PAGES is "true"
 # (Settings -> Secrets and variables -> Actions -> Variables). Pages needs a

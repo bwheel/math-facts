@@ -1,5 +1,7 @@
 // Smoke tests: the built game loads on the title screen, a new game starts
-// each adventure, a round plays and pauses, saves load, and a bonus quest opens.
+// each adventure, a round plays and pauses, saves load, a bonus quest opens,
+// every icon comes from the SVG sprite, the game plays offline after one
+// visit, and the desktop-only controls work when Tauri is there.
 import { expect, test } from '@playwright/test';
 
 /** Matches a whole class name, so 'correct' does not match 'incorrect'. */
@@ -192,5 +194,111 @@ test('a bonus quest: opening cutscene, timed intro, and its own tag', async ({ p
   await page.locator('#intro-start').click();
   await expect(page.locator('#screen-game')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#timer')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+/** Pictures that must never show as text: emoji and symbol characters. */
+const PICTURES = /\p{Extended_Pictographic}|\u{FE0F}|[\u{2605}\u{2606}\u{2713}-\u{2718}\u{25B6}\u{25C0}\u{23F8}-\u{23FA}\u{2669}-\u{266C}]/u;
+
+for (const id of ['undersea', 'construction']) {
+  test(`${id}: every icon is drawn from the SVG sprite, with no emoji`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await newGame(page, id);
+    const report = await page.evaluate(() => {
+      const uses = [...document.querySelectorAll('use')].map((u) => u.getAttribute('href'));
+      const missing = uses.filter((h) => !h?.startsWith('#icon-') || !document.getElementById(h.slice(1)));
+      const stop = document.querySelector('.wm-stop .stop-icon svg');
+      const box = stop?.getBoundingClientRect();
+      return { uses: uses.length, missing, stopSize: box ? [box.width, box.height] : null, text: document.body.innerText };
+    });
+    expect(report.uses).toBeGreaterThan(20);
+    expect(report.missing).toEqual([]);
+    expect(report.stopSize?.[0]).toBeGreaterThan(40);
+    expect(report.text).not.toMatch(PICTURES);
+    await expect(page.locator(`#icon-sprite symbol#icon-${id}-${id === 'undersea' ? 'kelp-forest' : 'crane-top'}`)).toHaveCount(1);
+    // The browser has no Quit button or Fullscreen switch.
+    await page.locator('#home-btn').click();
+    await expect(page.locator('#screen-title')).toBeVisible();
+    await expect(page.locator('#title-quit')).toBeHidden();
+    await page.locator('#title-settings').click();
+    await expect(page.locator('#switch-fullscreen')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('after one visit online, the game loads and plays offline', async ({ page, context, browserName }) => {
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  await page.goto('./');
+  await expect(page.locator('#screen-title')).toBeVisible();
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', './manifest.webmanifest');
+  const manifest = await (await page.request.get('./manifest.webmanifest')).json();
+  expect(manifest).toMatchObject({ name: 'Math Facts Adventures', short_name: 'Math Facts', display: 'standalone' });
+  const ready = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) return false;
+    await navigator.serviceWorker.ready;
+    return true;
+  });
+  test.skip(!ready, `no service workers in this ${browserName} build`);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#screen-title')).toBeVisible();
+  await page.locator('#title-new').click();
+  await page.locator('#new-slots .slot-pick[data-slot="0"]').click();
+  await page.locator('#new-names [data-preset="fox"]').click();
+  await page.locator('#picker .adv-pick[value="space"]').click();
+  await page.locator('#cs-skip').click();
+  await expect(page.locator('#screen-map')).toBeVisible();
+  await context.setOffline(false);
+  expect(errors).toEqual([]);
+});
+
+test('desktop app: Quit, Ctrl+Q, the Fullscreen switch and F11', async ({ page }) => {
+  const errors = watchErrors(page);
+  // A stand-in for Tauri's global API (withGlobalTauri), as the desktop app has it.
+  await page.addInitScript(() => {
+    const calls = [];
+    let full = false;
+    const win = {
+      close: async () => calls.push('close'),
+      isFullscreen: async () => full,
+      setFullscreen: async (on) => {
+        full = on;
+        calls.push(`fullscreen:${on}`);
+      },
+    };
+    Object.assign(window, { __TAURI__: { window: { getCurrentWindow: () => win } }, tauriCalls: calls });
+  });
+  const calls = () => page.evaluate(() => /** @type {any} */ (window).tauriCalls);
+  await page.goto('./');
+  const quitBtn = page.locator('#title-quit');
+  await expect(quitBtn).toBeVisible();
+  const box = await quitBtn.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(64);
+  // Arrow keys reach it.
+  await page.keyboard.press('ArrowUp');
+  await expect(quitBtn).toBeFocused();
+
+  // F11 works from any screen, and Escape does not leave fullscreen.
+  await page.keyboard.press('F11');
+  await expect.poll(calls).toEqual(['fullscreen:true']);
+  await page.locator('#title-settings').click();
+  const sw = page.locator('#switch-fullscreen');
+  await expect(sw).toBeVisible();
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await expect(sw).toContainText('On');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await page.keyboard.press('F11');
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#settings')).toBeHidden();
+  await expect.poll(calls).toEqual(['fullscreen:true', 'fullscreen:false', 'fullscreen:true']);
+
+  // Ctrl+Q and the Quit button close the app straight away.
+  await page.keyboard.press('Control+q');
+  await expect.poll(calls).toContain('close');
+  await quitBtn.click();
+  await expect.poll(async () => (await calls()).filter((c) => c === 'close').length).toBe(2);
   expect(errors).toEqual([]);
 });

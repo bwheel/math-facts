@@ -262,7 +262,10 @@ test('the story build checks quests', () => {
     [okStory.replace(/# Quest 2 Stop 3[\s\S]*?(?=# Quest 2 Ending)/, ''), /missing scene "Quest 2 Stop 3"/],
     [okStory.replace(/# Quest 3 Opening[\s\S]*?(?=# Quest 3 Stop 1)/, ''), /missing scene "Quest 3 Opening"/],
     [okStory.replace('name: Seahorse Race\n', ''), /"Quest 1" needs a "name:" line/],
-    [okStory.replace('icon: 🦀\n', ''), /"Quest 2" needs a "icon:" line/],
+    [okStory.replace('icon: crab\n', ''), /"Quest 2" needs a "icon:" line/],
+    [okStory.replace('icon: crab', 'icon: 🦀'), /quest icon "🦀" should name an icon file in assets\/icons\/undersea\//],
+    [okStory.replace('icon: crab', 'icon: lobster'), /quest icon "lobster" has no file: assets\/icons\/undersea\/lobster\.svg/],
+    [okStory.replace('icon: crab', 'icon: kelp-forest/../../ui/gear'), /should name an icon file/],
     [okStory.replace('name: Echo Song', 'name: The Very Long Echo Song'), /quest name .* is over 4 words/],
     [okStory.replace('unlocks: shell-pile\n', ''), /"quest2ending" needs an "unlocks:" map prop/],
     [okStory.replace('intro: Ready to race, adventurer? Swim fast!', "intro: This time it's {set}!"), /"\{set\}" can't be used here/],
@@ -326,14 +329,14 @@ test('every adventure has a full story', () => {
   }
 });
 
-/** The quest names and icons in the spec, per adventure. */
+/** The quest names in the spec, per adventure, with the icon drawn for each (the spec's emoji in the comments). */
 const QUEST_NAMES = {
-  undersea: ['🏁 Seahorse Race', '🦀 Shell Sort', '🎵 Echo Song', '✨ Glow Relay'],
-  space: ['📦 Docking Drill', '🏁 Rover Rally', '💎 Crystal Catch', '🌠 Star Shower'],
-  dinosaurs: ['💨 Dragonfly Dash', '🪷 Lily Pad Hop', '📣 Echo Game', '💃 Stomp Dance'],
-  jungle: ['🫙 Firefly Round-Up', '🛶 Raft Run', '🔆 Tile Trail', '🥁 Drum Circle'],
-  rainbow: ['🥕 Bunny Hop Race', '🔔 Crystal Chimes', '🧺 Wish Catch', '🎨 Cloud Painting'],
-  construction: ['☔ Rain Race', '🧱 Brick Tower Challenge', '🛗 Elevator Express', '💡 Festival Lights'],
+  undersea: ['race-flag Seahorse Race', 'crab Shell Sort', 'music-note Echo Song', 'sparkles Glow Relay'], // 🏁 🦀 🎵 ✨
+  space: ['crate Docking Drill', 'race-flag Rover Rally', 'crystal Crystal Catch', 'shooting-star Star Shower'], // 📦 🏁 💎 🌠
+  dinosaurs: ['wind Dragonfly Dash', 'lily-pad Lily Pad Hop', 'megaphone Echo Game', 'dancer Stomp Dance'], // 💨 🪷 📣 💃
+  jungle: ['firefly-jar Firefly Round-Up', 'canoe Raft Run', 'sun-tile Tile Trail', 'drum Drum Circle'], // 🫙 🛶 🔆 🥁
+  rainbow: ['carrot Bunny Hop Race', 'bell Crystal Chimes', 'basket Wish Catch', 'paint-palette Cloud Painting'], // 🥕 🔔 🧺 🎨
+  construction: ['umbrella Rain Race', 'bricks Brick Tower Challenge', 'elevator Elevator Express', 'light-bulb Festival Lights'], // ☔ 🧱 🛗 💡
 };
 
 test('every adventure has four bonus quests with their own stories', () => {

@@ -62,7 +62,7 @@ export function nextLevel(id) {
   return lvl ? (LEVELS[lvl.index + 1] ?? null) : null;
 }
 
-/** ★ at 18/20 (pass), ★★ at 19/20, ★★★ at 20/20. */
+/** 1 star at 18/20 (pass), 2 stars at 19/20, 3 stars at 20/20. */
 export function starsFor(correct) {
   if (correct >= CARDS_PER_ROUND) return 3;
   if (correct >= CARDS_PER_ROUND - 1) return 2;

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M32 60V20M32 60C28 44 20 34 12 30M32 60c4-16 12-26 20-30" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 60V20M32 60C28 44 20 34 12 30M32 60c4-16 12-26 20-30" fill="none" stroke="#c98f2a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="10" rx="4" ry="6" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="32" cy="18" rx="4" ry="6" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="12" cy="24" rx="4" ry="6" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="52" cy="24" rx="4" ry="6" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="16" cy="30" rx="4" ry="6" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="48" cy="30" rx="4" ry="6" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="27" cy="22" rx="3.5" ry="5.5" transform="rotate(-30 27 22)" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="37" cy="22" rx="3.5" ry="5.5" transform="rotate(30 37 22)" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="27" cy="30" rx="3.5" ry="5.5" transform="rotate(-30 27 30)" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="37" cy="30" rx="3.5" ry="5.5" transform="rotate(30 37 30)" style="fill:var(--icon-fill,#ffcf5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

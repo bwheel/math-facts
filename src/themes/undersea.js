@@ -68,6 +68,20 @@ function octopus() {
     <ellipse class="m-mouth-o" cx="60" cy="68" rx="4.5" ry="5.5" fill="#7a1f3d" stroke="#1d2a4a" stroke-width="2"/>`);
 }
 
+// ---------------------------------------------------------------- music notes
+
+/** A drawn eighth note, about s tall, its head's center at (x, y). */
+const note = (x, y, s, fill) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${s * 0.26}" ry="${s * 0.2}" transform="rotate(-20 ${x} ${y})" fill="${fill}"/>
+   <path d="M${x + s * 0.22} ${y - s * 0.05} V${y - s * 0.8} q${s * 0.08} ${s * 0.3} ${s * 0.34} ${s * 0.36}" fill="none" stroke="${fill}" stroke-width="${s * 0.1}" stroke-linecap="round"/>`;
+
+/** Two beamed eighth notes, about s tall, the left head's center at (x, y). */
+const notes = (x, y, s, fill) =>
+  `<ellipse cx="${x}" cy="${y}" rx="${s * 0.22}" ry="${s * 0.17}" transform="rotate(-20 ${x} ${y})" fill="${fill}"/>
+   <ellipse cx="${x + s * 0.6}" cy="${y - s * 0.12}" rx="${s * 0.22}" ry="${s * 0.17}" transform="rotate(-20 ${x + s * 0.6} ${y - s * 0.12})" fill="${fill}"/>
+   <path d="M${x + s * 0.19} ${y} V${y - s * 0.78} L${x + s * 0.79} ${y - s * 0.9} V${y - s * 0.12}" fill="none" stroke="${fill}" stroke-width="${s * 0.1}" stroke-linejoin="round"/>
+   <path d="M${x + s * 0.19} ${y - s * 0.78} L${x + s * 0.79} ${y - s * 0.9}" stroke="${fill}" stroke-width="${s * 0.2}"/>`;
+
 // ---------------------------------------------------------------- story props (100×100)
 
 const pearlArt = `
@@ -174,7 +188,7 @@ const whaleArt = `
   <circle cx="74" cy="48" r="4" fill="#1d2a4a"/><circle cx="75.5" cy="46.5" r="1.4" fill="#fff"/>
   <path d="M76 60 Q82 64 88 58" stroke="#1d2a4a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
   <path d="M60 22 Q56 10 50 8 M60 22 Q64 10 70 8" stroke="#bff3ff" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <text x="84" y="22" font-size="14" fill="#fff59d">♪</text><text x="92" y="36" font-size="11" fill="#fff59d">♫</text>`;
+  ${note(84, 20, 14, '#fff59d')}${notes(90, 36, 11, '#fff59d')}`;
 
 const pearlAnglerArt = `${place(anglerArt, 0, 8, 0.8)}${place(pearlArt, 52, 34, 0.6)}`;
 
@@ -205,9 +219,9 @@ const shellPileArt = `
   <path d="M50 36 L40 58 M50 36 L50 58 M50 36 L60 58" stroke="#6fa8dc" stroke-width="2"/>
   <path d="M62 28 a9 9 0 1 1 -2 -12 a5 5 0 1 1 -4 6" fill="none" stroke="#ff9f68" stroke-width="4" stroke-linecap="round"/>`;
 
-const noteBubble = (x, y, r, note) =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="#bff3ff" opacity=".55" stroke="#fff" stroke-width="2"/><circle cx="${x - r / 2.6}" cy="${y - r / 2.6}" r="${r / 5}" fill="#fff"/><text x="${x}" y="${y + r / 2.8}" font-size="${r * 1.1}" text-anchor="middle" fill="#3a6aa8">${note}</text>`;
-const noteBubblesArt = noteBubble(30, 66, 18, '♪') + noteBubble(66, 44, 22, '♫') + noteBubble(40, 22, 13, '♪') + noteBubble(80, 82, 11, '♪');
+const noteBubble = (x, y, r, kind) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#bff3ff" opacity=".55" stroke="#fff" stroke-width="2"/><circle cx="${x - r / 2.6}" cy="${y - r / 2.6}" r="${r / 5}" fill="#fff"/>${kind === 2 ? notes(x - r * 0.38, y + r * 0.35, r * 1.1, '#3a6aa8') : note(x - r * 0.1, y + r * 0.35, r * 1.1, '#3a6aa8')}`;
+const noteBubblesArt = noteBubble(30, 66, 18, 1) + noteBubble(66, 44, 22, 2) + noteBubble(40, 22, 13, 1) + noteBubble(80, 82, 11, 1);
 
 const reefLightsArt = (() => {
   let lights = '';
@@ -315,20 +329,19 @@ export default {
   id: 'undersea',
   name: 'Undersea',
   tagline: 'Undersea Flash Cards',
-  emoji: '🐙',
   themeColor: '#1679b8',
   goWord: 'Swim!',
   keepGoing: 'Keep swimming!',
   stops: [
-    { name: 'Tide Pool', icon: '🐚' },
-    { name: 'Kelp Forest', icon: '🌿' },
-    { name: 'Turtle Rock', icon: '🐢' },
-    { name: 'Coral Reef', icon: '🐠' },
-    { name: 'Bubble Vents', icon: '🫧' },
-    { name: 'Shipwreck', icon: '⚓' },
-    { name: 'Whale Pass', icon: '🐋' },
-    { name: 'Twilight Zone', icon: '🦑' },
-    { name: 'Deep Trench', icon: '🐡' },
+    { name: 'Tide Pool', icon: 'tide-pool' },
+    { name: 'Kelp Forest', icon: 'kelp-forest' },
+    { name: 'Turtle Rock', icon: 'turtle-rock' },
+    { name: 'Coral Reef', icon: 'coral-reef' },
+    { name: 'Bubble Vents', icon: 'bubble-vents' },
+    { name: 'Shipwreck', icon: 'shipwreck' },
+    { name: 'Whale Pass', icon: 'whale-pass' },
+    { name: 'Twilight Zone', icon: 'twilight-zone' },
+    { name: 'Deep Trench', icon: 'deep-trench' },
   ],
   phrases: {
     correct: ['Fin-tastic!', 'Whale done!', 'Splash-tastic!'],

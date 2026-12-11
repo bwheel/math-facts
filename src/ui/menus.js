@@ -49,7 +49,7 @@ export function slotTileHTML(save, i, mode) {
       <span class="slot-avatar" aria-hidden="true">${avatarSVG(save.avatar)}</span>
       <span class="slot-name" aria-hidden="true">${save.name}</span>
       <span class="slot-progress" aria-hidden="true"><span class="slot-bar"><i style="width:${pct}%"></i></span><b>${pct}%</b></span>
-      <span class="slot-adv" aria-hidden="true" title="${t.name}">${t.emoji}</span>
+      <span class="slot-adv mascot" aria-hidden="true" title="${t.name}">${t.mascot()}</span>
       <span class="slot-date" aria-hidden="true">${shortDate(save.played)}</span>
     </button>
     ${mode === 'load' ? `<button type="button" class="icon-btn slot-delete" data-delete="${i}" aria-label="Delete ${save.name}">${icons.trash}</button>` : ''}

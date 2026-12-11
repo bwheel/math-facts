@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="4" y="16" width="56" height="32" rx="4" fill="#fff" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M15.2 16v32M26.4 16v32M37.6 16v32M48.8 16v32M4 32h56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="9.6" cy="24" r="4.5" style="fill:var(--icon-fill,#ff5a5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="20.8" cy="24" r="4.5" style="fill:var(--icon-fill,#ff5a5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="32" cy="24" r="4.5" style="fill:var(--icon-fill,#ff5a5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="43.2" cy="24" r="4.5" style="fill:var(--icon-fill,#ff5a5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="54.4" cy="24" r="4.5" style="fill:var(--icon-fill,#ff5a5a)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="9.6" cy="40" r="4.5" style="fill:var(--icon-accent,#3a8fe8)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="20.8" cy="40" r="4.5" style="fill:var(--icon-accent,#3a8fe8)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

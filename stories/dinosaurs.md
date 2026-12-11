@@ -320,7 +320,7 @@ Thank you for helping me, adventurer. You are a dino-mite friend!
 
 # Quest 1
 name: Dragonfly Dash
-icon: 💨
+icon: wind
 
 # Quest 1 Opening
 music: adventure
@@ -390,7 +390,7 @@ Dashing with you is so much fun, adventurer. Stomp, stomp, hooray!
 
 # Quest 2
 name: Lily Pad Hop
-icon: 🪷
+icon: lily-pad
 
 # Quest 2 Opening
 music: adventure
@@ -460,7 +460,7 @@ Thank you, Snap! Hopping is my new favorite game, adventurer.
 
 # Quest 3
 name: Echo Game
-icon: 📣
+icon: megaphone
 
 # Quest 3 Opening
 music: adventure
@@ -531,7 +531,7 @@ You have the fastest brain in the canyon, adventurer. Let's keep going!
 
 # Quest 4
 name: Stomp Dance
-icon: 💃
+icon: dancer
 
 # Quest 4 Opening
 music: happy

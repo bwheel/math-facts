@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M6 20l26-10 26 10v28L32 58 6 48z" style="fill:var(--icon-fill,#d9a066)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 30v28L6 48V20z" fill="#c98d52"/>
+  <path d="M6 20l26-10 26 10v28L32 58 6 48zM6 20l26 10 26-10M32 30v28" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M19 15l26 10v8l-6 2v-8L13 17z" fill="#f2d3a3" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

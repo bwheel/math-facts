@@ -323,7 +323,7 @@ Now it's time for a space party! You are a super star, adventurer!
 
 # Quest 1
 name: Docking Drill
-icon: 📦
+icon: crate
 
 # Quest 1 Opening
 music: adventure
@@ -388,7 +388,7 @@ That was a fun drill. My robot circuits are buzzing with joy!
 
 # Quest 2
 name: Rover Rally
-icon: 🏁
+icon: race-flag
 
 # Quest 2 Opening
 music: adventure
@@ -458,7 +458,7 @@ You are the speediest math racer on all of Mars, adventurer!
 
 # Quest 3
 name: Crystal Catch
-icon: 💎
+icon: crystal
 
 # Quest 3 Opening
 music: mystery
@@ -529,7 +529,7 @@ Thank you for your super quick thinking, adventurer. Beep boop, hooray!
 
 # Quest 4
 name: Star Shower
-icon: 🌠
+icon: shooting-star
 
 # Quest 4 Opening
 music: happy

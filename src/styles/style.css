@@ -92,6 +92,19 @@ svg {
   display: block;
 }
 
+/* Icons from the sprite (assets/icons/, see src/ui/art.js). A UI icon takes the
+   color of the text next to it. A stop, quest or strategy icon (.ic-color) has
+   colors of its own, with dark outlines; --icon-fill and --icon-accent tint it. */
+:where(.ic) {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+.ic-color {
+  color: var(--ink);
+}
+
 [hidden] {
   display: none !important;
 }
@@ -614,9 +627,9 @@ body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"
 .stop-8 .stop-circle { background: var(--stop8); }
 .stop-9 .stop-circle { background: var(--stop9); }
 
-.stop-icon {
-  font-size: 52px;
-  line-height: 1;
+.stop-icon .ic {
+  width: 68px;
+  height: 68px;
 }
 
 .stop-num {
@@ -1032,9 +1045,9 @@ body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"
   flex: none;
 }
 
-.lt-icon {
-  font-size: 1.6rem;
-  line-height: 1;
+.lt-icon .ic {
+  width: 2rem;
+  height: 2rem;
 }
 
 .lt-time {
@@ -1508,7 +1521,9 @@ body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"
 }
 
 .streak-banner span {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
   padding: 0.25em 0.8em;
   border-radius: 999px;
   white-space: nowrap;
@@ -1817,6 +1832,20 @@ body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"
   width: 28px;
   height: 28px;
   flex: none;
+}
+
+.res-level .ic {
+  display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  vertical-align: -0.45em;
+}
+
+.res-status span .ic-color {
+  width: 30px;
+  height: 30px;
+  vertical-align: -8px;
+  color: var(--ink);
 }
 
 .res-status span svg {
@@ -2581,9 +2610,9 @@ body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"
   to { transform: none; opacity: 1; }
 }
 
-.trick-icon {
-  font-size: 2.6rem;
-  line-height: 1;
+.trick-icon .ic {
+  width: 3.4rem;
+  height: 3.4rem;
 }
 
 .trick-name {
@@ -2610,8 +2639,9 @@ body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"
   animation: pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both;
 }
 
-.trick-mini span {
-  font-size: 1.5rem;
+.trick-mini .ic {
+  width: 1.9rem;
+  height: 1.9rem;
 }
 
 /* ------------------------------------------------------------------ miss hints */
@@ -2912,7 +2942,7 @@ body.in-cutscene .mute-btn {
 @media (max-width: 520px) {
   .mascot-map { width: 76px; height: 76px; }
   .stop-circle { width: 88px; height: 88px; border-width: 5px; }
-  .stop-icon { font-size: 40px; }
+  .stop-icon .ic { width: 54px; height: 54px; }
   .wm-stop-btn { min-height: 88px; gap: 8px; padding-right: 14px; }
   .wm-stop-card.left .wm-stop-btn { padding-left: 14px; }
   .wm-stop-card.right { left: -44px; }
@@ -3113,6 +3143,18 @@ body[data-screen="new"] {
   color: var(--white);
   box-shadow: 0 7px 0 #0d7a3e;
 }
+/* Desktop app only: smaller than the other three, but still a big target. */
+.menu-btn.btn-quit {
+  width: 70%;
+  min-height: 64px;
+  margin: 6px auto 0;
+  font-size: 1.4rem;
+  background: #eef3f8;
+}
+.menu-btn.btn-quit svg {
+  width: 28px;
+  height: 28px;
+}
 .menu-btn small {
   display: block;
   font-size: 1rem;
@@ -3235,8 +3277,8 @@ body[data-screen="new"] {
 
 .slot-adv {
   grid-area: adv;
-  font-size: 2.2rem;
-  line-height: 1;
+  width: 3.2rem;
+  height: 3.2rem;
 }
 
 .slot-progress {

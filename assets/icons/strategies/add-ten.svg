@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="24" y="3" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="8.8" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="14.6" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="20.4" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="26.2" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="32" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="37.8" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="43.6" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="49.4" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="55.199999999999996" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="24" y="3" width="16" height="58" rx="2" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

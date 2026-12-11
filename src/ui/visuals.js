@@ -4,7 +4,8 @@
 // in miss hints.
 
 import { sfx } from '../audio/audio.js';
-import { TRICKS, hintPlan } from '../game/strategies.js';
+import { TRICKS, TRICK_ICONS, hintPlan } from '../game/strategies.js';
+import { icon } from './art.js';
 import { makeAdditionFact } from '../game/facts.js';
 
 const SHAPES = {
@@ -14,16 +15,6 @@ const SHAPES = {
   leaf: '<path d="M3 21C3 10 10 3 21 3c0 11-7 18-18 18z" fill="var(--cc)"/><path d="M4 20L17 7" stroke="rgba(0,0,0,.25)" stroke-width="1.6"/>',
   heart: '<path d="M12 21s-9-5.6-9-12a5 5 0 019-3 5 5 0 019 3c0 6.4-9 12-9 12z" fill="var(--cc)"/>',
   brick: '<rect x="2" y="5" width="20" height="14" rx="3" fill="var(--cc)"/><path d="M2 12h20M9 5v7M15 12v7" stroke="rgba(0,0,0,.22)" stroke-width="1.6"/>',
-};
-
-export const TRICK_ICONS = {
-  countOn: '🐸',
-  doubles: '👯',
-  doublesPlusOne: '☝️',
-  tenFrame: '🔢',
-  addTen: '🔟',
-  addNine: '9️⃣',
-  makeTen: '🧺',
 };
 
 function counter(theme, colorIndex) {
@@ -316,7 +307,7 @@ function trickCardSteps(root, text) {
         board.innerHTML = '';
         const card = div(
           'trick-card',
-          `<span class="trick-icon" aria-hidden="true">${TRICK_ICONS[id]}</span>
+          `<span class="trick-icon" aria-hidden="true">${icon(`strategies/${TRICK_ICONS[id]}`, 'ic-color')}</span>
            <b class="trick-name">${text[id]?.name ?? id}</b>
            <span class="trick-line">${text[id]?.card ?? ''}</span>`,
         );
@@ -331,7 +322,7 @@ function trickCardSteps(root, text) {
     run() {
       board.innerHTML = TRICKS.map(
         (id) =>
-          `<span class="trick-mini" title="${text[id]?.name ?? id}"><span aria-hidden="true">${TRICK_ICONS[id]}</span><b>${text[id]?.name ?? id}</b></span>`,
+          `<span class="trick-mini" title="${text[id]?.name ?? id}"><span aria-hidden="true">${icon(`strategies/${TRICK_ICONS[id]}`, 'ic-color')}</span><b>${text[id]?.name ?? id}</b></span>`,
       ).join('');
       board.classList.add('all');
     },
