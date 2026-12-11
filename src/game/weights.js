@@ -11,11 +11,11 @@ const round2 = (n) => Math.round(n * 100) / 100;
  * @param {number} weight current weight
  * @param {'correct'|'incorrect'|'timeout'} outcome
  * @param {number} elapsedMs time used on the card
- * @param {number} limitMs the level's time limit
+ * @param {number} slowMs a correct answer slower than this counts as slow (see slowAfterMs in levels.js)
  */
-export function updateWeight(weight = DEFAULT_WEIGHT, outcome, elapsedMs, limitMs) {
+export function updateWeight(weight = DEFAULT_WEIGHT, outcome, elapsedMs, slowMs) {
   if (outcome !== 'correct') return Math.min(MAX_WEIGHT, weight + MISS_BUMP);
-  if (elapsedMs > limitMs / 2) return Math.min(MAX_WEIGHT, round2(weight + SLOW_BUMP));
+  if (elapsedMs > slowMs) return Math.min(MAX_WEIGHT, round2(weight + SLOW_BUMP));
   // Correct and fast: halve the distance back to the default.
   const next = round2(DEFAULT_WEIGHT + (weight - DEFAULT_WEIGHT) / 2);
   return next < DEFAULT_WEIGHT + 0.1 ? DEFAULT_WEIGHT : next;

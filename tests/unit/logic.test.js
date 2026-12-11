@@ -3,21 +3,33 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
 import { additionFacts, allFacts, factsFor } from '../../src/game/facts.js';
-import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, TIMER_SECONDS, nextLevel, starsFor } from '../../src/game/levels.js';
+import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, STORY_SLOW_MS, nextLevel, slowAfterMs, starsFor } from '../../src/game/levels.js';
 import { SOUND_FLAVORS } from '../../src/audio/audio.js';
 import { SHARED_PHRASES, createPhrasePicker, phrasesFor } from '../../src/story/phrases.js';
 import { applyResult, buildDeck, isBetter, summarize } from '../../src/game/round.js';
 import {
-  PROGRESS_VERSION,
+  ALL_STOPS,
+  RECORD_VERSION,
   SCENE_IDS,
   STORAGE_KEY,
+  TOTAL_STOPS,
+  bonusPassed,
   defaultAdventure,
-  defaultProgress,
+  defaultRecord,
   firstUnpassed,
-  loadProgress,
+  loadRecord,
+  newSave,
+  questDone,
+  questFrontier,
   resetAdventure,
-  saveProgress,
+  savePercent,
+  saveRecord,
+  stopsPassed,
 } from '../../src/game/storage.js';
+import { QUESTS, QUEST_SECONDS, QUEST_STOPS, drawRandomLevel, getStop, nextQuestStop, questOpenedBy, questRound, stopsOf } from '../../src/game/quests.js';
+import { PRESETS, SLOT_COUNT, getPreset, takenPresets } from '../../src/game/saves.js';
+import { hintStrategy, introDemo } from '../../src/game/strategies.js';
+import { AVATAR_IDS } from '../../src/ui/avatars.js';
 import { DEFAULT_THEME_ID, THEMES, THEME_IDS, getTheme, stopFor } from '../../src/themes/index.js';
 import { DEFAULT_WEIGHT, MAX_WEIGHT, pickWeighted, updateWeight } from '../../src/game/weights.js';
 
@@ -90,7 +102,7 @@ test('fact sets match the spec', () => {
   assert.throws(() => factsFor('add', 'nope'));
 });
 
-test('nine levels, one strategy each, with the same time on every level', () => {
+test('nine untimed story levels, one strategy each', () => {
   assert.deepEqual(
     LEVELS.map((l) => l.set),
     ['plus1', 'plus2', 'doubles', 'doublesPlus1', 'sumsTo10', 'plus10', 'plus9', 'bridge10', 'all'],
@@ -103,7 +115,7 @@ test('nine levels, one strategy each, with the same time on every level', () => 
     LEVELS.every((l) => l.name),
     'every level has a name',
   );
-  assert.equal(TIMER_SECONDS, 10);
+  assert.ok(LEVELS.every((l) => l.kind === 'level' && l.seconds === null));
   assert.equal(CARDS_PER_ROUND, 20);
   assert.equal(PASS_CORRECT, 18);
   assert.equal(nextLevel('add9'), null);
@@ -172,17 +184,26 @@ test('heavier facts are picked more often', () => {
 });
 
 test('weights: up on miss/timeout, up a little when slow, down when fast', () => {
-  const limit = 6000;
-  assert.equal(updateWeight(1, 'incorrect', 2000, limit), 3);
-  assert.equal(updateWeight(1, 'timeout', 6000, limit), 3);
-  assert.equal(updateWeight(1, 'correct', 3500, limit), 1.5);
-  assert.equal(updateWeight(1, 'correct', 1000, limit), DEFAULT_WEIGHT);
-  assert.ok(updateWeight(5, 'correct', 1000, limit) < 5);
-  assert.equal(updateWeight(MAX_WEIGHT, 'incorrect', 1000, limit), MAX_WEIGHT);
+  const slow = 4000;
+  assert.equal(updateWeight(1, 'incorrect', 2000, slow), 3);
+  assert.equal(updateWeight(1, 'timeout', 6000, slow), 3);
+  assert.equal(updateWeight(1, 'correct', 4500, slow), 1.5);
+  assert.equal(updateWeight(1, 'correct', 1000, slow), DEFAULT_WEIGHT);
+  assert.ok(updateWeight(5, 'correct', 1000, slow) < 5);
+  assert.equal(updateWeight(MAX_WEIGHT, 'incorrect', 1000, slow), MAX_WEIGHT);
   // Repeated fast answers return the weight to the default.
   let w = MAX_WEIGHT;
-  for (let i = 0; i < 10; i++) w = updateWeight(w, 'correct', 1000, limit);
+  for (let i = 0; i < 10; i++) w = updateWeight(w, 'correct', 1000, slow);
   assert.equal(w, DEFAULT_WEIGHT);
+});
+
+test('slow means over 5 seconds on story levels, the last third of the time on bonus stops', () => {
+  assert.equal(STORY_SLOW_MS, 5000);
+  assert.equal(slowAfterMs(null), 5000);
+  assert.equal(slowAfterMs(6), 4000);
+  assert.equal(slowAfterMs(3), 2000);
+  assert.equal(updateWeight(1, 'correct', 4500, slowAfterMs(null)), DEFAULT_WEIGHT, '4.5 s on a story level is fine');
+  assert.equal(updateWeight(1, 'correct', 2500, slowAfterMs(3)), 1.5, '2.5 s of 3 is slow');
 });
 
 const fact = (a, b) => ({ key: `${a}+${b}`, a, b, answer: a + b, symbol: '+' });
@@ -250,94 +271,228 @@ test('passing unlocks the next level; best stars are kept', () => {
   assert.ok(info.newBest, 'same score, faster');
 });
 
-test('progress is kept per adventure; weights and settings are shared', () => {
-  const p = defaultProgress();
-  assert.equal(p.version, 3);
-  assert.deepEqual(Object.keys(p.adventures), THEME_IDS);
-  applyResult(p.adventures.space, LEVELS[0], roundOf(20));
-  assert.deepEqual(p.adventures.space.unlocked, ['add1', 'add2']);
-  assert.deepEqual(p.adventures.undersea.unlocked, ['add1'], 'other adventures are untouched');
-  assert.ok('weights' in p && 'muted' in p && 'timer' in p && 'adventure' in p);
-  assert.equal(p.adventure, null, 'no adventure chosen until the picker is seen');
+test('each save keeps its adventures apart; weights are per save', () => {
+  const save = newSave('bear', 'space', 1000);
+  assert.equal(save.name, 'Brave Bear');
+  assert.equal(save.avatar, 'bear');
+  assert.equal(save.created, 1000);
+  assert.equal(save.adventure, 'space');
+  assert.deepEqual(Object.keys(save.adventures), THEME_IDS);
+  applyResult(save.adventures.space, LEVELS[0], roundOf(20));
+  assert.deepEqual(save.adventures.space.unlocked, ['add1', 'add2']);
+  assert.deepEqual(save.adventures.undersea.unlocked, ['add1'], 'other adventures are untouched');
+  assert.deepEqual(save.weights, {});
+  assert.equal(newSave('nope', 'candyland').name, 'Captain Comet', 'unknown presets and adventures fall back');
+  assert.equal(newSave('nope', 'candyland').adventure, DEFAULT_THEME_ID);
 });
 
-test('storage round-trips under the prefixed key and survives bad data', () => {
+test('a new record has device settings and four empty slots', () => {
+  const rec = defaultRecord();
+  assert.equal(rec.version, RECORD_VERSION);
+  assert.equal(RECORD_VERSION, 4);
+  assert.deepEqual(rec.settings, { music: true, effects: true, muted: false });
+  assert.equal(rec.slots.length, SLOT_COUNT);
+  assert.ok(rec.slots.every((s) => s === null));
+});
+
+test('twelve preset names, each with an avatar; taken names are the other saves', () => {
+  assert.equal(PRESETS.length, 12);
+  assert.deepEqual(
+    PRESETS.map((p) => p.name),
+    [
+      'Captain Comet',
+      'Brave Bear',
+      'Rocket Fox',
+      'Sunny Owl',
+      'Bubble Cat',
+      'Thunder Pup',
+      'Pebble Penguin',
+      'Ziggy Zebra',
+      'Maple Moose',
+      'Coral Crab',
+      'Super Sprout',
+      'Speedy Snail',
+    ],
+  );
+  assert.equal(new Set(PRESETS.map((p) => p.id)).size, 12);
+  for (const p of PRESETS) assert.ok(AVATAR_IDS.includes(p.id), `${p.id} has an avatar`);
+  const slots = [newSave('fox', 'undersea'), null, newSave('owl', 'space'), null];
+  assert.deepEqual([...takenPresets(slots)].sort(), ['fox', 'owl']);
+  assert.deepEqual([...takenPresets(slots, 0)], ['owl'], 'the slot being replaced frees its name');
+  assert.equal(getPreset('cat').name, 'Bubble Cat');
+});
+
+test('progress percentage: stops passed of 126, 1% once any, 100% only when all', () => {
+  assert.equal(TOTAL_STOPS, 126);
+  const save = newSave('comet', 'undersea');
+  assert.equal(savePercent(save), 0);
+  applyResult(save.adventures.undersea, LEVELS[0], roundOf(20));
+  assert.equal(savePercent(save), 1, '1 of 126 rounds to 1');
+  for (const id of THEME_IDS) {
+    for (const s of ALL_STOPS) save.adventures[id].levels[s.id] = { stars: 1, best: null, plays: 1 };
+  }
+  assert.equal(savePercent(save), 100);
+  save.adventures.jungle.levels.q4s3.stars = 0;
+  assert.equal(savePercent(save), 99, '125 of 126 is not 100%');
+  for (const id of THEME_IDS) save.adventures[id] = defaultAdventure();
+  for (let i = 0; i < 63; i++) save.adventures[THEME_IDS[Math.floor(i / 21)]].levels[ALL_STOPS[i % 21].id] = { stars: 2, best: null, plays: 1 };
+  assert.equal(savePercent(save), 50);
+});
+
+test('the record round-trips under the prefixed key and survives bad data', () => {
   const store = memoryStorage();
-  const p = defaultProgress();
-  const u = p.adventures.undersea;
-  u.unlocked.push('add2');
+  const rec = defaultRecord();
+  const save = newSave('pup', 'space', 5000);
+  const u = save.adventures.undersea;
+  u.unlocked.push('add2', 'add3', 'q1s1');
   u.levels.add1 = { stars: 2, best: { correct: 19, avgMs: 2100 }, plays: 3 };
-  u.seen = ['opening', 'after1'];
+  u.levels.add2 = { stars: 1, best: { correct: 18, avgMs: 2600 }, plays: 1 };
+  u.seen = ['opening', 'after1', 'after2'];
   u.openingSeen = true;
-  u.at = 1;
-  p.weights['7+8'] = 3;
-  p.weights['10+10'] = 2;
-  p.muted = true;
-  p.timer = false;
-  p.adventure = 'space';
-  saveProgress(p, store);
+  u.at = 2;
+  u.icon = 'q1s1';
+  u.branches[0] = { shown: true, at: 0 };
+  u.lastSet = 'plus9';
+  save.weights['7+8'] = 3;
+  save.weights['10+10'] = 2;
+  rec.slots[2] = save;
+  rec.settings = { music: false, effects: true, muted: true };
+  saveRecord(rec, store);
   assert.ok(store._map.has(STORAGE_KEY));
   assert.equal(STORAGE_KEY, 'mathFacts.v1');
-  assert.deepEqual(loadProgress(store), p);
+  assert.deepEqual(loadRecord(store), rec);
 
   store.setItem(STORAGE_KEY, '{not json');
-  assert.deepEqual(loadProgress(store), defaultProgress());
+  assert.deepEqual(loadRecord(store), defaultRecord());
 
   store.setItem(
     STORAGE_KEY,
     JSON.stringify({
-      version: 3,
-      adventures: {
-        undersea: { unlocked: ['bogus', 'add3'], levels: { zzz: {} }, seen: ['ending', 'nope', 'opening'], at: 99 },
-        candyland: { unlocked: ['add2'] },
-      },
-      weights: { '0+5': 3, '12+5': 4, '3+4': 2 },
-      muted: 'yes',
-      timer: 'no',
-      adventure: 'candyland',
+      version: 4,
+      settings: { music: 'no', effects: false, muted: 'yes' },
+      slots: [
+        { avatar: 'dragon', adventures: {} },
+        {
+          avatar: 'snail',
+          adventure: 'candyland',
+          weights: { '0+5': 3, '12+5': 4, '3+4': 2 },
+          adventures: {
+            undersea: {
+              unlocked: ['bogus', 'add3', 'q2s1', 'q1s3'],
+              levels: { zzz: {}, add1: { stars: 1, plays: 1 }, q1s1: { stars: 3, plays: 1 } },
+              seen: ['ending', 'nope', 'opening', 'quest1opening'],
+              at: 99,
+              icon: 'q3s1',
+              branches: [
+                { shown: true, at: 2 },
+                { shown: true, at: 0 },
+              ],
+              lastSet: 'nope',
+            },
+            candyland: { unlocked: ['add2'] },
+          },
+        },
+      ],
     }),
   );
-  const q = loadProgress(store);
-  assert.deepEqual(q.weights, { '3+4': 2 }, 'weights for facts no longer in the game are dropped');
-  assert.deepEqual(q.adventures.undersea.unlocked, ['add1', 'add3']);
-  assert.deepEqual(q.adventures.undersea.levels, {});
-  assert.deepEqual(q.adventures.undersea.seen, ['opening', 'ending'], 'unknown cutscenes dropped, story order kept');
-  assert.equal(q.adventures.undersea.openingSeen, true);
-  assert.equal(q.adventures.undersea.at, 0, 'the player icon cannot be past the first unpassed level');
-  assert.ok(!('candyland' in q.adventures));
-  assert.equal(q.muted, false);
-  assert.equal(q.timer, true, 'timer is on unless saved as off');
-  assert.equal(q.adventure, null, 'unknown adventures are dropped');
+  const q = loadRecord(store);
+  assert.deepEqual(q.settings, { music: true, effects: false, muted: false }, 'switches are on unless saved off');
+  assert.equal(q.slots[0], null, 'a save with an unknown avatar is dropped');
+  const s = q.slots[1];
+  assert.equal(s.name, 'Speedy Snail');
+  assert.equal(s.adventure, DEFAULT_THEME_ID, 'unknown adventures are dropped');
+  assert.deepEqual(s.weights, { '3+4': 2 }, 'weights for facts no longer in the game are dropped');
+  const a = s.adventures.undersea;
+  assert.deepEqual(a.unlocked, ['add1', 'add3'], 'quest stops follow the rules, not the record');
+  assert.deepEqual(Object.keys(a.levels), ['add1', 'q1s1']);
+  assert.deepEqual(a.seen, ['opening', 'ending', 'quest1opening'], 'unknown cutscenes dropped, story order kept');
+  assert.equal(a.at, 1, 'the player icon cannot be past the first unpassed level');
+  assert.deepEqual(a.branches[0], { shown: false, at: 0 }, "quest 1's level (2) is not passed: no branch");
+  assert.deepEqual(a.branches[1], { shown: false, at: 0 });
+  assert.equal(a.icon, 'add2', 'the icon falls back to the current main stop');
+  assert.equal(a.lastSet, null);
+  assert.ok(!('candyland' in s.adventures));
+  assert.deepEqual(q.slots.slice(2), [null, null]);
 });
 
-test('reset clears only the current adventure', () => {
-  const p = defaultProgress();
-  for (const id of ['undersea', 'space']) {
-    applyResult(p.adventures[id], LEVELS[0], roundOf(20));
-    p.adventures[id].seen = ['opening', 'after1'];
-    p.adventures[id].openingSeen = true;
-    p.adventures[id].at = 1;
+test('reset clears only the current adventure of the current save', () => {
+  const rec = defaultRecord();
+  const save = newSave('moose', 'space');
+  const other = newSave('crab', 'space');
+  for (const s of [save, other]) {
+    for (const id of ['undersea', 'space']) {
+      applyResult(s.adventures[id], LEVELS[0], roundOf(20));
+      s.adventures[id].seen = ['opening', 'after1'];
+      s.adventures[id].openingSeen = true;
+      s.adventures[id].at = 1;
+    }
+    s.weights['7+8'] = 3;
   }
-  p.weights['7+8'] = 3;
-  p.muted = true;
-  p.timer = false;
-  p.adventure = 'space';
-  resetAdventure(p, 'space');
-  assert.deepEqual(p.adventures.space, defaultAdventure());
-  assert.equal(p.adventures.undersea.levels.add1.stars, 3, 'other adventures kept');
-  assert.deepEqual(p.weights, { '7+8': 3 });
-  assert.equal(p.muted, true);
-  assert.equal(p.timer, false);
-  assert.equal(p.adventure, 'space', 'the chosen adventure is kept');
+  rec.slots[0] = save;
+  rec.slots[1] = other;
+  rec.settings.music = false;
+  resetAdventure(save, 'space');
+  assert.deepEqual(save.adventures.space, defaultAdventure());
+  assert.equal(save.adventures.undersea.levels.add1.stars, 3, 'other adventures kept');
+  assert.equal(other.adventures.space.levels.add1.stars, 3, 'other saves kept');
+  assert.deepEqual(save.weights, { '7+8': 3 });
+  assert.equal(rec.settings.music, false);
+  assert.equal(save.adventure, 'space');
 });
 
-test('timer defaults to on and is saved', () => {
+function v3Record(extra = {}) {
+  const adv = defaultAdventure();
+  for (const l of LEVELS.slice(0, 5)) adv.levels[l.id] = { stars: 2, best: { correct: 19, avgMs: 2000 }, plays: 1 };
+  adv.unlocked = LEVELS.slice(0, 6).map((l) => l.id);
+  adv.seen = ['opening', 'after1', 'after2', 'after3', 'after4', 'after5'];
+  adv.openingSeen = true;
+  adv.at = 5;
+  const { branches, icon, lastSet, ...v3adv } = adv;
+  return {
+    version: 3,
+    adventures: { jungle: v3adv },
+    weights: { '7+8': 3 },
+    muted: true,
+    timer: false,
+    adventure: 'jungle',
+    ...extra,
+  };
+}
+
+test('a version 3 record becomes save slot 1, Captain Comet', () => {
   const store = memoryStorage();
-  assert.equal(defaultProgress().timer, true);
-  const p = defaultProgress();
-  p.timer = false;
-  saveProgress(p, store);
-  assert.equal(loadProgress(store).timer, false);
+  store.setItem(STORAGE_KEY, JSON.stringify(v3Record()));
+  const q = loadRecord(store);
+  assert.equal(q.version, RECORD_VERSION);
+  assert.deepEqual(q.settings, { music: true, effects: true, muted: true }, 'mute becomes quick mute; switches on');
+  assert.ok(!('timer' in q.settings), 'the timer setting is dropped');
+  const s = q.slots[0];
+  assert.equal(s.name, 'Captain Comet');
+  assert.equal(s.avatar, 'comet');
+  assert.equal(s.adventure, 'jungle');
+  assert.deepEqual(s.weights, { '7+8': 3 });
+  assert.deepEqual(q.slots.slice(1), [null, null, null], 'other slots are empty');
+  const j = s.adventures.jungle;
+  assert.equal(j.levels.add5.stars, 2);
+  assert.equal(j.at, 5);
+  assert.equal(j.icon, 'add6');
+  // Quests 1 (after 2) and 2 (after 4) open with their first stop; 3 and 4 wait.
+  assert.deepEqual(
+    j.unlocked.filter((id) => id.startsWith('q')),
+    ['q1s1', 'q2s1'],
+  );
+  assert.deepEqual(
+    j.branches.map((b) => b.shown),
+    [true, true, false, false],
+    'branches appear without the travel animation',
+  );
+  assert.deepEqual(s.adventures.undersea, defaultAdventure());
+});
+
+test('a version 3 record whose picker was never used goes to Undersea', () => {
+  const store = memoryStorage();
+  store.setItem(STORAGE_KEY, JSON.stringify(v3Record({ adventure: null })));
+  assert.equal(loadRecord(store).slots[0].adventure, DEFAULT_THEME_ID);
 });
 
 function v2Record(extra = {}) {
@@ -361,9 +516,10 @@ function v2Record(extra = {}) {
 test('version 2 records move into the adventure that was picked, split into the nine levels', () => {
   const store = memoryStorage();
   store.setItem(STORAGE_KEY, JSON.stringify(v2Record()));
-  const q = loadProgress(store);
-  assert.equal(q.version, PROGRESS_VERSION);
-  const d = q.adventures.dinosaurs;
+  const q = loadRecord(store);
+  assert.equal(q.version, RECORD_VERSION);
+  const s = q.slots[0];
+  const d = s.adventures.dinosaurs;
   // Old 1 (Plus 1 and Plus 2) → 1, 2. Old 2 (Sums to 10) → 5.
   // Old 3 (Doubles and Near Doubles) → 3, 4. Old 4 (Plus 9 and Plus 10, not passed) → 6, 7.
   assert.equal(d.levels.add1.stars, 3);
@@ -375,16 +531,19 @@ test('version 2 records move into the adventure that was picked, split into the 
   assert.equal(d.levels.add6.stars, 0);
   assert.equal(d.levels.add7.best.correct, 12);
   assert.equal(d.levels.add8, undefined);
-  assert.deepEqual(d.unlocked, ['add1', 'add2', 'add3', 'add4', 'add5', 'add6'], 'unlocked in order up to the first level not passed');
+  assert.deepEqual(
+    d.unlocked.filter((id) => id.startsWith('add')),
+    ['add1', 'add2', 'add3', 'add4', 'add5', 'add6'],
+    'unlocked in order up to the first level not passed',
+  );
   assert.equal(d.at, 5, 'the player icon is on the first level not passed');
   assert.deepEqual(d.seen, ['opening', 'after1', 'after2', 'after3', 'after4', 'after5'], 'opening and passed levels are rewatchable');
   assert.equal(d.openingSeen, true, "so the opening doesn't auto-play");
   assert.equal(d.finished, false);
-  assert.deepEqual(q.adventures.undersea, defaultAdventure(), 'other adventures start fresh');
-  assert.deepEqual(q.weights, { '7+8': 3 });
-  assert.equal(q.muted, true);
-  assert.equal(q.timer, false);
-  assert.equal(q.adventure, 'dinosaurs');
+  assert.deepEqual(s.adventures.undersea, defaultAdventure(), 'other adventures start fresh');
+  assert.deepEqual(s.weights, { '7+8': 3 });
+  assert.equal(q.settings.muted, true);
+  assert.equal(s.adventure, 'dinosaurs');
 });
 
 test('a version 2 record can have stars past the player icon; they show once the player gets there', () => {
@@ -395,17 +554,23 @@ test('a version 2 record can have stars past the player icon; they show once the
     add3: { stars: 0, best: { correct: 15, avgMs: 2000 }, plays: 1 },
   };
   store.setItem(STORAGE_KEY, JSON.stringify(v2Record({ levels, unlocked: ['add1', 'add2', 'add3'] })));
-  const d = loadProgress(store).adventures.dinosaurs;
+  const d = loadRecord(store).slots[0].adventures.dinosaurs;
   assert.equal(d.at, 2, 'Plus 1 and Plus 2 passed, Doubles is next');
-  assert.deepEqual(d.unlocked, ['add1', 'add2', 'add3']);
+  assert.deepEqual(d.unlocked, ['add1', 'add2', 'add3', 'q1s1']);
   assert.equal(d.levels.add5.stars, 3, 'Sums to 10 keeps its stars');
   assert.deepEqual(d.seen, ['opening', 'after1', 'after2'], 'later chapters wait their turn');
+  assert.deepEqual(
+    d.branches.map((b) => b.shown),
+    [true, false, false, false],
+    "quest 2's level (4) isn't passed",
+  );
 
   // Passing 3 and 4 unlocks 5 and, since 5 is already passed, 6 too.
   applyResult(d, LEVELS[2], roundOf(20));
   const info = applyResult(d, LEVELS[3], roundOf(18));
   assert.equal(info.unlocked.id, 'add5');
-  assert.deepEqual(d.unlocked, ['add1', 'add2', 'add3', 'add4', 'add5', 'add6']);
+  assert.equal(info.quest.num, 2, 'level 4 opens quest 2');
+  assert.ok(d.unlocked.includes('add6') && d.unlocked.includes('q2s1'));
   assert.equal(firstUnpassed(d), 5);
 });
 
@@ -414,18 +579,23 @@ test('a version 2 record with no picked theme goes to Undersea; all passed is fi
   const levels = {};
   for (const id of ['add1', 'add2', 'add3', 'add4', 'add5', 'add6']) levels[id] = { stars: 1, best: { correct: 18, avgMs: 3000 }, plays: 1 };
   store.setItem(STORAGE_KEY, JSON.stringify(v2Record({ theme: null, levels, unlocked: Object.keys(levels) })));
-  const q = loadProgress(store);
-  const u = q.adventures.undersea;
+  const s = loadRecord(store).slots[0];
+  const u = s.adventures.undersea;
   assert.equal(u.finished, true);
   assert.deepEqual(u.seen, SCENE_IDS, 'every cutscene, the ending too, is unlocked');
   assert.equal(u.seen.length, 10);
   assert.deepEqual(
-    u.unlocked,
+    u.unlocked.filter((id) => id.startsWith('add')),
     LEVELS.map((l) => l.id),
+  );
+  assert.deepEqual(
+    u.unlocked.filter((id) => id.startsWith('q')),
+    ['q1s1', 'q2s1', 'q3s1', 'q4s1'],
+    'each quest opens at its first stop',
   );
   assert.equal(u.at, LEVELS.length - 1);
   assert.equal(firstUnpassed(u), LEVELS.length);
-  assert.equal(q.adventure, null, 'the picker still opens');
+  assert.equal(s.adventure, DEFAULT_THEME_ID);
 });
 
 test('version 1 records keep preferences and weights but drop old level progress', () => {
@@ -441,13 +611,134 @@ test('version 1 records keep preferences and weights but drop old level progress
       theme: 'space',
     }),
   );
-  const q = loadProgress(store);
-  assert.equal(q.version, PROGRESS_VERSION);
-  for (const id of THEME_IDS) assert.deepEqual(q.adventures[id], defaultAdventure());
-  assert.deepEqual(q.weights, { '7+8': 3 });
-  assert.equal(q.muted, true);
-  assert.equal(q.adventure, 'space');
-  assert.equal(q.timer, true);
+  const q = loadRecord(store);
+  assert.equal(q.version, RECORD_VERSION);
+  const s = q.slots[0];
+  for (const id of THEME_IDS) assert.deepEqual(s.adventures[id], defaultAdventure());
+  assert.deepEqual(s.weights, { '7+8': 3 });
+  assert.equal(q.settings.muted, true);
+  assert.equal(s.adventure, 'space');
+});
+
+test('quests: four per adventure, three timed stops each, opened by levels 2, 4, 7 and 9', () => {
+  assert.deepEqual(QUEST_SECONDS, [10, 6, 3]);
+  assert.deepEqual(
+    QUESTS.map((q) => q.after),
+    ['add2', 'add4', 'add7', 'add9'],
+  );
+  assert.deepEqual(
+    QUESTS.map((q) => q.set && factsFor('add', q.set).length),
+    [36, 28, 36, null],
+  );
+  assert.equal(QUEST_STOPS.length, 12);
+  assert.deepEqual(
+    stopsOf(1).map((s) => [s.id, s.seconds, s.kind]),
+    [
+      ['q1s1', 10, 'quest'],
+      ['q1s2', 6, 'quest'],
+      ['q1s3', 3, 'quest'],
+    ],
+  );
+  assert.equal(getStop('q3s2').name, 'Plus 10 and Plus 9');
+  assert.equal(getStop('q4s1').chip, 'Random');
+  assert.equal(getStop('add4').kind, 'level');
+  assert.equal(getStop('add4').seconds, null, 'story levels are untimed');
+  assert.equal(nextQuestStop('q2s2').id, 'q2s3');
+  assert.equal(nextQuestStop('q2s3'), null);
+  assert.equal(questOpenedBy('add7').num, 3);
+  assert.equal(questOpenedBy('add3'), null);
+});
+
+test('quest 4 draws one of the nine level sets, never the same twice in a row', () => {
+  const rng = seeded(4);
+  let last = null;
+  const seen = new Set();
+  for (let i = 0; i < 200; i++) {
+    const lvl = drawRandomLevel(last, rng);
+    assert.notEqual(lvl.set, last);
+    seen.add(lvl.set);
+    last = lvl.set;
+  }
+  assert.equal(seen.size, 9);
+  const doubles = LEVELS[2];
+  const round = questRound(getStop('q4s2'), doubles);
+  assert.equal(round.id, 'q4s2', 'bests stay per stop');
+  assert.equal(round.set, 'doubles');
+  assert.equal(round.name, 'Doubles');
+  assert.equal(round.seconds, 6);
+  assert.throws(() => questRound(getStop('q4s1')));
+  assert.equal(questRound(getStop('q1s1')), getStop('q1s1'));
+});
+
+test('quest stops unlock one after another; levels open their quests', () => {
+  const a = defaultAdventure();
+  applyResult(a, LEVELS[0], roundOf(20));
+  let info = applyResult(a, LEVELS[1], roundOf(20));
+  assert.equal(info.quest.num, 1);
+  assert.ok(a.unlocked.includes('q1s1'));
+  assert.ok(!a.unlocked.includes('q1s2'));
+  info = applyResult(a, getStop('q1s1'), roundOf(17));
+  assert.equal(info.unlocked, null, 'not passed');
+  info = applyResult(a, getStop('q1s1'), roundOf(18));
+  assert.equal(info.unlocked.id, 'q1s2');
+  assert.equal(info.firstPass, true);
+  assert.equal(info.next.id, 'q1s2');
+  assert.equal(firstUnpassed(a), 2, 'quest stops are not on the main path');
+  assert.equal(questFrontier(a, QUESTS[0]), 1);
+  applyResult(a, getStop('q1s2'), roundOf(19));
+  info = applyResult(a, getStop('q1s3'), roundOf(20));
+  assert.equal(info.unlocked, null);
+  assert.equal(info.next, null, 'the last stop has no next stop');
+  assert.ok(questDone(a, QUESTS[0]));
+  assert.equal(bonusPassed(a), 3);
+  assert.equal(stopsPassed(a), 5);
+});
+
+test('a bonus deck is 20 cards from its quest set; small sets repeat by weight', () => {
+  const rng = seeded(9);
+  for (const id of ['q1s1', 'q2s3', 'q3s2']) {
+    const s = getStop(id);
+    const deck = buildDeck(s, {}, rng);
+    const allowed = new Set(factsFor('add', s.set).map((f) => f.key));
+    assert.equal(deck.length, CARDS_PER_ROUND);
+    assert.ok(
+      deck.every((f) => allowed.has(f.key)),
+      id,
+    );
+  }
+});
+
+test('hints on bonus stops use whichever of the quest strategies fits', () => {
+  const q2 = getStop('q2s1');
+  assert.equal(hintStrategy(fact(4, 4), q2), 'doubles');
+  assert.equal(hintStrategy(fact(6, 7), q2), 'doublesPlusOne');
+  const q3 = getStop('q3s1');
+  assert.equal(hintStrategy(fact(10, 4), q3), 'addTen');
+  assert.equal(hintStrategy(fact(9, 6), q3), 'addNine');
+  assert.equal(hintStrategy(fact(5, 2), getStop('q1s3')), 'countOn');
+  // Quest 4 follows the drawn level's rule.
+  const drawn = questRound(getStop('q4s1'), LEVELS[2]);
+  assert.equal(hintStrategy(fact(6, 6), drawn), 'doubles');
+});
+
+test('intro demos: quests 1–3 show both strategies, quest 4 its drawn set', () => {
+  assert.deepEqual(
+    introDemo(getStop('q2s1')).map((d) => d.strategy),
+    ['doubles', 'doublesPlusOne'],
+  );
+  assert.deepEqual(
+    introDemo(getStop('q3s3')).map((d) => d.strategy),
+    ['addTen', 'addNine'],
+  );
+  assert.deepEqual(
+    introDemo(questRound(getStop('q4s1'), LEVELS[6])).map((d) => d.strategy),
+    ['addNine'],
+  );
+  assert.deepEqual(
+    introDemo(LEVELS[0]).map((d) => d.strategy),
+    ['countOn'],
+  );
+  for (const d of introDemo(getStop('q1s2'))) assert.ok(d.examples.length > 0);
 });
 
 test('phrases never repeat back to back, in every theme', () => {

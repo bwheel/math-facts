@@ -1,13 +1,24 @@
 // Level definitions. Levels are grouped by operation; v2 only has addition.
 // Each level practices one strategy on its own fact set (src/game/facts.js).
 // Levels get harder by the kind of problem (their fact set), not by time:
-// every level gets the same time per card when the timer is on.
+// story levels are never timed. Only bonus quest stops are (src/game/quests.js).
 // Future operations get their own group and continue the unlock chain.
 // Stop names and icons come from the current theme (src/themes/).
 
-export const TIMER_SECONDS = 10;
 export const CARDS_PER_ROUND = 20;
 export const PASS_CORRECT = 18; // 90% of 20
+
+/** On an untimed story level, a correct answer slower than this counts as slow. */
+export const STORY_SLOW_MS = 5000;
+
+/**
+ * When a correct answer counts as slow (for the extra-practice weights):
+ * after 5 seconds on a story level, or in the last third of a timed card.
+ * @param {number | null | undefined} seconds the card's time limit, if timed
+ */
+export function slowAfterMs(seconds) {
+  return seconds ? (seconds * 1000 * 2) / 3 : STORY_SLOW_MS;
+}
 
 export const LEVEL_GROUPS = [
   {
@@ -35,6 +46,8 @@ export const LEVELS = LEVEL_GROUPS.flatMap((group) =>
     symbol: group.symbol,
     num: i + 1,
     id: `${group.op}${i + 1}`,
+    kind: 'level',
+    seconds: null, // story levels are untimed
   })),
 ).map((lvl, index) => ({ ...lvl, index }));
 

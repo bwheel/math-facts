@@ -45,6 +45,22 @@ export const icons = {
     `<path d="M12 3a9 9 0 100 18c1.4 0 2-1 2-2 0-1.5-1.5-1.8-1.5-3.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4-4-7-9-7z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="11" r="1.7" fill="#ff6b6b"/><circle cx="9.5" cy="7" r="1.7" fill="#ffc533"/><circle cx="14.5" cy="7" r="1.7" fill="#2ec16b"/><circle cx="17.5" cy="11" r="1.7" fill="#3aa6d9"/>`,
   ),
   flag: svg(`<path d="M6 21V4" ${stroke} stroke-width="2.4"/><path d="M6 4.5h11l-2.5 4 2.5 4H6" fill="currentColor"/>`),
+  pause: svg(
+    `<rect x="6" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6" fill="currentColor"/>`,
+  ),
+  gear: svg(
+    `<path d="M10.3 2.5h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8-2.6-.5v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8z" fill="currentColor"/><circle cx="12" cy="12" r="3.4" fill="#fff"/>`,
+  ),
+  home: svg(`<path d="M3.5 11.5L12 4l8.5 7.5" ${stroke} stroke-width="2.6"/><path d="M6 10v10h4.5v-5.5h3V20H18V10" fill="currentColor"/>`),
+  music: svg(
+    `<path d="M9 17.5V5.5l11-2.5v12" ${stroke} stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="3" fill="currentColor"/><circle cx="17.5" cy="15" r="3" fill="currentColor"/>`,
+  ),
+  musicOff: svg(
+    `<path d="M9 17.5V5.5l11-2.5v12" ${stroke} stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="3" fill="currentColor"/><circle cx="17.5" cy="15" r="3" fill="currentColor"/><path d="M3.5 3.5l17 17" ${stroke} stroke-width="2.6"/>`,
+  ),
+  trash: svg(`<path d="M4.5 6.5h15M9.5 6.5V4h5v2.5" ${stroke} stroke-width="2.4"/><path d="M6.5 6.5l1 14h9l1-14" fill="currentColor"/>`),
+  back: svg(`<path d="M20 12H5M11 6l-6 6 6 6" ${stroke}/>`),
+  plus: svg(`<path d="M12 5v14M5 12h14" ${stroke}/>`),
 };
 
 /**

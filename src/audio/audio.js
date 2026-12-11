@@ -4,7 +4,6 @@
 let ctx = null;
 let master = null; // effects
 let musicBus = null; // music, ducked under effects
-let muted = false;
 const unlockListeners = new Set();
 
 function ensureCtx() {
@@ -59,18 +58,30 @@ function duck(ms = 380) {
   g.linearRampToValueAtTime(1, unduckAt + 0.35);
 }
 
-const muteListeners = new Set();
-export function onMuteChange(fn) {
-  muteListeners.add(fn);
+// Sound settings: the Music and Sound effects switches, and quick mute,
+// which silences everything without changing the switches.
+let soundSettings = { music: true, effects: true, muted: false };
+const settingListeners = new Set();
+
+/** Runs when the sound settings change (the music listens). */
+export function onSoundChange(fn) {
+  settingListeners.add(fn);
 }
 
-export function setMuted(value) {
-  muted = value;
-  for (const fn of muteListeners) fn(muted);
+/** @param {{ music: boolean, effects: boolean, muted: boolean }} settings */
+export function setSoundSettings(settings) {
+  soundSettings = { music: settings.music, effects: settings.effects, muted: settings.muted };
+  for (const fn of settingListeners) fn(soundSettings);
 }
 
-export function isMuted() {
-  return muted;
+/** Whether music may play: the Music switch is on and sound isn't muted. */
+export function musicOn() {
+  return soundSettings.music && !soundSettings.muted;
+}
+
+/** Whether effects (typing ticks and demo blips too) may play. */
+export function effectsOn() {
+  return soundSettings.effects && !soundSettings.muted;
 }
 
 /**
@@ -196,7 +207,7 @@ export const SOUND_FLAVORS = Object.keys(FLAVORS);
 const flourish = (n, at, spread) => flavor.flourish(n, at, spread);
 
 function play(fn, { ducks = true } = {}) {
-  if (muted) return;
+  if (!effectsOn()) return;
   if (!ensureCtx()) return;
   try {
     if (ducks) duck();
@@ -320,6 +331,34 @@ export const sfx = {
       [0, 4, 7, 12].forEach((s, i) => tone({ freq: NOTE(s), type: 'triangle', at: i * 0.12, dur: 0.3, vol: 0.16 }));
       [0, 4, 7, 12, 16].forEach((s) => bell(NOTE(s), 0.5, 1.4, 0.07));
       flourish(10, 0.5, 0.9);
+    });
+  },
+  /** A bonus quest's branch appearing on the map. */
+  bonus() {
+    play(() => {
+      [7, 12, 16, 19, 24].forEach((s, i) => bell(NOTE(s + 12), i * 0.06, 0.8, 0.07));
+      tone({ freq: NOTE(12), to: NOTE(24), type: 'triangle', dur: 0.3, vol: 0.08 });
+      flourish(6, 0.2, 0.6);
+    });
+  },
+  /** Soft sounds when the pause menu opens and closes. */
+  pause() {
+    play(() => {
+      tone({ freq: NOTE(7), type: 'triangle', dur: 0.12, vol: 0.12 });
+      tone({ freq: NOTE(0), type: 'triangle', at: 0.09, dur: 0.18, vol: 0.12 });
+    });
+  },
+  resume() {
+    play(() => {
+      tone({ freq: NOTE(0), type: 'triangle', dur: 0.12, vol: 0.12 });
+      tone({ freq: NOTE(7), type: 'triangle', at: 0.09, dur: 0.18, vol: 0.12 });
+    });
+  },
+  /** A page turn between the title, load and settings screens. */
+  page() {
+    play(() => {
+      tone({ freq: 1800, to: 500, type: 'sine', dur: 0.16, vol: 0.05 });
+      tone({ freq: 900, to: 260, type: 'triangle', at: 0.04, dur: 0.18, vol: 0.06 });
     });
   },
   /** Strategy demo: a hop along the number line. */

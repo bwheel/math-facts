@@ -165,6 +165,45 @@ const leafNestArt = `
   <ellipse cx="50" cy="72" rx="30" ry="8" fill="#a5d66e"/>
   <path d="M22 80 Q50 90 78 80" stroke="#5a3e24" stroke-width="3" fill="none"/>`;
 
+// ---------------------------------------------------------------- quest props (100×100)
+
+const dragonfly = (x, y, s, c) =>
+  `<g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="-10" cy="-8" rx="14" ry="5" fill="#d6f6ff" opacity=".8" transform="rotate(-20 -10 -8)"/>
+    <ellipse cx="10" cy="-8" rx="14" ry="5" fill="#d6f6ff" opacity=".8" transform="rotate(20 10 -8)"/>
+    <ellipse cx="-9" cy="2" rx="12" ry="4" fill="#d6f6ff" opacity=".8" transform="rotate(15 -9 2)"/>
+    <ellipse cx="9" cy="2" rx="12" ry="4" fill="#d6f6ff" opacity=".8" transform="rotate(-15 9 2)"/>
+    <path d="M0 -10 V26" stroke="${c}" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="0" cy="-12" r="5" fill="${c}"/><circle cx="-2" cy="-13" r="1.5" fill="#1d2a4a"/><circle cx="2" cy="-13" r="1.5" fill="#1d2a4a"/>
+  </g>`;
+const dragonfliesArt = dragonfly(30, 34, 1.1, '#3aa6d9') + dragonfly(70, 26, 0.9, '#48c774') + dragonfly(58, 70, 1, '#9775fa');
+
+const pad = (x, y, s) =>
+  `<path d="M${x} ${y} L${x + 20 * s} ${y - 6 * s} A20 9 0 1 1 ${x + 20 * s} ${y + 4 * s} Z" fill="#5fae6e" stroke="#3f7f4c" stroke-width="2" transform="rotate(180 ${x} ${y})"/>`;
+const lilyPadsArt = `
+  <ellipse cx="50" cy="70" rx="48" ry="24" fill="#4aa3a8" opacity=".5"/>
+  ${pad(30, 72, 1.1)}${pad(70, 62, 0.9)}${pad(56, 86, 0.8)}
+  <g transform="translate(70 56)"><path d="M0 0 L-8 -10 L0 -6 L8 -10 Z M-6 -2 L-12 -10 L0 -4 Z M6 -2 L12 -10 L0 -4 Z" fill="#ff9fc1"/><circle cx="0" cy="-4" r="3" fill="#ffd166"/></g>`;
+
+const echoRocksArt = `
+  <path d="M6 96 L18 60 L34 52 L46 70 L44 96 Z" fill="#c98b5a" stroke="#8a5a32" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M40 96 L54 44 L72 34 L90 58 L94 96 Z" fill="#d9a06b" stroke="#8a5a32" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M58 58 L64 70 M78 52 L74 66" stroke="#8a5a32" stroke-width="2"/>
+  <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85">
+    <path d="M22 40 a10 10 0 0 1 0 -14"/><path d="M14 44 a18 18 0 0 1 0 -22"/>
+    <path d="M70 22 a10 10 0 0 1 14 0"/><path d="M64 14 a18 18 0 0 1 26 0"/>
+  </g>`;
+
+const danceCircleArt = (() => {
+  let prints = '';
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    prints += foot(50 + Math.cos(a) * 34, 58 + Math.sin(a) * 26, 0.55, (a * 180) / Math.PI + 90);
+  }
+  return `<ellipse cx="50" cy="58" rx="44" ry="34" fill="#c9a86b" opacity=".45"/>${prints}
+    <path d="M50 52 l4 10 h10 l-8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 h10z" fill="#ffd166" stroke="#c77d00" stroke-width="1.5"/>`;
+})();
+
 // ---------------------------------------------------------------- map
 
 const footprintIcon = svg(
@@ -311,6 +350,39 @@ export default {
     ],
     style: 'curve',
     fog: '#5a3b2c',
+    // Bonus quests take trails up side hills.
+    quests: [
+      {
+        stops: [
+          [560, 680],
+          [760, 480],
+          [560, 280],
+        ],
+      },
+      {
+        stops: [
+          [1400, 900],
+          [1600, 700],
+          [1400, 500],
+        ],
+      },
+      {
+        stops: [
+          [2560, 860],
+          [2360, 640],
+          [2160, 440],
+        ],
+        labels: ['left', 'left', 'left'],
+      },
+      {
+        stops: [
+          [3600, 620],
+          [3600, 900],
+          [3600, 1180],
+        ],
+        labels: ['left', 'left', 'left'],
+      },
+    ],
     world: dinoWorld,
   },
 
@@ -334,6 +406,11 @@ export default {
       'leaf-nest': leafNestArt,
       mama: mamaArt,
       herd: herdArt,
+      // Bonus quest props
+      dragonflies: dragonfliesArt,
+      'lily-pads': lilyPadsArt,
+      'echo-rocks': echoRocksArt,
+      'dance-circle': danceCircleArt,
     },
     actions: {
       'egg-wobbles': { target: 'cracked-egg', anim: 'shake' },

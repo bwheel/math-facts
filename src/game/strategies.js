@@ -53,11 +53,15 @@ export function levelStrategy(level) {
   return SET_STRATEGY[level.set] ?? 'pickTrick';
 }
 
-/** The strategy a miss hint uses for a fact on a level. */
+/**
+ * The strategy a miss hint uses for a fact in a round: the round's own
+ * strategy (or, on a bonus quest, whichever of its strategies fits) when it
+ * fits the fact, else the best one in BEST_ORDER.
+ */
 export function hintStrategy(fact, level) {
-  const own = level ? levelStrategy(level) : 'pickTrick';
-  if (own !== 'pickTrick' && fits(own, fact)) return own;
-  return BEST_ORDER.find((s) => fits(s, fact));
+  const own = level?.strategies ?? (level ? [levelStrategy(level)] : []);
+  const fit = own.find((s) => s !== 'pickTrick' && fits(s, fact));
+  return fit ?? BEST_ORDER.find((s) => fits(s, fact));
 }
 
 /**
@@ -135,4 +139,29 @@ export const INTRO_KEYS = { plus1: 'intro1', plus2: 'intro2' };
 
 export function introKey(level) {
   return INTRO_KEYS[level.set] ?? 'intro';
+}
+
+/**
+ * What a round's intro animates: a list of { strategy, examples }. A level
+ * (or quest 4's drawn set) shows its own strategy; quests 1–3 show each of
+ * theirs.
+ */
+export function introDemo(round) {
+  if (round.demo) return round.demo;
+  return [{ strategy: levelStrategy(round), examples: INTRO_EXAMPLES[round.set] ?? [] }];
+}
+
+/**
+ * The trick a round's intro names, from the strategy text (strategies.md):
+ * { name, line }. Quests 1–3 join their strategies' names and card lines.
+ */
+export function introTrick(round, text) {
+  if (round.strategies && round.demo) {
+    return {
+      name: round.strategies.map((s) => text[s].name).join(' & '),
+      line: round.strategies.map((s) => text[s].card).join(' '),
+    };
+  }
+  const s = levelStrategy(round);
+  return { name: text[s].name, line: text[s][introKey(round)] };
 }

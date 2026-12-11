@@ -153,6 +153,56 @@ const stoneStepsArt = `
   </g>
   <rect x="6" y="76" width="88" height="18" rx="3" fill="#ffd166" opacity=".18"/>`;
 
+// ---------------------------------------------------------------- quest props (100×100)
+
+const fireflyJarArt = (() => {
+  let flies = '';
+  [
+    [38, 52],
+    [58, 44],
+    [48, 66],
+    [62, 72],
+    [42, 80],
+  ].forEach(([x, y]) => {
+    flies += `<circle cx="${x}" cy="${y}" r="9" fill="#fff59d" opacity=".35"/><circle cx="${x}" cy="${y}" r="3.5" fill="#fff59d"/>`;
+  });
+  return `
+  <rect x="30" y="18" width="40" height="10" rx="3" fill="#a0632d"/>
+  <path d="M28 30 Q22 34 24 50 V84 Q24 94 34 94 H66 Q76 94 76 84 V50 Q78 34 72 30 Z" fill="#d6f6ff" opacity=".45" stroke="#fff" stroke-width="3"/>
+  ${flies}
+  <circle cx="80" cy="22" r="7" fill="#fff59d" opacity=".4"/><circle cx="80" cy="22" r="2.5" fill="#fff59d"/>
+  <path d="M34 40 Q36 60 34 82" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`;
+})();
+
+const raftArt = `
+  <path d="M4 88 Q50 80 96 88 Q50 98 4 88 Z" fill="#4dabf7" opacity=".55"/>
+  <rect x="12" y="70" width="76" height="9" rx="4.5" fill="#a0632d"/>
+  <rect x="12" y="78" width="76" height="9" rx="4.5" fill="#8a5a32"/>
+  <rect x="12" y="62" width="76" height="9" rx="4.5" fill="#b8763a"/>
+  <path d="M24 60 V90 M76 60 V90" stroke="#e8d3a0" stroke-width="3"/>
+  <path d="M50 62 V14" stroke="#6e3f17" stroke-width="4"/>
+  <path d="M52 16 Q84 30 52 56 Z" fill="#69db7c" stroke="#2f9e44" stroke-width="2"/>
+  <path d="M52 22 Q70 32 54 50" stroke="#2f9e44" stroke-width="2" fill="none"/>`;
+
+const glowingTilesArt = (() => {
+  let tiles = '';
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const on = (r + c) % 2 === 0;
+      const x = 8 + c * 29;
+      const y = 14 + r * 26;
+      tiles += `<rect x="${x}" y="${y}" width="26" height="23" rx="3" fill="${on ? '#ffd43b' : '#8d8a80'}" stroke="#5c5a52" stroke-width="2"/>`;
+      if (on)
+        tiles += `<rect x="${x - 3}" y="${y - 3}" width="32" height="29" rx="6" fill="#ffd43b" opacity=".25"/><path d="M${x + 13} ${y + 6} v11 M${x + 7} ${y + 11.5} h12" stroke="#fff" stroke-width="2"/>`;
+    }
+  }
+  return tiles;
+})();
+
+const smallDrum = (x, y, s, c) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="-14" rx="16" ry="5" fill="#f3e3bd" stroke="#8a5a32" stroke-width="2"/><path d="M-16 -14 V8 Q0 16 16 8 V-14" fill="${c}" stroke="#8a5a32" stroke-width="2"/><path d="M-16 -8 L-4 6 L8 -8 L16 2 M-10 6 L0 -8" stroke="#ffd166" stroke-width="2" fill="none"/></g>`;
+const drumCircleArt = `<ellipse cx="50" cy="66" rx="46" ry="24" fill="#8a6a3e" opacity=".35"/>${smallDrum(24, 60, 0.9, '#d9480f')}${smallDrum(76, 60, 0.9, '#2f9e44')}${smallDrum(50, 80, 1.1, '#1971c2')}${smallDrum(50, 44, 0.75, '#ae3ec9')}`;
+
 // ---------------------------------------------------------------- map
 
 const compass = svg(
@@ -167,8 +217,8 @@ const compass = svg(
 function jungleWorld() {
   const r = seeded(3);
   let leaves = '';
-  for (let i = 0; i < 52; i++) {
-    const x = r() * 1100;
+  for (let i = 0; i < 84; i++) {
+    const x = r() * 1800;
     const y = 1200 + r() * 1700;
     const c = pick(['#2e9e4f', '#3cb45c', '#1f8a42', '#56c26e'], i);
     leaves += `<ellipse cx="${x}" cy="${y}" rx="${30 + r() * 30}" ry="${14 + r() * 10}" fill="${c}" opacity=".7" transform="rotate(${Math.round(r() * 180)} ${x} ${y})"/>`;
@@ -185,7 +235,7 @@ function jungleWorld() {
     flowers += `<circle cx="${x}" cy="${y}" r="9" fill="${pick(['#ff8fb1', '#ffd166', '#c3a6ff', '#ff9f43'], i)}"/><circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`;
   }
   let vines = '';
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 13; i++) {
     const x = 60 + i * 140;
     vines += `<path d="M${x} 1300 q30 160 0 320 t0 320" stroke="#2e7d32" stroke-width="6" fill="none" opacity=".6"/>`;
   }
@@ -196,9 +246,9 @@ function jungleWorld() {
     <defs><linearGradient id="jg-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#ffd8a8"/><stop offset=".15" stop-color="#9fe0b0"/><stop offset=".5" stop-color="#3fa860"/><stop offset="1" stop-color="#1f6b35"/>
     </linearGradient></defs>
-    <rect width="1100" height="3600" fill="url(#jg-sky)"/>
+    <rect width="1800" height="3600" fill="url(#jg-sky)"/>
     <circle cx="880" cy="120" r="90" fill="#fff3c4"/>
-    <path d="M60 520 L620 40 L1100 560 V700 H0 Z" fill="#7d8a9c"/>
+    <path d="M60 520 L620 40 L1100 560 L1450 300 L1800 520 V700 H0 Z" fill="#7d8a9c"/>
     <path d="M520 130 L620 40 L720 140 L670 120 L630 160 L590 120 Z" fill="#fff"/>
     ${stairs}
     <path d="M330 1220 L320 920 H440 L430 1220 Z" fill="#9aa08a" opacity=".85"/>
@@ -208,8 +258,8 @@ function jungleWorld() {
     <path d="M910 2000 V2440 M935 2000 V2440" stroke="#fff" stroke-width="4" opacity=".6"/>
     <ellipse cx="930" cy="2460" rx="110" ry="30" fill="#bfe8ff" opacity=".8"/>
     ${flowers}${grass}
-    <path d="M0 3420 Q300 3380 550 3440 T1100 3420 V3600 H0 Z" fill="#4fa3c7"/>
-    <path d="M60 3480 q30 -10 60 0 M400 3500 q30 -10 60 0 M800 3480 q30 -10 60 0" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/>`;
+    <path d="M0 3420 Q300 3380 550 3440 T1100 3420 T1650 3420 T2200 3420 V3600 H0 Z" fill="#4fa3c7"/>
+    <path d="M60 3480 q30 -10 60 0 M400 3500 q30 -10 60 0 M800 3480 q30 -10 60 0 M1300 3500 q30 -10 60 0 M1600 3480 q30 -10 60 0" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/>`;
 }
 
 export default {
@@ -264,7 +314,8 @@ export default {
   counter: { shape: 'leaf', colors: ['#2e9e4f', '#ff8c1a'] },
 
   map: {
-    size: [1100, 3600],
+    size: [1800, 3600],
+    labels: ['right', 'left', 'right', 'left', 'right', 'left', 'right', 'right', 'left'],
     // A climb upward: from the river, past the waterfall, into the treetops, then up the stone stairs.
     stops: [
       [300, 3340],
@@ -293,6 +344,39 @@ export default {
     ],
     style: 'curve',
     fog: '#14402a',
+    // Bonus quests follow side trails into the trees.
+    quests: [
+      {
+        stops: [
+          [1100, 3150],
+          [1450, 2960],
+          [1400, 3380],
+        ],
+        labels: ['right', 'left', 'left'],
+      },
+      {
+        stops: [
+          [1080, 2400],
+          [1260, 2210],
+          [1440, 2400],
+        ],
+      },
+      {
+        stops: [
+          [1050, 1150],
+          [1250, 960],
+          [1450, 1150],
+        ],
+        via: [[[700, 1200]]],
+      },
+      {
+        stops: [
+          [1000, 380],
+          [1200, 200],
+          [1400, 380],
+        ],
+      },
+    ],
     world: jungleWorld,
   },
 
@@ -317,6 +401,11 @@ export default {
       drumsticks: drumsticksArt,
       'stone-steps': stoneStepsArt,
       drum: drumArt,
+      // Bonus quest props
+      'firefly-jar': fireflyJarArt,
+      raft: raftArt,
+      'glowing-tiles': glowingTilesArt,
+      'drum-circle': drumCircleArt,
     },
     actions: {
       'frog-hops': { target: 'frog-map', anim: 'bounce' },

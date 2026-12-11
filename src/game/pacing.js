@@ -21,6 +21,8 @@ export const MAX_BUBBLE_SENTENCES = 3;
 export const MAX_PANEL_BUBBLES = 2;
 export const CUTSCENE_PANELS = [3, 5];
 export const CUTSCENE_MS = [30_000, 90_000];
+export const QUEST_CUTSCENE_PANELS = [3, 4];
+export const QUEST_CUTSCENE_MS = [30_000, 60_000];
 
 /** The delay (ms) before each character of the text appears. */
 export function typingDelays(text, cps) {

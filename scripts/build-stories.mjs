@@ -7,7 +7,8 @@
 //   npm run stories    write src/story/stories.gen.js by hand
 //
 // The build fails with a clear message when a story breaks the rules in
-// docs/SPEC.md (missing scenes, panel counts, reading limits, length, unknown ids).
+// docs/SPEC.md (missing scenes, panel counts, reading limits, length, unknown
+// ids, a quest without a name or icon).
 
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -20,11 +21,14 @@ import {
   MAX_BUBBLE_SENTENCES,
   MAX_BUBBLE_WORDS,
   MAX_PANEL_BUBBLES,
+  QUEST_CUTSCENE_MS,
+  QUEST_CUTSCENE_PANELS,
   panelMs,
   sentenceCount,
   wordCount,
 } from '../src/game/pacing.js';
 import { LEVELS } from '../src/game/levels.js';
+import { QUESTS, QUEST_SECONDS } from '../src/game/quests.js';
 import { STRATEGY_IDS, TEMPLATE_KEYS, introKey, levelStrategy } from '../src/game/strategies.js';
 import { beatFor, storyIds } from '../src/story/story-kit.js';
 import { THEMES } from '../src/themes/index.js';
@@ -34,23 +38,49 @@ export const OUT_FILE = join(ROOT, 'src', 'story', 'stories.gen.js');
 export const STORY_DIR = join(ROOT, 'stories');
 
 // Opening, then each level's scene and the cutscene after it. The last
-// level's cutscene is the ending.
+// level's cutscene is the ending. Then each bonus quest: its name and icon,
+// its opening, a scene for each stop and its ending.
+const STOPS = QUEST_SECONDS.map((_, i) => i + 1);
 export const LEVEL_SCENES = LEVELS.map((l) => `level${l.num}`);
-export const CUTSCENES = ['opening', ...LEVELS.slice(0, -1).map((l) => `after${l.num}`), 'ending'];
-const SCENE_ORDER = ['opening', ...LEVELS.flatMap((l, i) => [`level${l.num}`, i === LEVELS.length - 1 ? 'ending' : `after${l.num}`])];
-const SCENE_NAMES = `Opening, Level 1–${LEVELS.length}, After 1–${LEVELS.length - 1} or Ending`;
+export const QUEST_HEADS = QUESTS.map((q) => `quest${q.num}`);
+export const STOP_SCENES = QUESTS.flatMap((q) => STOPS.map((s) => `quest${q.num}stop${s}`));
+export const QUEST_CUTSCENES = QUESTS.flatMap((q) => [`quest${q.num}opening`, `quest${q.num}ending`]);
+export const CUTSCENES = ['opening', ...LEVELS.slice(0, -1).map((l) => `after${l.num}`), 'ending', ...QUEST_CUTSCENES];
+const SCENE_ORDER = [
+  'opening',
+  ...LEVELS.flatMap((l, i) => [`level${l.num}`, i === LEVELS.length - 1 ? 'ending' : `after${l.num}`]),
+  ...QUESTS.flatMap((q) => [`quest${q.num}`, `quest${q.num}opening`, ...STOPS.map((s) => `quest${q.num}stop${s}`), `quest${q.num}ending`]),
+];
+const SCENE_NAMES = `Opening, Level 1–${LEVELS.length}, After 1–${LEVELS.length - 1}, Ending, Quest 1–${QUESTS.length}, Quest N Opening, Quest N Stop 1–${STOPS.length} or Quest N Ending`;
 
 const PANEL_KEYS = ['backdrop', 'pose', 'props', 'action', 'beat'];
 const CUTSCENE_KEYS = ['music', 'unlocks'];
 const LEVEL_KEYS = ['intro', 'pass', 'retry'];
+const QUEST_KEYS = ['name', 'icon'];
 const META_KEYS = ['adventure', 'title', 'guide', 'goal', 'hello'];
 
+/** Quest 4's stop intros may name the fact set that was drawn. */
+const SET_PLACEHOLDER = '{set}';
+const RANDOM_QUEST = QUESTS.find((q) => !q.set)?.num;
+
 function sceneId(heading) {
-  const h = heading.trim().toLowerCase();
+  const h = heading.trim().toLowerCase().replace(/\s+/g, ' ');
   if (h === 'opening' || h === 'ending') return h;
-  const m = /^(level|after)\s+(\d+)$/.exec(h);
-  const id = m ? `${m[1]}${Number(m[2])}` : null;
+  let m = /^(level|after) (\d+)$/.exec(h);
+  let id = m ? `${m[1]}${Number(m[2])}` : null;
+  m = /^quest (\d+)(?: (opening|ending|stop (\d+)))?$/.exec(h);
+  if (m) id = `quest${Number(m[1])}${m[3] ? `stop${Number(m[3])}` : (m[2] ?? '')}`;
   return SCENE_ORDER.includes(id) ? id : null;
+}
+
+/** "quest2stop3" → "Quest 2 Stop 3", for messages. */
+function sceneTitle(id) {
+  return id
+    .replace(/(\d+)/g, ' $1 ')
+    .replace(/(opening|ending|stop)/g, ' $1')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/(^|\s)\w/g, (c) => c.toUpperCase());
 }
 
 const SPEAKER = /^([A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*){0,2}):\s+(.+)$/;
@@ -140,7 +170,7 @@ export function parseStory(text, file) {
     if (set && !para && (panel ? inSettings : true)) {
       const [, key, value] = set;
       const target = panel ? panel.settings : scene.settings;
-      const allowed = panel ? PANEL_KEYS : [...CUTSCENE_KEYS, ...LEVEL_KEYS];
+      const allowed = panel ? PANEL_KEYS : [...CUTSCENE_KEYS, ...LEVEL_KEYS, ...QUEST_KEYS];
       if (!allowed.includes(key)) err(n, `unknown setting "${key}"`);
       target[key] = { value: value.trim(), line: n };
       continue;
@@ -157,7 +187,17 @@ export function parseStory(text, file) {
   return { meta, scenes, errors };
 }
 
-function checkBubble(text, where, errors) {
+/**
+ * Checks a bubble's reading limits. Story text has no {placeholders}, except
+ * {set} in quest 4's stop intros (set: true); strategy templates check their
+ * own (templates: true).
+ */
+function checkBubble(text, where, errors, { set = false, templates = false } = {}) {
+  for (const [ph] of templates ? [] : text.matchAll(/\{\w*\}/g)) {
+    if (!(set && ph === SET_PLACEHOLDER)) {
+      errors.push(`${where}: "${ph}" can't be used here${set ? '' : ` (only Quest ${RANDOM_QUEST} stop intros can use ${SET_PLACEHOLDER})`}`);
+    }
+  }
   const words = wordCount(text);
   const sentences = sentenceCount(text);
   if (words > MAX_BUBBLE_WORDS) errors.push(`${where}: bubble has ${words} words (max ${MAX_BUBBLE_WORDS}): "${text}"`);
@@ -181,30 +221,49 @@ export function compileStory(parsed, theme, file) {
   for (const id of SCENE_ORDER) {
     const sc = scenes[id];
     if (!sc) {
-      errors.push(`${file}: missing scene "${id.replace(/(\D+)(\d+)/, '$1 $2').replace(/^./, (c) => c.toUpperCase())}"`);
+      errors.push(`${file}: missing scene "${sceneTitle(id)}"`);
       continue;
     }
     const s = Object.fromEntries(Object.entries(sc.settings).map(([k, v]) => [k, v.value]));
+    const misplaced = (keys, where) => {
+      for (const key of keys) if (s[key]) errors.push(`${at(sc.settings[key].line)}: "${key}" belongs in ${where}`);
+    };
 
-    if (LEVEL_SCENES.includes(id)) {
-      if (sc.panels.length) errors.push(`${at(sc.line)}: level scenes have no panels`);
+    if (QUEST_HEADS.includes(id)) {
+      if (sc.panels.length) errors.push(`${at(sc.line)}: "${sceneTitle(id)}" has no panels, only its name and icon`);
+      for (const key of QUEST_KEYS) if (!s[key]) errors.push(`${at(sc.line)}: "${sceneTitle(id)}" needs a "${key}:" line`);
+      if (s.name && wordCount(s.name) > 4) errors.push(`${at(sc.settings.name.line)}: quest name "${s.name}" is over 4 words`);
+      if (s.icon && (/[A-Za-z0-9]/.test(s.icon) || [...s.icon].length > 4)) errors.push(`${at(sc.settings.icon.line)}: quest icon should be one emoji`);
+      misplaced(LEVEL_KEYS, 'a Level or Quest Stop scene');
+      misplaced(CUTSCENE_KEYS, 'a cutscene');
+      story.scenes[id] = { name: s.name, icon: s.icon };
+      continue;
+    }
+
+    if (LEVEL_SCENES.includes(id) || STOP_SCENES.includes(id)) {
+      if (sc.panels.length) errors.push(`${at(sc.line)}: ${LEVEL_SCENES.includes(id) ? 'level' : 'quest stop'} scenes have no panels`);
+      const setOk = id.startsWith(`quest${RANDOM_QUEST}stop`);
       for (const key of LEVEL_KEYS) {
         if (!s[key]) errors.push(`${at(sc.line)}: "${id}" needs a "${key}:" line`);
-        else checkBubble(s[key], `${at(sc.settings[key].line)}: ${key}`, errors);
+        else checkBubble(s[key], `${at(sc.settings[key].line)}: ${key}`, errors, { set: setOk && key === 'intro' });
       }
-      for (const key of CUTSCENE_KEYS) if (s[key]) errors.push(`${at(sc.settings[key].line)}: "${key}" belongs in a cutscene`);
+      misplaced(CUTSCENE_KEYS, 'a cutscene');
+      misplaced(QUEST_KEYS, `a "# Quest N" scene`);
       story.scenes[id] = { intro: s.intro, pass: s.pass, retry: s.retry };
       continue;
     }
 
     // Cutscene.
-    for (const key of LEVEL_KEYS) if (s[key]) errors.push(`${at(sc.settings[key].line)}: "${key}" belongs in a Level scene`);
+    const quest = QUEST_CUTSCENES.includes(id);
+    misplaced(LEVEL_KEYS, 'a Level or Quest Stop scene');
+    misplaced(QUEST_KEYS, `a "# Quest N" scene`);
     if (!s.music) errors.push(`${at(sc.line)}: "${id}" needs a "music:" mood`);
     else if (!ids.music.has(s.music)) errors.push(`${at(sc.settings.music.line)}: unknown music "${s.music}" (use ${[...ids.music].join(', ')})`);
-    if (id !== 'opening' && !s.unlocks) errors.push(`${at(sc.line)}: "${id}" needs an "unlocks:" map prop`);
+    const needsProp = id !== 'opening' && !id.endsWith('opening');
+    if (needsProp && !s.unlocks) errors.push(`${at(sc.line)}: "${id}" needs an "unlocks:" map prop`);
     if (s.unlocks && !ids.props.has(s.unlocks)) errors.push(`${at(sc.settings.unlocks.line)}: unknown prop "${s.unlocks}"`);
 
-    const [minP, maxP] = CUTSCENE_PANELS;
+    const [minP, maxP] = quest ? QUEST_CUTSCENE_PANELS : CUTSCENE_PANELS;
     if (sc.panels.length < minP || sc.panels.length > maxP) {
       errors.push(`${at(sc.line)}: "${id}" has ${sc.panels.length} panels (needs ${minP}–${maxP})`);
     }
@@ -259,7 +318,7 @@ export function compileStory(parsed, theme, file) {
       };
     });
 
-    const [minMs, maxMs] = CUTSCENE_MS;
+    const [minMs, maxMs] = quest ? QUEST_CUTSCENE_MS : CUTSCENE_MS;
     if (sc.panels.length && (totalMs < minMs || totalMs > maxMs)) {
       errors.push(`${at(sc.line)}: "${id}" lasts about ${(totalMs / 1000).toFixed(0)}s (needs ${minMs / 1000}–${maxMs / 1000}s)`);
     }
@@ -316,7 +375,7 @@ export function parseStrategies(text, file) {
     for (const key of need) if (!s[key]) errors.push(`${file}: "${id}" needs a "${key}:" line`);
     for (const [key, value] of Object.entries(s)) {
       if (!need.includes(key)) errors.push(`${file}: "${id}" has an unknown key "${key}"`);
-      checkBubble(value, `${file}: ${id}.${key}`, errors);
+      checkBubble(value, `${file}: ${id}.${key}`, errors, { templates: true });
       const allowed = TEMPLATE_KEYS[id][key] ?? [];
       for (const [, ph] of value.matchAll(/\{(\w+)\}/g)) {
         if (!allowed.includes(ph))

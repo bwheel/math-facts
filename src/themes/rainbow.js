@@ -155,6 +155,38 @@ const smilingMoonArt = `
 
 const fullRainbowArt = arcBands(6) + place(gloomHappyArt, 26, 54, 0.48);
 
+// ---------------------------------------------------------------- quest props (100×100)
+
+const carrot = (x, y, r) =>
+  `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-7 0 L0 34 L7 0 Z" fill="#ff922b" stroke="#e8590c" stroke-width="2"/><path d="M-2 8 h4 M-3 16 h5 M-1 24 h3" stroke="#e8590c" stroke-width="1.5"/><path d="M0 0 L-8 -12 M0 0 L0 -14 M0 0 L8 -12" stroke="#40c057" stroke-width="4" stroke-linecap="round"/></g>`;
+const carrotLineArt = `
+  <path d="M6 94 Q50 82 94 94" stroke="#b2f2bb" stroke-width="10" fill="none" stroke-linecap="round"/>
+  ${carrot(16, 52, -6)}${carrot(84, 52, 6)}
+  <path d="M16 48 Q50 64 84 48" stroke="#fff" stroke-width="7" fill="none"/>
+  <path d="M16 48 Q50 64 84 48" stroke="#ff8fb1" stroke-width="7" stroke-dasharray="8 8" fill="none"/>`;
+
+const chimesArt = (() => {
+  let tubes = '';
+  ['#a5d8ff', '#d0bfff', '#b2f2bb', '#ffd8a8', '#fcc2d7'].forEach((c, i) => {
+    const x = 18 + i * 16;
+    const h = 56 - Math.abs(2 - i) * 9;
+    tubes += `<path d="M${x} 18 V${26}" stroke="#ced4da" stroke-width="1.5"/><path d="M${x - 5} 26 L${x} 22 L${x + 5} 26 V${26 + h} L${x} ${30 + h} L${x - 5} ${26 + h} Z" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+  });
+  return `<rect x="8" y="12" width="84" height="7" rx="3.5" fill="#cc9fe3"/>${tubes}
+    <g fill="#fff">${star5(10, 82, 5, '#fff')}${star5(92, 74, 4, '#fff')}</g>`;
+})();
+
+const starBasketArt = `
+  ${star5(34, 30, 12, '#ffd43b')}${star5(58, 22, 10, '#ffe066')}${star5(70, 40, 11, '#ffd43b')}${star5(46, 46, 9, '#fff3bf')}
+  <path d="M14 52 H86 L78 92 H22 Z" fill="#e8b86d" stroke="#a87a3a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M18 64 H82 M20 76 H80 M34 52 L36 92 M50 52 V92 M66 52 L64 92" stroke="#a87a3a" stroke-width="2"/>
+  <path d="M20 52 Q50 4 80 52" stroke="#a87a3a" stroke-width="4" fill="none"/>`;
+
+const paintedCloud = (x, y, s, c1, c2) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-30 10 Q-34 -6 -16 -8 Q-12 -24 6 -18 Q20 -26 28 -10 Q40 -6 32 10 Z" fill="#fff"/><path d="M-28 4 Q0 -4 30 4" stroke="${c1}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-22 -6 Q0 -14 22 -6" stroke="${c2}" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+const paintedCloudsArt =
+  paintedCloud(34, 34, 1.1, '#ff8787', '#ffd43b') + paintedCloud(68, 62, 1, '#69db7c', '#4dabf7') + paintedCloud(30, 80, 0.8, '#9775fa', '#ff8fb1');
+
 // ---------------------------------------------------------------- map
 
 const glowStar = svg(
@@ -165,7 +197,9 @@ const glowStar = svg(
   '0 0 60 60',
 );
 
-// Floating islands in the clouds, joined by rainbow arcs.
+// Floating islands in the clouds, joined by rainbow arcs. The sky above
+// them (TOP) holds the bonus quests' cloud islands.
+const TOP = 300;
 const ISLANDS = [
   [260, 1100],
   [680, 740],
@@ -176,19 +210,19 @@ const ISLANDS = [
   [2780, 1040],
   [3180, 680],
   [3420, 380],
-];
+].map(([x, y]) => [x, y + TOP]);
 
 function rainbowWorld() {
   const r = seeded(9);
   let clouds = '';
   for (let i = 0; i < 48; i++) {
     const x = r() * 3700;
-    const y = r() * 1500;
+    const y = r() * 1800;
     const w = 80 + r() * 140;
     clouds += `<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w * 0.35}" fill="#fff" opacity="${(0.35 + r() * 0.4).toFixed(2)}"/>`;
   }
   let sparkles = '';
-  for (let i = 0; i < 84; i++) sparkles += `<circle cx="${r() * 3700}" cy="${r() * 1500}" r="${2 + r() * 3}" fill="#fff" opacity=".8"/>`;
+  for (let i = 0; i < 100; i++) sparkles += `<circle cx="${r() * 3700}" cy="${r() * 1800}" r="${2 + r() * 3}" fill="#fff" opacity=".8"/>`;
   const islands = ISLANDS.map(
     ([x, y], i) => `<g transform="translate(${x} ${y + 40})">
       <path d="M-150 0 Q-140 -24 0 -26 Q140 -24 150 0 Q90 30 40 110 Q0 150 -30 100 Q-90 40 -150 0 Z" fill="${pick(['#b197fc', '#91a7ff', '#faa2c1', '#ffc078'], i)}" opacity=".9"/>
@@ -199,11 +233,11 @@ function rainbowWorld() {
     <defs><linearGradient id="rb-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#d0bfff"/><stop offset=".5" stop-color="#ffd6ec"/><stop offset="1" stop-color="#fff0f6"/>
     </linearGradient></defs>
-    <rect width="3700" height="1500" fill="url(#rb-sky)"/>
-    <circle cx="3180" cy="300" r="70" fill="#fff6c4" opacity=".7"/>
-    <path d="M3150 440 L3180 680" stroke="#fff6c4" stroke-width="40" opacity=".35" stroke-linecap="round"/>
+    <rect width="3700" height="1800" fill="url(#rb-sky)"/>
+    <circle cx="3180" cy="${300 + TOP}" r="70" fill="#fff6c4" opacity=".7"/>
+    <path d="M3150 ${440 + TOP} L3180 ${680 + TOP}" stroke="#fff6c4" stroke-width="40" opacity=".35" stroke-linecap="round"/>
     ${clouds}${sparkles}${islands}
-    <g transform="translate(3420 250)"><path d="M-60 0 V-90 L-40 -110 L-20 -90 V-60 H20 V-90 L40 -110 L60 -90 V0 Z" fill="#fff" stroke="#c3a6ff" stroke-width="6"/>
+    <g transform="translate(3420 ${250 + TOP})"><path d="M-60 0 V-90 L-40 -110 L-20 -90 V-60 H20 V-90 L40 -110 L60 -90 V0 Z" fill="#fff" stroke="#c3a6ff" stroke-width="6"/>
       <path d="M-10 0 V-30 Q0 -42 10 -30 V0 Z" fill="#c3a6ff"/></g>`;
 }
 
@@ -255,12 +289,47 @@ export default {
   counter: { shape: 'heart', colors: ['#f0508c', '#7950f2'] },
 
   map: {
-    size: [3700, 1500],
+    size: [3700, 1800],
     stops: ISLANDS,
     via: [[], [], [], [], [], [], [], []],
     style: 'arc',
     trail: 'rainbow',
     fog: '#8c7fb0',
+    // Bonus quests hop to little cloud islands.
+    quests: [
+      {
+        stops: [
+          [520, 720],
+          [880, 470],
+          [560, 220],
+        ],
+        labels: ['right', 'right', 'right'],
+      },
+      {
+        stops: [
+          [1400, 700],
+          [1760, 450],
+          [1450, 200],
+        ],
+        labels: ['right', 'right', 'right'],
+      },
+      {
+        stops: [
+          [2500, 1650],
+          [2850, 1700],
+          [3050, 1520],
+        ],
+        labels: ['left', 'right', 'left'],
+      },
+      {
+        stops: [
+          [3560, 1000],
+          [3560, 1260],
+          [3560, 1520],
+        ],
+        labels: ['left', 'left', 'left'],
+      },
+    ],
     world: rainbowWorld,
   },
 
@@ -287,6 +356,11 @@ export default {
       'yellow-stars': yellowStarsArt,
       moon: smilingMoonArt,
       'full-rainbow': fullRainbowArt,
+      // Bonus quest props
+      'carrot-line': carrotLineArt,
+      chimes: chimesArt,
+      'star-basket': starBasketArt,
+      'painted-clouds': paintedCloudsArt,
     },
     actions: {
       'gloom-sniffles': { target: 'gloom', anim: 'shake' },

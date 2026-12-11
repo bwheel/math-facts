@@ -183,6 +183,48 @@ const burst = (x, y, c) =>
 const fireworksArt = burst(24, 26, '#ff6b6b') + burst(74, 20, '#ffd43b') + burst(52, 56, '#4dabf7') + burst(20, 72, '#69db7c') + burst(80, 70, '#c3a6ff');
 const clockFireworksArt = place(fireworksArt, 0, -6, 1) + place(towerArt, 22, 26, 0.6) + place(clockArt, 37, 28, 0.26);
 
+// ---------------------------------------------------------------- quest props (100×100)
+
+const tarpArt = `
+  <path d="M8 76 Q50 92 92 76 V90 Q50 100 8 90 Z" fill="#8a5a32"/>
+  <path d="M10 70 Q30 40 50 46 Q70 40 90 70 Q50 84 10 70 Z" fill="#3b8de0" stroke="#1c5fa8" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 52 Q36 66 30 76 M50 48 V80 M70 52 Q64 66 70 76" stroke="#1c5fa8" stroke-width="2" fill="none"/>
+  <path d="M10 70 L4 92 M90 70 L96 92" stroke="#ffd43b" stroke-width="3"/>
+  <g fill="#74c0fc">${[16, 34, 62, 82].map((x, i) => `<path d="M${x} ${8 + (i % 2) * 10} q-4 8 0 12 q4 -4 0 -12z"/>`).join('')}</g>`;
+
+const tallBricksArt = (() => {
+  let bricks = '';
+  for (let r = 0; r < 8; r++) {
+    const y = 88 - r * 11;
+    const off = r % 2 ? 6 : 0;
+    for (let c = 0; c < 2; c++)
+      bricks += `<rect x="${32 + off + c * 18}" y="${y}" width="17" height="10" rx="1.5" fill="${r % 3 === 0 ? '#c0582f' : '#d9693c'}" stroke="#8a3a1c" stroke-width="1.5"/>`;
+  }
+  return `<ellipse cx="50" cy="98" rx="30" ry="3" fill="#000" opacity=".2"/>${bricks}
+    <path d="M78 10 V30 M70 20 H86" stroke="#ffd43b" stroke-width="4" stroke-linecap="round"/>`;
+})();
+
+const elevatorArt = `
+  <rect x="26" y="4" width="48" height="94" fill="#ced4da" stroke="#868e96" stroke-width="3"/>
+  <path d="M38 4 V98 M62 4 V98" stroke="#adb5bd" stroke-width="2"/>
+  <path d="M50 4 V30" stroke="#495057" stroke-width="2.5"/>
+  <rect x="30" y="30" width="40" height="38" rx="3" fill="#ffd43b" stroke="#e67700" stroke-width="3"/>
+  <rect x="35" y="36" width="13" height="26" fill="#fff3bf" stroke="#e67700" stroke-width="2"/>
+  <rect x="52" y="36" width="13" height="26" fill="#fff3bf" stroke="#e67700" stroke-width="2"/>
+  <path d="M84 28 l6 -8 6 8 z M84 40 l6 8 6 -8 z" fill="#2f9e44"/>
+  <rect x="40" y="74" width="9" height="9" fill="#d9693c" stroke="#8a3a1c" stroke-width="1.5"/><rect x="51" y="74" width="9" height="9" fill="#a0632d" stroke="#6e3f17" stroke-width="1.5"/>`;
+
+const stringLightsArt = (() => {
+  let bulbs = '';
+  ['#ff6b6b', '#ffd43b', '#69db7c', '#4dabf7', '#c3a6ff', '#ff922b'].forEach((c, i) => {
+    const x = 18 + i * 13;
+    const y = 30 + Math.sin(((i + 0.5) / 6) * Math.PI) * 16;
+    bulbs += `<circle cx="${x}" cy="${y + 6}" r="9" fill="${c}" opacity=".3"/><ellipse cx="${x}" cy="${y + 6}" rx="4" ry="5.5" fill="${c}"/>`;
+  });
+  return `<path d="M8 96 V20 M92 96 V20" stroke="#868e96" stroke-width="5" stroke-linecap="round"/>
+    <path d="M8 24 Q50 58 92 24" stroke="#343a40" stroke-width="2" fill="none"/>${bulbs}`;
+})();
+
 // ---------------------------------------------------------------- map
 
 const hardHat = svg(
@@ -316,6 +358,47 @@ export default {
     via: [[], [], [], [], [], [], [], []],
     style: 'road',
     fog: '#5f6b52',
+    // Bonus quests turn down side streets.
+    quests: [
+      {
+        stops: [
+          [1100, 1720],
+          [1450, 1560],
+          [1800, 1720],
+        ],
+        labels: ['right', 'right', 'right'],
+      },
+      {
+        stops: [
+          [360, 1020],
+          [360, 700],
+          [360, 400],
+        ],
+        labels: ['right', 'right', 'right'],
+      },
+      {
+        stops: [
+          [1750, 300],
+          [1350, 300],
+          [1000, 300],
+        ],
+        labels: ['left', 'left', 'left'],
+      },
+      {
+        stops: [
+          [2300, 900],
+          [2300, 1200],
+          [2300, 1500],
+        ],
+        via: [
+          [
+            [2330, 300],
+            [2330, 700],
+          ],
+        ],
+        labels: ['left', 'left', 'left'],
+      },
+    ],
     world: townWorld,
   },
 
@@ -340,6 +423,11 @@ export default {
       clock: clockArt,
       fireworks: fireworksArt,
       'clock-fireworks': clockFireworksArt,
+      // Bonus quest props
+      tarp: tarpArt,
+      'tall-bricks': tallBricksArt,
+      elevator: elevatorArt,
+      'string-lights': stringLightsArt,
     },
     actions: {
       'rocks-roll': { target: 'rocks', anim: 'exit' },

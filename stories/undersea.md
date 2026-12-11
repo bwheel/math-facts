@@ -329,3 +329,284 @@ props: pearl-angler:grow
 beat: hop
 
 The reef glows again! Thank you, adventurer. You are the best math explorer in the sea!
+
+# Quest 1
+name: Seahorse Race
+icon: 🏁
+
+# Quest 1 Opening
+music: adventure
+
+## Panel
+backdrop: reef-dim
+pose: surprised
+props: seahorse:enter
+
+Seahorse: Ollie! Ollie! Do you want to race me through the kelp?
+
+## Panel
+backdrop: reef-dim
+pose: happy
+props: seahorse, kelp-flags:enter
+
+A race? Yes, please! Look, there are flags at the finish line.
+
+## Panel
+backdrop: reef-dim
+pose: cheer
+props: seahorse:bounce, kelp-flags
+beat: swim-across
+
+Swim fast, adventurer! Quick answers make us zoom past the kelp. Ready, set, go!
+
+# Quest 1 Stop 1
+intro: Ready to race, adventurer? Swim fast!
+pass: We zipped past the first kelp!
+retry: The seahorse got ahead. Let's race again!
+
+# Quest 1 Stop 2
+intro: The kelp gets twisty here. Faster, faster!
+pass: We are neck and neck with the seahorse!
+retry: We bumped into the kelp. Let's race again, adventurer!
+
+# Quest 1 Stop 3
+intro: Here comes the finish line! Swim your fastest!
+pass: We crossed the finish line!
+retry: So close! The seahorse just beat us. Let's race again!
+
+# Quest 1 Ending
+music: happy
+unlocks: kelp-flags
+
+## Panel
+backdrop: reef-dim
+pose: cheer
+props: kelp-flags:glow, seahorse
+
+We did it, adventurer! We swam past the flags so fast.
+
+## Panel
+backdrop: reef-dim
+pose: happy
+props: seahorse:bounce, kelp-flags
+
+Seahorse: That was the best race ever! You are so quick at math.
+
+## Panel
+backdrop: reef-dim
+pose: happy
+props: kelp-flags
+beat: hop
+
+Let's leave the flags here. Then everyone can have races in the kelp!
+
+# Quest 2
+name: Shell Sort
+icon: 🦀
+
+# Quest 2 Opening
+music: adventure
+
+## Panel
+backdrop: reef-dim
+pose: surprised
+props: crab-lantern:enter
+
+Crab: Help! The tide turns soon, and our shells are all over the reef!
+
+## Panel
+backdrop: reef-dim
+pose: thinking
+props: crab-lantern, shell-pile:enter
+
+The crabs need their shells before the water rushes in. We must hurry!
+
+## Panel
+backdrop: reef-dim
+pose: cheer
+props: shell-pile:bounce
+beat: swim-across
+
+Every quick answer grabs a shell, adventurer. Let's help our crab friends!
+
+# Quest 2 Stop 1
+intro: Let's grab the shells on the sand. Quick!
+pass: We found a big pile of shells!
+retry: The shells rolled away. Let's try again, adventurer!
+
+# Quest 2 Stop 2
+intro: The tide is coming! Grab more shells!
+pass: The crabs are cheering for us!
+retry: A wave mixed up the shells. Let's try again!
+
+# Quest 2 Stop 3
+intro: The tide is almost here! Last shells, fast!
+pass: Every shell is safe before the tide!
+retry: The water came in too fast. Let's try again, adventurer!
+
+# Quest 2 Ending
+music: happy
+unlocks: shell-pile
+
+## Panel
+backdrop: reef-dim
+pose: cheer
+props: shell-pile:glow
+
+We did it! Every single shell is in a neat, tidy pile.
+
+## Panel
+backdrop: reef-dim
+pose: happy
+props: crab-lantern:bounce, shell-pile
+
+Crab: Thank you, friends! Now every crab has a cozy shell for the night.
+
+## Panel
+backdrop: reef-dim
+pose: happy
+props: shell-pile
+beat: hop
+
+That was fast work, adventurer. The crabs will never forget you!
+
+# Quest 3
+name: Echo Song
+icon: 🎵
+
+# Quest 3 Opening
+music: happy
+
+## Panel
+backdrop: deep
+pose: surprised
+props: whale:enter
+action: whale-sings
+
+Listen, adventurer! The whale is singing a special game song for us.
+
+## Panel
+backdrop: deep
+pose: thinking
+props: whale, note-bubbles:enter
+
+Whale: Catch my echo notes before they fade away. Can you keep up?
+
+## Panel
+backdrop: deep
+pose: cheer
+props: note-bubbles:float
+beat: swim-across
+
+Each quick answer catches a note. Let's catch them all, adventurer!
+
+# Quest 3 Stop 1
+intro: Here come the first notes. Catch them!
+pass: We caught the first notes!
+retry: The notes floated away. Let's try again, adventurer!
+
+# Quest 3 Stop 2
+intro: The song is getting faster. Keep up!
+pass: Our song is getting louder!
+retry: Some notes faded too fast. Let's try again!
+
+# Quest 3 Stop 3
+intro: This is the fastest part of the song!
+pass: We caught every single note!
+retry: The song ended too soon. Let's try again, adventurer!
+
+# Quest 3 Ending
+music: happy
+unlocks: note-bubbles
+
+## Panel
+backdrop: deep
+pose: cheer
+props: note-bubbles:glow
+
+We caught every note! Now they float around in shiny bubbles.
+
+## Panel
+backdrop: deep
+pose: happy
+props: whale:bounce, note-bubbles
+
+Whale: What a lovely song we made together! Thank you, little friends.
+
+## Panel
+backdrop: deep
+pose: happy
+props: note-bubbles:float
+beat: hop
+
+Now the whole pass can hear the music. You have great timing, adventurer!
+
+# Quest 4
+name: Glow Relay
+icon: ✨
+
+# Quest 4 Opening
+music: adventure
+
+## Panel
+backdrop: reef-glow
+pose: happy
+props: anglerfish:enter, pearl:glow
+
+The reef glows again! But some little corners are still very dark.
+
+## Panel
+backdrop: reef-glow
+pose: thinking
+props: anglerfish:bounce, pearl
+
+Anglerfish: Let's carry the pearl's light to every corner. We can take turns!
+
+## Panel
+backdrop: reef-glow
+pose: cheer
+props: reef-lights:enter
+beat: swim-across
+
+A glow relay! Each quick answer passes the light along. Let's go, adventurer!
+
+# Quest 4 Stop 1
+intro: This time it's {set}! Pass the light, quick!
+pass: The first corner is glowing!
+retry: The light got dim. Let's try again, adventurer!
+
+# Quest 4 Stop 2
+intro: Now it's {set}! Faster, the reef is waiting!
+pass: Two corners glow bright!
+retry: We dropped the light. Let's try again!
+
+# Quest 4 Stop 3
+intro: Last corner! This time it's {set}. Go, go, go!
+pass: The whole reef is glowing!
+retry: The last corner is still dark. Let's try again, adventurer!
+
+# Quest 4 Ending
+music: triumph
+unlocks: reef-lights
+
+## Panel
+backdrop: reef-glow
+pose: cheer
+props: reef-lights:glow
+
+Look! Little lights glow in every corner of the reef now.
+
+## Panel
+backdrop: reef-glow
+pose: happy
+props: anglerfish:bounce, reef-lights
+
+Anglerfish: Now nobody has to be scared of the dark. Thank you so much!
+
+## Panel
+backdrop: reef-glow
+pose: cheer
+props: reef-lights:glow, pearl:glow
+beat: hop
+
+You are a super fast math explorer, adventurer! The reef is bright forever.

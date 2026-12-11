@@ -171,6 +171,34 @@ const starCloudArt = (() => {
   return out;
 })();
 
+// ---------------------------------------------------------------- quest props (100×100)
+
+const pod = (x, y, c) =>
+  `<rect x="${x - 9}" y="${y - 15}" width="18" height="30" rx="9" fill="#eef2f8" stroke="#9fb3cc" stroke-width="2.5"/><rect x="${x - 9}" y="${y - 3}" width="18" height="6" fill="${c}"/><circle cx="${x}" cy="${y - 8}" r="3" fill="#7fd8ff"/>`;
+const supplyPodsArt = `
+  <circle cx="50" cy="50" r="34" fill="none" stroke="#9fb3cc" stroke-width="7"/>
+  <circle cx="50" cy="50" r="12" fill="#3a6aa8" stroke="#7fd8ff" stroke-width="3"/>
+  <path d="M50 38 V16 M50 62 V84 M38 50 H16 M62 50 H84" stroke="#9fb3cc" stroke-width="4"/>
+  ${pod(50, 12, '#ff6b6b')}${pod(88, 50, '#ffd166')}${pod(50, 88, '#48e5a0')}${pod(12, 50, '#c3a6ff')}`;
+
+const rallyFlagArt = `
+  <path d="M2 96 Q30 70 56 84 Q78 94 98 76 V100 H2 Z" fill="#e0603a"/>
+  <path d="M30 90 V12" stroke="#d9deea" stroke-width="4" stroke-linecap="round"/>
+  <rect x="32" y="12" width="44" height="30" fill="#fff"/>
+  <path d="M32 12 h11 v10 h-11z M54 12 h11 v10 h-11z M43 22 h11 v10 h-11z M65 22 h11 v10 h-11z M32 32 h11 v10 h-11z M54 32 h11 v10 h-11z" fill="#1d2a4a"/>
+  <circle cx="74" cy="70" r="6" fill="#b84a2a"/><circle cx="16" cy="88" r="4" fill="#b84a2a"/>`;
+
+const gem = (x, y, s, c) =>
+  `<path d="M${x} ${y - 14 * s} L${x + 12 * s} ${y} L${x} ${y + 16 * s} L${x - 12 * s} ${y} Z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M${x - 12 * s} ${y} H${x + 12 * s} M${x} ${y - 14 * s} V${y + 16 * s}" stroke="#fff" stroke-width="1" opacity=".6"/>`;
+const crystalStackArt = `
+  <ellipse cx="50" cy="94" rx="36" ry="6" fill="#7fd8ff" opacity=".35"/>
+  <circle cx="50" cy="50" r="40" fill="#c3a6ff" opacity=".15"/>
+  ${gem(32, 74, 1.1, '#8fe3ff')}${gem(68, 74, 1.1, '#ff9fd6')}${gem(50, 70, 1.3, '#c3a6ff')}${gem(41, 42, 1, '#ffd166')}${gem(60, 40, 1, '#48e5a0')}${gem(50, 16, 0.9, '#8fe3ff')}`;
+
+const shoot = (x, y, s, c) =>
+  `<path d="M${x} ${y} L${x - 40 * s} ${y + 22 * s}" stroke="${c}" stroke-width="${6 * s}" stroke-linecap="round" opacity=".45"/>${place(`<path d="M50 6 L61 38 L95 38 L67 58 L78 92 L50 71 L22 92 L33 58 L5 38 L39 38 Z" fill="${c}"/>`, x - 14 * s, y - 14 * s, 0.28 * s)}`;
+const shootingStarsArt = shoot(84, 18, 1.2, '#ffd166') + shoot(62, 52, 1, '#ff9fd6') + shoot(88, 74, 0.8, '#8fe3ff');
+
 // ---------------------------------------------------------------- map
 
 const W = 3200;
@@ -306,6 +334,41 @@ export default {
     via: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [spiral(i + 0.33), spiral(i + 0.66)]),
     style: 'curve',
     fog: '#0b0826',
+    // Bonus quests circle little moons off the orbit trail.
+    quests: [
+      {
+        stops: [
+          [2350, 1100],
+          [2700, 1250],
+          [2700, 1580],
+        ],
+        labels: ['right', 'right', 'left'],
+      },
+      {
+        stops: [
+          [1550, 2700],
+          [1850, 2950],
+          [2250, 2750],
+        ],
+        labels: ['right', 'right', 'right'],
+      },
+      {
+        stops: [
+          [1000, 300],
+          [700, 450],
+          [400, 300],
+        ],
+        labels: ['left', 'left', 'left'],
+      },
+      {
+        stops: [
+          [2900, 2450],
+          [3050, 2750],
+          [2800, 2950],
+        ],
+        labels: ['left', 'left', 'left'],
+      },
+    ],
     world: spaceWorld,
   },
 
@@ -332,6 +395,11 @@ export default {
       'star-map': starMapArt,
       'star-cloud': starCloudArt,
       'bolt-family': familyArt,
+      // Bonus quest props
+      'supply-pods': supplyPodsArt,
+      'rally-flag': rallyFlagArt,
+      'crystal-stack': crystalStackArt,
+      'shooting-stars': shootingStarsArt,
     },
     actions: {
       'rocket-shakes': { target: 'old-rocket', anim: 'shake' },

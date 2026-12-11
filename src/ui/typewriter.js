@@ -17,7 +17,7 @@ export function showText(el, text) {
  * Types each { el, text } in turn.
  * Options: cps (letters per second), pitch (the guide's tick), reduced
  * (reduced motion: still types, at double speed), ticks (default true).
- * Returns { done: Promise, finish(), cancel(), finished }.
+ * Returns { done: Promise, finish(), cancel(), pause(), resume(), finished }.
  */
 export function typeLines(items, { cps = CPS.story, pitch = 600, reduced = false, ticks = true } = {}) {
   const speed = reduced ? cps * 2 : cps;
@@ -34,6 +34,7 @@ export function typeLines(items, { cps = CPS.story, pitch = 600, reduced = false
   let c = 0; // which letter
   let timer = null;
   let finished = false;
+  let paused = false;
   let resolve;
   const done = new Promise((r) => (resolve = r));
 
@@ -44,6 +45,7 @@ export function typeLines(items, { cps = CPS.story, pitch = 600, reduced = false
   }
 
   function step() {
+    if (paused) return;
     const part = parts[p];
     if (!part) return end();
     if (c >= part.chars.length) {
@@ -79,6 +81,17 @@ export function typeLines(items, { cps = CPS.story, pitch = 600, reduced = false
     /** Stop where it is (the screen is going away). */
     cancel() {
       if (!finished) end();
+    },
+    /** Hold on the current letter (the pause menu is open). */
+    pause() {
+      if (finished || paused) return;
+      paused = true;
+      clearTimeout(timer);
+    },
+    resume() {
+      if (finished || !paused) return;
+      paused = false;
+      step();
     },
   };
 }

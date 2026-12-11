@@ -178,6 +178,56 @@ const whaleArt = `
 
 const pearlAnglerArt = `${place(anglerArt, 0, 8, 0.8)}${place(pearlArt, 52, 34, 0.6)}`;
 
+// ---------------------------------------------------------------- quest props (100×100)
+
+const kelpFlagsArt = (() => {
+  let flags = '';
+  ['#ff6b6b', '#ffd166', '#8be9c7', '#c3a6ff', '#ff9f68'].forEach((c, i) => {
+    const x = 24 + i * 13;
+    const y = 27 + Math.sin((i / 4) * Math.PI) * 8;
+    flags += `<path d="M${x - 5} ${y} L${x + 5} ${y} L${x} ${y + 13} Z" fill="${c}"/>`;
+  });
+  return `
+  <path d="M14 98 Q4 72 16 50 T12 10" stroke="#2c9c5a" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M86 98 Q96 72 84 50 T88 10" stroke="#2c9c5a" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M14 24 Q50 42 86 24" stroke="#fff" stroke-width="2.5" fill="none"/>${flags}
+  <rect x="20" y="86" width="60" height="10" fill="#fff"/>
+  <path d="M20 86 h10 v5 h-10z M40 86 h10 v5 h-10z M60 86 h10 v5 h-10z M30 91 h10 v5 h-10z M50 91 h10 v5 h-10z M70 91 h10 v5 h-10z" fill="#1d2a4a"/>`;
+})();
+
+const shellPileArt = `
+  <ellipse cx="50" cy="90" rx="44" ry="8" fill="#f2d99c"/>
+  <path d="M14 88 Q16 62 34 60 Q52 62 54 88 Z" fill="#ffb4c8" stroke="#e07aa0" stroke-width="2"/>
+  <path d="M34 62 L22 88 M34 62 L30 88 M34 62 L38 88 M34 62 L46 88" stroke="#e07aa0" stroke-width="2"/>
+  <path d="M48 88 Q50 58 70 56 Q90 58 90 88 Z" fill="#ffe0a3" stroke="#d9a441" stroke-width="2"/>
+  <path d="M70 58 L56 88 M70 58 L66 88 M70 58 L76 88 M70 58 L84 88" stroke="#d9a441" stroke-width="2"/>
+  <path d="M34 58 Q30 36 50 34 Q70 36 66 58 Z" fill="#c3e4ff" stroke="#6fa8dc" stroke-width="2"/>
+  <path d="M50 36 L40 58 M50 36 L50 58 M50 36 L60 58" stroke="#6fa8dc" stroke-width="2"/>
+  <path d="M62 28 a9 9 0 1 1 -2 -12 a5 5 0 1 1 -4 6" fill="none" stroke="#ff9f68" stroke-width="4" stroke-linecap="round"/>`;
+
+const noteBubble = (x, y, r, note) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" fill="#bff3ff" opacity=".55" stroke="#fff" stroke-width="2"/><circle cx="${x - r / 2.6}" cy="${y - r / 2.6}" r="${r / 5}" fill="#fff"/><text x="${x}" y="${y + r / 2.8}" font-size="${r * 1.1}" text-anchor="middle" fill="#3a6aa8">${note}</text>`;
+const noteBubblesArt = noteBubble(30, 66, 18, '♪') + noteBubble(66, 44, 22, '♫') + noteBubble(40, 22, 13, '♪') + noteBubble(80, 82, 11, '♪');
+
+const reefLightsArt = (() => {
+  let lights = '';
+  [
+    [18, 40],
+    [34, 22],
+    [52, 34],
+    [70, 18],
+    [86, 36],
+    [44, 56],
+    [76, 58],
+  ].forEach(([x, y], i) => {
+    const c = pick(['#fff59d', '#8fe3ff', '#ff9fd6'], i);
+    lights += `<circle cx="${x}" cy="${y}" r="11" fill="${c}" opacity=".3"/><circle cx="${x}" cy="${y}" r="5" fill="${c}"/>`;
+  });
+  return `
+  <path d="M10 96 V70 M10 80 l-8 -12 M10 76 l10 -14 M50 96 V64 M50 78 l-12 -14 M50 72 l12 -16 M88 96 V72 M88 82 l10 -12 M88 78 l-10 -12" stroke="#ff7fa8" stroke-width="7" fill="none" stroke-linecap="round"/>
+  ${lights}`;
+})();
+
 // ---------------------------------------------------------------- map
 
 const submarine = svg(
@@ -190,18 +240,36 @@ const submarine = svg(
   '0 0 66 52',
 );
 
+/** Rocky side caves where the bonus quest branches go. */
+function sideCaves() {
+  return [
+    [1190, 720],
+    [1190, 1440],
+    [1190, 2720],
+    [1220, 3240],
+  ]
+    .map(
+      ([
+        x,
+        y,
+      ]) => `<path d="M${x - 360} ${y + 330} Q${x - 400} ${y - 300} ${x} ${y - 330} Q${x + 420} ${y - 300} ${x + 380} ${y + 330} Z" fill="#06213f" opacity=".35"/>
+      <path d="M${x - 360} ${y + 330} Q${x - 330} ${y + 250} ${x - 260} ${y + 270} M${x + 380} ${y + 330} Q${x + 330} ${y + 240} ${x + 270} ${y + 270}" stroke="#4a3c5a" stroke-width="24" fill="none" stroke-linecap="round" opacity=".6"/>`,
+    )
+    .join('');
+}
+
 function reefWorld() {
   const r = seeded(7);
   let kelp = '';
-  for (let i = 0; i < 16; i++) {
-    const x = 40 + r() * 920;
+  for (let i = 0; i < 26; i++) {
+    const x = 40 + r() * 1620;
     const y = 440 + r() * 320;
     const h = 120 + r() * 140;
     kelp += `<path d="M${x} ${y + h} q-18 -${h / 3} 4 -${h / 2} t-4 -${h / 2}" stroke="#2c9c5a" stroke-width="10" fill="none" stroke-linecap="round" opacity=".7"/>`;
   }
   let coral = '';
-  for (let i = 0; i < 14; i++) {
-    const x = 40 + r() * 920;
+  for (let i = 0; i < 22; i++) {
+    const x = 40 + r() * 1620;
     const y = 1280 + r() * 240;
     const c = pick(['#ff7fa8', '#ffb347', '#c3a6ff', '#ff9f68'], i);
     coral += `<path d="M${x} ${y} v-40 m0 18 l-16 -22 m16 10 l14 -26" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round" opacity=".8"/>`;
@@ -216,16 +284,16 @@ function reefWorld() {
     for (let k = 0; k < 6; k++) vents += `<circle cx="${x + (r() - 0.5) * 30}" cy="${y - 50 - k * 40}" r="${4 + r() * 7}" fill="#bff3ff" opacity=".35"/>`;
   }
   let glow = '';
-  for (let i = 0; i < 36; i++) glow += `<circle cx="${r() * 1000}" cy="${2500 + r() * 1000}" r="${2 + r() * 4}" fill="#bff3ff" opacity="${0.2 + r() * 0.4}"/>`;
+  for (let i = 0; i < 60; i++) glow += `<circle cx="${r() * 1700}" cy="${2500 + r() * 1000}" r="${2 + r() * 4}" fill="#bff3ff" opacity="${0.2 + r() * 0.4}"/>`;
   return `
     <defs><linearGradient id="uw-depth" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#8fe7fb"/><stop offset=".1" stop-color="#3cb6e6"/>
       <stop offset=".4" stop-color="#1772b4"/><stop offset=".7" stop-color="#0c3d73"/><stop offset="1" stop-color="#04122a"/>
     </linearGradient></defs>
-    <rect width="1000" height="3500" fill="url(#uw-depth)"/>
-    <path d="M0 30 Q60 10 120 30 T240 30 T360 30 T480 30 T600 30 T720 30 T840 30 T960 30 T1080 30 V0 H0 Z" fill="#fff" opacity=".5"/>
+    <rect width="1700" height="3500" fill="url(#uw-depth)"/>
+    <path d="M0 30 Q60 10 120 30 T240 30 T360 30 T480 30 T600 30 T720 30 T840 30 T960 30 T1080 30 T1200 30 T1320 30 T1440 30 T1560 30 T1680 30 T1800 30 V0 H0 Z" fill="#fff" opacity=".5"/>
     <circle cx="840" cy="-20" r="90" fill="#fff6b0" opacity=".6"/>
-    <path d="M120 0 L60 600 L200 600 Z M520 0 L460 700 L600 700 Z M860 0 L820 520 L920 520 Z" fill="#fff" opacity=".07"/>
+    <path d="M120 0 L60 600 L200 600 Z M520 0 L460 700 L600 700 Z M860 0 L820 520 L920 520 Z M1300 0 L1240 640 L1380 640 Z" fill="#fff" opacity=".07"/>
     <path d="M120 330 Q200 290 300 320 Q420 350 480 330 V380 H120 Z" fill="#f2d99c" opacity=".8"/>
     <circle cx="170" cy="330" r="10" fill="#ff9fc1"/><circle cx="440" cy="340" r="8" fill="#ffd166"/>
     ${kelp}
@@ -239,7 +307,8 @@ function reefWorld() {
     </g>
     <path d="M620 2440 Q660 2340 820 2350 Q960 2360 990 2440 Q960 2500 820 2500 Q680 2500 620 2440 Z M600 2440 L540 2400 L560 2470 Z" fill="#0b2f5c" opacity=".55"/>
     ${glow}
-    <path d="M0 3000 Q140 3150 90 3500 H0 Z M1000 2950 Q840 3150 910 3500 H1000 Z" fill="#020a1a" opacity=".8"/>`;
+    <path d="M0 3000 Q140 3150 90 3500 H0 Z M1700 2950 Q1560 3150 1630 3500 H1700 Z" fill="#020a1a" opacity=".8"/>
+    ${sideCaves()}`;
 }
 
 export default {
@@ -290,7 +359,9 @@ export default {
   counter: { shape: 'bubble', colors: ['#3aa6d9', '#ff7aa2'] },
 
   map: {
-    size: [1000, 3500],
+    size: [1700, 3500],
+    // Labels as on the old 1000-wide map; the side caves are to the right.
+    labels: ['right', 'left', 'right', 'left', 'right', 'left', 'right', 'left', 'right'],
     // A dive downward: zigzag from the surface to the trench.
     stops: [
       [300, 260],
@@ -306,6 +377,39 @@ export default {
     via: [[[520, 420]], [[520, 800]], [[520, 1160]], [[520, 1520]], [[520, 1880]], [[520, 2240]], [[520, 2600]], [[620, 3000]]],
     style: 'curve',
     fog: '#0a2340',
+    // Bonus quests go off into side caves.
+    quests: [
+      {
+        stops: [
+          [1010, 470],
+          [1200, 700],
+          [1390, 930],
+        ],
+      },
+      {
+        stops: [
+          [1010, 1190],
+          [1200, 1420],
+          [1390, 1650],
+        ],
+      },
+      {
+        stops: [
+          [1010, 2470],
+          [1200, 2700],
+          [1390, 2930],
+        ],
+        via: [[[640, 2600]]],
+      },
+      {
+        stops: [
+          [1000, 3330],
+          [1230, 3170],
+          [1450, 3360],
+        ],
+        via: [[[760, 3330]]],
+      },
+    ],
     world: reefWorld,
   },
 
@@ -328,6 +432,11 @@ export default {
       jellyfish: jellyArt,
       anglerfish: anglerArt,
       'pearl-angler': pearlAnglerArt,
+      // Bonus quest props
+      'kelp-flags': kelpFlagsArt,
+      'shell-pile': shellPileArt,
+      'note-bubbles': noteBubblesArt,
+      'reef-lights': reefLightsArt,
     },
     actions: {
       'pearl-fades': { target: 'pearl', anim: 'fade' },

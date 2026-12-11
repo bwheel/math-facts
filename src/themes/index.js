@@ -22,10 +22,16 @@
 //   map          { size: [w, h], stops: 9 × [x, y], via: 8 × [[x, y]…]
 //                  (waypoints between stops), style: 'curve' | 'road' | 'arc',
 //                  trail?: 'rainbow', labels?: 9 × 'left' | 'right',
+//                  quests: 4 × { stops: 3 × [x, y], via?: up to 3 × [[x, y]…]
+//                    (waypoints into each quest stop), labels?: 3 × side,
+//                    prop?: [x, y] (the quest prop; default: along the
+//                    branch's first leg) }: the bonus branches, which leave
+//                    the main path at levels 2, 4, 7 and 9,
 //                  fog: color, world(): SVG markup of the whole world }
 //   story        ids the story file may use (see src/story/story-kit.js):
 //                  backdrops { id: { filter?, tint? } }, props { id: SVG body
-//                  on a 100×100 grid }, actions { id: { target, anim } },
+//                  on a 100×100 grid; the chapter props and four quest
+//                  props }, actions { id: { target, anim } },
 //                  beats { id: { target, anim, ms } }
 //   music        { root (MIDI), scale, lead, pad, bass, drums, map: { bpm,
 //                  chords, melody }, levelBpm, files: { trackId: 'audio/…' } }

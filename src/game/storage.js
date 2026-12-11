@@ -1,19 +1,36 @@
-// One anonymous progress record in localStorage. The key prefix keeps this
-// game's data apart from other GitHub Pages projects on the same origin.
+// The saved record in localStorage: device settings plus four save slots.
+// The key prefix keeps this game's data apart from other GitHub Pages
+// projects on the same origin. No DOM access here.
 
 import { allFacts } from './facts.js';
 import { FIRST_LEVEL_ID, LEVELS, LEVEL_GROUPS, getLevel } from './levels.js';
+import { QUESTS, QUEST_STOPS, branchIndex, getStop, stopsOf } from './quests.js';
+import { PRESETS, SLOT_COUNT, getPreset } from './saves.js';
 import { DEFAULT_THEME_ID, THEME_IDS } from '../themes/index.js';
 
 export const STORAGE_KEY = 'mathFacts.v1';
 
-// Version 3 keeps progress per adventure. Version 2 had one shared set of
-// levels (moved into the adventure that was picked). Version 1 levels
+// Version 4 holds device settings and four save slots, each with its own
+// adventures (progress per adventure, quest stops included) and weights.
+// Version 3 was one anonymous record with progress per adventure; it becomes
+// save slot 1. Version 2 had one shared set of six levels (moved into the
+// adventure that was picked, then upgraded like version 3). Version 1 levels
 // practiced different facts, so their unlocks, stars and bests are dropped.
-export const PROGRESS_VERSION = 3;
+export const RECORD_VERSION = 4;
 
-/** Cutscene ids, in story order: the opening, one after each level, the ending. */
+/** Story cutscene ids, in story order: the opening, one after each level, the ending. */
 export const SCENE_IDS = ['opening', ...LEVELS.slice(0, -1).map((l) => `after${l.num}`), 'ending'];
+
+/** Quest cutscene ids: each quest's opening and ending. */
+export const QUEST_SCENE_IDS = QUESTS.flatMap((q) => [`quest${q.num}opening`, `quest${q.num}ending`]);
+
+const ALL_SCENE_IDS = [...SCENE_IDS, ...QUEST_SCENE_IDS];
+
+/** Every stop a save can pass in one adventure: 9 levels and 12 quest stops. */
+export const ALL_STOPS = [...LEVELS, ...QUEST_STOPS];
+
+/** Stops in a whole save: 21 per adventure, 126 in all. */
+export const TOTAL_STOPS = THEME_IDS.length * ALL_STOPS.length;
 
 /** The cutscene that plays after a level is passed for the first time. */
 export function sceneAfter(level) {
@@ -22,29 +39,47 @@ export function sceneAfter(level) {
 
 export function defaultAdventure() {
   return {
-    unlocked: [FIRST_LEVEL_ID],
-    levels: {}, // id -> { stars, best: { correct, avgMs } | null, plays }
-    seen: [], // unlocked cutscenes (SCENE_IDS)
+    unlocked: [FIRST_LEVEL_ID], // levels and quest stops
+    levels: {}, // stop id (level or quest stop) -> { stars, best: { correct, avgMs } | null, plays }
+    seen: [], // unlocked cutscenes (story and quest)
     openingSeen: false,
     finished: false,
-    at: 0, // the map stop the player icon stands on
+    at: 0, // the main path's current stop (how far the travel has gone)
+    icon: FIRST_LEVEL_ID, // the stop the player icon stands on
+    branches: QUESTS.map(() => ({ shown: false, at: 0 })), // each quest's branch: drawn yet, how far along
+    lastSet: null, // quest 4: the level set drawn last time
   };
 }
 
-export function defaultProgress() {
+export function defaultSettings() {
+  return { music: true, effects: true, muted: false };
+}
+
+export function defaultRecord() {
   return {
-    version: PROGRESS_VERSION,
-    adventures: Object.fromEntries(THEME_IDS.map((id) => [id, defaultAdventure()])),
-    weights: {}, // fact key -> weight (only non-default weights are kept), shared
-    muted: false,
-    timer: true, // timer on or off; a device preference like mute
-    adventure: null, // the chosen adventure; null until the player has seen the picker
+    version: RECORD_VERSION,
+    settings: defaultSettings(), // belong to the device, shared by every save
+    slots: Array.from({ length: SLOT_COUNT }, () => null),
   };
 }
 
-/** Whether a level has been passed in an adventure. */
-export function isPassed(adv, level) {
-  return (adv.levels[level.id]?.stars ?? 0) > 0;
+/** A fresh save for a preset name, starting an adventure. */
+export function newSave(presetId, adventureId, now = Date.now()) {
+  const preset = getPreset(presetId) ?? PRESETS[0];
+  return {
+    name: preset.name,
+    avatar: preset.id,
+    created: now,
+    played: now,
+    adventure: THEME_IDS.includes(adventureId) ? adventureId : DEFAULT_THEME_ID, // played last
+    weights: {}, // fact key -> weight (only non-default weights are kept), shared by the save's adventures
+    adventures: Object.fromEntries(THEME_IDS.map((id) => [id, defaultAdventure()])),
+  };
+}
+
+/** Whether a level or quest stop has been passed in an adventure. */
+export function isPassed(adv, stop) {
+  return (adv.levels[stop.id]?.stars ?? 0) > 0;
 }
 
 /** Index of the first level not yet passed (LEVELS.length when all are). */
@@ -53,11 +88,59 @@ export function firstUnpassed(adv) {
   return i === -1 ? LEVELS.length : i;
 }
 
+/** Whether a quest's branch is open: its level has been passed. */
+export function questOpen(adv, quest) {
+  return isPassed(adv, getLevel(quest.after));
+}
+
+/**
+ * Whether a quest's branch can be drawn on the map: it is open and the
+ * player has reached its stop (an upgraded record can have stars further
+ * along the main path, whose branches wait their turn).
+ */
+export function branchReady(adv, quest) {
+  return questOpen(adv, quest) && branchIndex(quest) <= adv.at;
+}
+
+/** Index (0–2) of a quest's first stop not yet passed, or its last stop. */
+export function questFrontier(adv, quest) {
+  const i = stopsOf(quest.num).findIndex((s) => !isPassed(adv, s));
+  return i === -1 ? 2 : i;
+}
+
+/** Whether every stop of a quest has been passed. */
+export function questDone(adv, quest) {
+  return stopsOf(quest.num).every((s) => isPassed(adv, s));
+}
+
+/** How many stops (levels and quest stops) an adventure has passed. */
+export function stopsPassed(adv) {
+  return ALL_STOPS.filter((s) => isPassed(adv, s)).length;
+}
+
+/** How many quest stops an adventure has passed (of 12). */
+export function bonusPassed(adv) {
+  return QUEST_STOPS.filter((s) => isPassed(adv, s)).length;
+}
+
+/**
+ * A save's progress percentage: stops passed across all six adventures, of
+ * 126. 1% once any stop is passed, 100% only when every stop is.
+ */
+export function savePercent(save) {
+  const n = THEME_IDS.reduce((sum, id) => sum + stopsPassed(save.adventures[id]), 0);
+  if (n === 0) return 0;
+  if (n >= TOTAL_STOPS) return 100;
+  return Math.min(99, Math.max(1, Math.round((n / TOTAL_STOPS) * 100)));
+}
+
+// ---------------------------------------------------------------- sanitizing
+
 function sanitizeLevels(raw) {
   const levels = {};
   if (!raw || typeof raw !== 'object') return levels;
   for (const [id, rec] of Object.entries(raw)) {
-    if (!getLevel(id) || !rec || typeof rec !== 'object') continue;
+    if (!getStop(id) || !rec || typeof rec !== 'object') continue;
     const stars = Number.isInteger(rec.stars) ? Math.min(3, Math.max(0, rec.stars)) : 0;
     let best = null;
     if (rec.best && Number.isFinite(rec.best.correct)) {
@@ -71,11 +154,24 @@ function sanitizeLevels(raw) {
   return levels;
 }
 
-function sanitizeUnlocked(raw) {
+/**
+ * Levels unlock as saved. Quest stops follow the rules: a quest's first stop
+ * once its level is passed, each later stop once the one before is passed.
+ */
+function sanitizeUnlocked(raw, adv) {
   const out = [FIRST_LEVEL_ID];
-  if (!Array.isArray(raw)) return out;
-  for (const id of raw) {
-    if (typeof id === 'string' && getLevel(id) && !out.includes(id)) out.push(id);
+  if (Array.isArray(raw)) {
+    for (const id of raw) {
+      if (typeof id === 'string' && getLevel(id) && !out.includes(id)) out.push(id);
+    }
+  }
+  for (const q of QUESTS) {
+    let open = questOpen(adv, q);
+    for (const s of stopsOf(q.num)) {
+      if (!open) break;
+      out.push(s.id);
+      open = isPassed(adv, s);
+    }
   }
   return out;
 }
@@ -85,18 +181,71 @@ function clampAt(adv, at) {
   return Number.isInteger(at) ? Math.min(Math.max(0, at), max) : 0;
 }
 
+/** Whether the player icon may stand on a stop: one the map shows as reached. */
+function reachable(adv, id) {
+  const stop = getStop(id);
+  if (!stop) return false;
+  if (stop.kind === 'level') return stop.index <= adv.at;
+  const b = adv.branches[stop.quest - 1];
+  return b.shown && stop.index <= b.at;
+}
+
 function sanitizeAdventure(raw) {
   const adv = defaultAdventure();
   if (!raw || typeof raw !== 'object') return adv;
-  adv.unlocked = sanitizeUnlocked(raw.unlocked);
   adv.levels = sanitizeLevels(raw.levels);
-  if (Array.isArray(raw.seen)) adv.seen = SCENE_IDS.filter((id) => raw.seen.includes(id));
+  adv.unlocked = sanitizeUnlocked(raw.unlocked, adv);
+  if (Array.isArray(raw.seen)) adv.seen = ALL_SCENE_IDS.filter((id) => raw.seen.includes(id));
   adv.openingSeen = raw.openingSeen === true || adv.seen.includes('opening');
   if (adv.openingSeen && !adv.seen.includes('opening')) adv.seen.unshift('opening');
   adv.finished = raw.finished === true;
   adv.at = clampAt(adv, raw.at);
+  const branches = Array.isArray(raw.branches) ? raw.branches : [];
+  adv.branches = QUESTS.map((q, i) => {
+    const b = branches[i] && typeof branches[i] === 'object' ? branches[i] : {};
+    const shown = b.shown === true && branchReady(adv, q);
+    const max = shown ? questFrontier(adv, q) : 0;
+    return { shown, at: Number.isInteger(b.at) ? Math.min(Math.max(0, b.at), max) : 0 };
+  });
+  adv.icon = typeof raw.icon === 'string' && reachable(adv, raw.icon) ? raw.icon : LEVELS[adv.at].id;
+  adv.lastSet = LEVELS.some((l) => l.set === raw.lastSet) ? raw.lastSet : null;
   return adv;
 }
+
+function sanitizeWeights(raw) {
+  const weights = {};
+  if (!raw || typeof raw !== 'object') return weights;
+  const known = new Set(LEVEL_GROUPS.flatMap((g) => allFacts(g.op).map((f) => f.key)));
+  for (const [key, w] of Object.entries(raw)) {
+    if (known.has(key) && Number.isFinite(w) && w > 0) weights[key] = w;
+  }
+  return weights;
+}
+
+function sanitizeSave(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const preset = getPreset(raw.avatar);
+  if (!preset) return null;
+  const now = Date.now();
+  const created = Number.isFinite(raw.created) ? raw.created : now;
+  const save = newSave(preset.id, raw.adventure, created);
+  save.played = Number.isFinite(raw.played) ? raw.played : created;
+  save.weights = sanitizeWeights(raw.weights);
+  const advs = raw.adventures && typeof raw.adventures === 'object' ? raw.adventures : {};
+  for (const id of THEME_IDS) save.adventures[id] = sanitizeAdventure(advs[id]);
+  return save;
+}
+
+function sanitizeSettings(raw) {
+  const s = defaultSettings();
+  if (!raw || typeof raw !== 'object') return s;
+  s.music = raw.music !== false;
+  s.effects = raw.effects !== false;
+  s.muted = raw.muted === true;
+  return s;
+}
+
+// ---------------------------------------------------------------- older records
 
 /**
  * Version 2 had six levels. Each became one or two of the nine levels, which
@@ -111,7 +260,7 @@ export const V2_LEVELS = {
   add6: ['add9'], // All Mixed
 };
 
-/** A version 2 record's levels become one adventure's progress. */
+/** A version 2 record's levels become one adventure's (version 3) progress. */
 function adventureFromV2(raw) {
   const adv = defaultAdventure();
   const old = raw.levels && typeof raw.levels === 'object' ? raw.levels : {};
@@ -138,58 +287,82 @@ function adventureFromV2(raw) {
   return adv;
 }
 
-function sanitize(raw) {
-  const p = defaultProgress();
-  if (!raw || typeof raw !== 'object') return p;
-
-  if (raw.version === PROGRESS_VERSION) {
-    if (raw.adventures && typeof raw.adventures === 'object') {
-      for (const id of THEME_IDS) p.adventures[id] = sanitizeAdventure(raw.adventures[id]);
-    }
-    p.adventure = THEME_IDS.includes(raw.adventure) ? raw.adventure : null;
+/** A version 1, 2 or 3 record as a version 3 record. */
+function asV3(raw) {
+  const adventures = {};
+  let picked = THEME_IDS.includes(raw.adventure) ? raw.adventure : null;
+  if (raw.version === 3) {
+    const advs = raw.adventures && typeof raw.adventures === 'object' ? raw.adventures : {};
+    for (const id of THEME_IDS) adventures[id] = advs[id];
   } else {
-    const picked = THEME_IDS.includes(raw.theme) ? raw.theme : null;
-    if (raw.version === 2) p.adventures[picked ?? DEFAULT_THEME_ID] = adventureFromV2(raw);
-    p.adventure = picked;
+    picked = THEME_IDS.includes(raw.theme) ? raw.theme : null;
+    if (raw.version === 2) adventures[picked ?? DEFAULT_THEME_ID] = adventureFromV2(raw);
   }
-
-  if (raw.weights && typeof raw.weights === 'object') {
-    const known = new Set(LEVEL_GROUPS.flatMap((g) => allFacts(g.op).map((f) => f.key)));
-    for (const [key, w] of Object.entries(raw.weights)) {
-      if (known.has(key) && Number.isFinite(w) && w > 0) p.weights[key] = w;
-    }
-  }
-  p.muted = raw.muted === true;
-  p.timer = raw.timer !== false;
-  return p;
+  return { adventures, weights: raw.weights, muted: raw.muted === true, adventure: picked };
 }
 
-/** @typedef {Pick<Storage, 'getItem' | 'setItem'>} ProgressStorage localStorage, or a stand-in with the same two methods. */
+/**
+ * A version 3 record becomes save slot 1, named with the first preset. Its
+ * quest stops start locked; each quest whose level is passed has its first
+ * stop unlocked and its branch drawn (no travel animation). Its mute setting
+ * becomes quick mute; music and effects start on; the timer setting is dropped.
+ */
+function fromV3(v3) {
+  const rec = defaultRecord();
+  rec.settings.muted = v3.muted;
+  const save = newSave(PRESETS[0].id, v3.adventure ?? DEFAULT_THEME_ID);
+  save.weights = sanitizeWeights(v3.weights);
+  for (const id of THEME_IDS) {
+    const adv = sanitizeAdventure(v3.adventures[id]);
+    adv.branches = QUESTS.map((q) => ({ shown: branchReady(adv, q), at: 0 }));
+    save.adventures[id] = adv;
+  }
+  rec.slots[0] = save;
+  return rec;
+}
 
-/** @param {ProgressStorage} [storage] */
-export function loadProgress(storage = globalThis.localStorage) {
+function sanitize(raw) {
+  if (!raw || typeof raw !== 'object') return defaultRecord();
+  if (raw.version === RECORD_VERSION) {
+    const rec = defaultRecord();
+    rec.settings = sanitizeSettings(raw.settings);
+    const slots = Array.isArray(raw.slots) ? raw.slots : [];
+    rec.slots = rec.slots.map((_, i) => sanitizeSave(slots[i]));
+    return rec;
+  }
+  if ([1, 2, 3].includes(raw.version)) return fromV3(asV3(raw));
+  return defaultRecord();
+}
+
+// ---------------------------------------------------------------- load and save
+
+/** @typedef {Pick<Storage, 'getItem' | 'setItem'>} RecordStorage localStorage, or a stand-in with the same two methods. */
+
+/** @param {RecordStorage} [storage] */
+export function loadRecord(storage = globalThis.localStorage) {
   try {
     const text = storage?.getItem(STORAGE_KEY);
     return sanitize(text ? JSON.parse(text) : null);
   } catch {
-    return defaultProgress();
+    return defaultRecord();
   }
 }
 
-/** @param {ProgressStorage} [storage] */
-export function saveProgress(progress, storage = globalThis.localStorage) {
+/** @param {RecordStorage} [storage] */
+export function saveRecord(record, storage = globalThis.localStorage) {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(progress));
+    storage?.setItem(STORAGE_KEY, JSON.stringify(record));
   } catch {
     // Storage full or blocked (e.g. private mode): keep playing without saving.
   }
 }
 
 /**
- * Resets one adventure: its levels, stars, bests and cutscenes. Other
- * adventures, the weights, mute, timer and the chosen adventure are kept.
+ * Resets one adventure in a save: its levels, quest stops, stars, bests and
+ * cutscenes. Other adventures, the save's weights and the device settings
+ * are kept.
  */
-export function resetAdventure(progress, id) {
-  progress.adventures[id] = defaultAdventure();
-  return progress;
+export function resetAdventure(save, id) {
+  save.adventures[id] = defaultAdventure();
+  return save;
 }

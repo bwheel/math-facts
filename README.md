@@ -43,8 +43,16 @@ compile into `src/story/stories.gen.js`, which is generated and not committed:
 rebuilds it and reloads the page when a story file changes. To build it by hand:
 `npm run stories`.
 
+Each story file holds the opening, the nine levels' lines, the chapter
+cutscenes and the ending, plus four bonus quests: `# Quest N` (its `name:` and
+`icon:`), `# Quest N Opening`, `# Quest N Stop 1`–`3` (intro, pass and retry
+lines; quest 4's intros may use `{set}` for the level set drawn that play) and
+`# Quest N Ending` (which `unlocks:` the quest's map prop).
+
 The story build fails with a clear message when a scene is missing, a cutscene has the wrong
-number of panels or runs too long or short, a speech bubble is over 20 words or
+number of panels or runs too long or short (story cutscenes 3–5 panels and
+30–90 seconds, quest cutscenes 3–4 panels and 30–60 seconds), a quest has no
+name or icon, a speech bubble is over 20 words or
 3 sentences, a panel has more than 2 bubbles, or an id (backdrop, pose, prop,
 action, beat or music mood) is unknown.
 
@@ -63,9 +71,10 @@ npm run coverage       # coverage report in the terminal and coverage/
 ### Browser smoke tests (local only)
 
 `tests/e2e/` has [Playwright](https://playwright.dev) tests that build the game
-and drive it in Chromium: every adventure starts and reaches its map, and level
-1 plays a right answer, a wrong answer with its hint, and keeps progress after a
-reload. Any page or console error fails a test. They are not run in CI.
+and drive it in Chromium: the title screen and settings, a new game in every
+adventure (slot, name, adventure, opening, map), level 1 untimed with a right
+answer, a wrong answer with its hint, the pause menu and loading the save after
+a reload, and a bonus quest's opening and timed round. Any page or console error fails a test. They are not run in CI.
 
 ```sh
 npx playwright install chromium   # once
@@ -113,7 +122,7 @@ Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 
 | Path | What it is |
 |------|------------|
-| `index.html` | All screens (map, level intro, game, results), the cutscene layer, dialogs and the adventure picker |
+| `index.html` | All screens (title, load, new game, map, intro, game, results), the cutscene layer, and the dialogs (confirm, adventure picker, settings, pause) |
 | `src/` | The game (below) |
 | `stories/` | The story files (Markdown) |
 | `public/` | Files copied into the build as they are (create it for audio files) |
@@ -130,21 +139,25 @@ Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 
 | File | What it does |
 |------|--------------|
-| `main.js` | Screens and flow: map, story steps, level intro, round, miss hints, results, picker |
+| `main.js` | Screens and flow: title, load and new game, settings and pause, map and story steps, intro, round, miss hints, results, picker |
 | **`game/`** | **Rules and data, no DOM** |
 | `game/facts.js` | All facts per operation, and the fact set each level draws from |
-| `game/levels.js` | Level table (fact set per level), timer length, pass mark, stars |
+| `game/levels.js` | Level table (fact set per level; story levels are untimed), slow-answer threshold, pass mark, stars |
+| `game/quests.js` | The four bonus quests: their fact sets, three timed stops (10, 6, 3 s), quest 4's random level set |
+| `game/saves.js` | The twelve preset names (each with an avatar) and the four save slots |
 | `game/round.js` | Deck building (with repeats for small fact sets), scoring, personal bests, unlocking |
-| `game/weights.js` | Extra-practice weights (shared by all adventures) and weighted picking |
-| `game/storage.js` | `localStorage` record (version 3, per adventure) under `mathFacts.v1`, with upgrades from versions 1 and 2 |
+| `game/weights.js` | Extra-practice weights (per save, shared by its adventures) and weighted picking |
+| `game/storage.js` | `localStorage` record (version 4: device settings and four save slots, each with its adventures) under `mathFacts.v1`, progress percentage, and upgrades from versions 1–3 (an old record becomes slot 1) |
 | `game/strategies.js` | Which strategy a level teaches and which one fits a fact; hint numbers |
 | `game/pacing.js` | Typing speeds and reading holds (shared by the game and the story build) |
 | **`ui/`** | **What's on screen** |
-| `ui/worldmap.js` | The adventure map: world, path, fog, camera, drag to look back, travel animation |
+| `ui/worldmap.js` | The adventure map: world, path and bonus branches, fog, camera, drag to look back, travel, branch reveal and player icon moves |
+| `ui/menus.js` | Title screen guides, save slot tiles and the name grid |
+| `ui/avatars.js` | The twelve preset avatars (SVG) |
 | `ui/cutscene.js` | The cutscene player: panels, poses, props, typed bubbles, beats, skip |
 | `ui/typewriter.js` | Typewriter text in reading order, with a full copy for screen readers |
 | `ui/visuals.js` | Animated strategy pictures (number line, twins, ten-frames, add ten/nine, make ten, trick cards) |
-| `ui/art.js` | SVG icons and the guide face kit |
+| `ui/art.js` | SVG icons (pause, gear, home, music…) and the guide face kit |
 | **`audio/`** | |
 | `audio/music.js` | Generated music per adventure (map, levels, cutscene moods, results sting) |
 | `audio/audio.js` | Web Audio sound effects; ducks the music under effects |
@@ -167,9 +180,14 @@ adventure's `music` field. To use a recorded track instead, add the file
 under `public/` (e.g. `public/audio/undersea/map.mp3`) and name it, without
 `public/`, in that adventure's `music.files`, e.g.
 `files: { map: 'audio/undersea/map.mp3' }`. Track ids are
-`map`, `level1`…`level9` and the cutscene moods `mystery`, `happy`,
-`adventure`, `tense` and `triumph`. If a file is missing or fails to load,
-the generated track plays.
+`map`, `level1`…`level9`, the quest loops `quest1s1`…`quest4s3` (quest, stop)
+and the cutscene moods `mystery`, `happy`, `adventure`, `tense` and
+`triumph`. The shared title theme (title, load, new game and settings screens)
+is `TITLE_MUSIC` in `src/audio/music.js`, with its own `files: { title }`. If a
+file is missing or fails to load, the generated track plays.
+
+The settings screen's Music and Sound effects switches, and the quick mute
+button, are device settings saved in the record, shared by all four saves.
 
 ## Extending
 

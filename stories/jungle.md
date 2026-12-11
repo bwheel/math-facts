@@ -316,3 +316,283 @@ pose: cheer
 beat: hop
 
 Thank you, adventurer! You helped wake up the whole jungle.
+
+# Quest 1
+name: Firefly Round-Up
+icon: 🫙
+
+# Quest 1 Opening
+music: mystery
+
+## Panel
+backdrop: grass
+pose: surprised
+props: firefly-jar:enter
+
+Look, adventurer! The fireflies are blinking in the tall grass.
+
+## Panel
+backdrop: grass
+pose: thinking
+props: firefly-jar:glow
+
+The sun goes down soon. Let's gather them, so they can light our way home.
+
+## Panel
+backdrop: grass
+pose: cheer
+props: firefly-jar
+beat: swing-across
+
+Each quick answer catches a firefly. Let's go, adventurer!
+
+# Quest 1 Stop 1
+intro: The first fireflies are blinking. Catch them!
+pass: We caught the first fireflies!
+retry: They flew into the grass. Let's try again, adventurer!
+
+# Quest 1 Stop 2
+intro: The sun is getting low! Hurry!
+pass: Our jar is glowing brighter!
+retry: Some fireflies got away. Let's try again!
+
+# Quest 1 Stop 3
+intro: The sun is almost down! Last fireflies, quick!
+pass: Our jar is full of light!
+retry: It got too dark to see. Let's try again, adventurer!
+
+# Quest 1 Ending
+music: happy
+unlocks: firefly-jar
+
+## Panel
+backdrop: grass
+pose: cheer
+props: firefly-jar:glow
+
+Look at our firefly jar! It glows like a little moon.
+
+## Panel
+backdrop: grass
+pose: happy
+props: firefly-jar:glow
+
+Now everyone can find their way home in the dark. Then we let them go!
+
+## Panel
+backdrop: grass
+pose: happy
+props: firefly-jar
+beat: hop
+
+You are so quick, adventurer. Even the fireflies think so!
+
+# Quest 2
+name: Raft Run
+icon: 🛶
+
+# Quest 2 Opening
+music: adventure
+
+## Panel
+backdrop: waterfall
+pose: happy
+props: raft:enter
+
+Look what I built! A raft for the river under the waterfall.
+
+## Panel
+backdrop: waterfall
+pose: surprised
+props: raft:float
+
+The river is very fast here. We must steer quickly past the rocks!
+
+## Panel
+backdrop: waterfall
+pose: cheer
+props: raft
+beat: swing-across
+
+Quick answers help us steer. Hold on tight, adventurer!
+
+# Quest 2 Stop 1
+intro: Here we go! Steer past the first rocks!
+pass: Splash! We passed the first rocks!
+retry: We bumped a rock. Let's try again, adventurer!
+
+# Quest 2 Stop 2
+intro: The water is getting faster! Steer quick!
+pass: We are flying down the river!
+retry: The raft spun around. Let's try again!
+
+# Quest 2 Stop 3
+intro: The biggest rapids are next! Steer fast!
+pass: We made it down the whole river!
+retry: Splash! We tipped over. Let's try again, adventurer!
+
+# Quest 2 Ending
+music: happy
+unlocks: raft
+
+## Panel
+backdrop: waterfall
+pose: cheer
+props: raft:bounce
+
+Woo-hoo! We rode the whole river and stayed on the raft!
+
+## Panel
+backdrop: waterfall
+pose: happy
+props: raft:float, log-bridge
+
+Let's tie the raft near the waterfall. Then we can ride again someday.
+
+## Panel
+backdrop: waterfall
+pose: happy
+props: raft
+beat: hop
+
+You steered just like a real river captain, adventurer!
+
+# Quest 3
+name: Tile Trail
+icon: 🔆
+
+# Quest 3 Opening
+music: mystery
+
+## Panel
+backdrop: temple
+pose: thinking
+props: temple-door:enter
+
+Look, adventurer! There is a secret room behind the temple door.
+
+## Panel
+backdrop: temple
+pose: surprised
+props: glowing-tiles:enter
+
+The floor tiles glow, then flip back. We must step on them fast!
+
+## Panel
+backdrop: temple
+pose: cheer
+props: glowing-tiles:glow
+beat: hop
+
+Each quick answer is one safe step. Let's cross the tile trail!
+
+# Quest 3 Stop 1
+intro: The first tiles are glowing. Step quick!
+pass: We crossed the first glowing tiles!
+retry: The tiles flipped back. Let's try again, adventurer!
+
+# Quest 3 Stop 2
+intro: These tiles flip faster! Step, step!
+pass: We are halfway across the room!
+retry: Oops, a dark tile. Let's try again!
+
+# Quest 3 Stop 3
+intro: The last tiles flip super fast! Ready?
+pass: We crossed the whole tile trail!
+retry: The tiles flipped too fast. Let's try again, adventurer!
+
+# Quest 3 Ending
+music: happy
+unlocks: glowing-tiles
+
+## Panel
+backdrop: temple
+pose: cheer
+props: glowing-tiles:glow
+
+We did it! Now all the tiles glow at the same time.
+
+## Panel
+backdrop: temple
+pose: happy
+props: glowing-tiles:glow, temple-door
+
+The tiles make a bright path. Now nobody gets lost in the temple.
+
+## Panel
+backdrop: temple
+pose: happy
+props: glowing-tiles
+beat: swing-across
+
+Your quick math lit up the whole room, adventurer!
+
+# Quest 4
+name: Drum Circle
+icon: 🥁
+
+# Quest 4 Opening
+music: happy
+
+## Panel
+backdrop: sunrise
+pose: cheer
+props: drum-circle:enter
+
+The jungle animals want to play drums with us, adventurer!
+
+## Panel
+backdrop: sunrise
+pose: thinking
+props: toucan:enter, drum-circle
+
+Toucan: Each of us plays a beat. Can you keep up with us all?
+
+## Panel
+backdrop: sunrise
+pose: cheer
+props: drum:enter
+beat: hop
+
+Quick answers keep the beat. Let's drum together, adventurer!
+
+# Quest 4 Stop 1
+intro: This time it's {set}! Boom, boom, keep the beat!
+pass: Boom! The first beat is done!
+retry: We lost the beat. Let's try again, adventurer!
+
+# Quest 4 Stop 2
+intro: Now it's {set}! The toucan plays faster!
+pass: Tap, tap! We kept up with the toucan!
+retry: The beat got away. Let's try again!
+
+# Quest 4 Stop 3
+intro: This time it's {set}! Everyone plays together, fast!
+pass: What a jungle drum circle!
+retry: Too fast this time. Let's try again, adventurer!
+
+# Quest 4 Ending
+music: triumph
+unlocks: drum-circle
+
+## Panel
+backdrop: sunrise
+pose: cheer
+props: drum-circle:glow
+
+We kept up with every beat! The whole jungle is dancing.
+
+## Panel
+backdrop: sunrise
+pose: happy
+props: toucan:bounce, drum-circle
+
+Toucan: You are the best drummers in the whole jungle!
+
+## Panel
+backdrop: sunrise
+pose: cheer
+props: drum:bounce, drum-circle
+beat: hop
+
+Boom, boom, hooray! Thank you for drumming with me, adventurer!

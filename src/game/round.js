@@ -2,6 +2,7 @@
 
 import { factsFor } from './facts.js';
 import { CARDS_PER_ROUND, PASS_CORRECT, nextLevel, starsFor } from './levels.js';
+import { nextQuestStop, questOpenedBy, stopsOf } from './quests.js';
 import { DEFAULT_WEIGHT, pickWeighted } from './weights.js';
 
 /**
@@ -91,7 +92,10 @@ export function isBetter(candidate, best) {
   return candidate.avgMs < best.avgMs;
 }
 
-/** Records a finished round into one adventure's progress (mutates it). */
+/**
+ * Records a finished round (a level or a quest stop) into one adventure's
+ * progress (mutates it).
+ */
 export function applyResult(progress, level, summary) {
   progress.levels[level.id] ??= { stars: 0, best: null, plays: 0 };
   const rec = progress.levels[level.id];
@@ -105,20 +109,28 @@ export function applyResult(progress, level, summary) {
   const newBest = isBetter(candidate, prevBest);
   if (newBest) rec.best = candidate;
 
-  // Unlock the next level, and any passed levels after it up to the first
-  // one not passed yet (an upgraded record can have stars further along).
+  const unlock = (stop) => {
+    if (progress.unlocked.includes(stop.id)) return false;
+    progress.unlocked.push(stop.id);
+    return true;
+  };
+
   let unlocked = null;
-  const next = nextLevel(level.id);
-  if (summary.passed) {
+  let quest = null; // the bonus quest this pass opened
+  const next = level.kind === 'quest' ? nextQuestStop(level.id) : nextLevel(level.id);
+  if (summary.passed && level.kind === 'quest') {
+    if (next && unlock(next)) unlocked = next;
+  } else if (summary.passed) {
+    // Unlock the next level, and any passed levels after it up to the first
+    // one not passed yet (an upgraded record can have stars further along).
     for (let n = next; n; n = nextLevel(n.id)) {
-      if (!progress.unlocked.includes(n.id)) {
-        progress.unlocked.push(n.id);
-        unlocked ??= n;
-      }
+      if (unlock(n)) unlocked ??= n;
       if (!((progress.levels[n.id]?.stars ?? 0) > 0)) break;
     }
+    const q = questOpenedBy(level.id);
+    if (q && unlock(stopsOf(q.num)[0])) quest = q;
   }
 
   const firstPass = summary.passed && prevStars === 0;
-  return { prevStars, prevBest, newBest, best: rec.best, unlocked, next, firstPass };
+  return { prevStars, prevBest, newBest, best: rec.best, unlocked, quest, next, firstPass };
 }

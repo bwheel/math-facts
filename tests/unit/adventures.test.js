@@ -6,9 +6,10 @@ import { test } from 'vitest';
 
 import { allFacts, factsFor, makeAdditionFact } from '../../src/game/facts.js';
 import { LEVELS } from '../../src/game/levels.js';
-import { MUSIC_MOODS, compileTrack, parseMelody, trackSpec, SCALES } from '../../src/audio/music.js';
+import { LEADS, MUSIC_MOODS, TITLE_MUSIC, compileTrack, parseMelody, trackSpec, SCALES } from '../../src/audio/music.js';
 import { CPS, holdMs, panelMs, sentenceCount, typingMs, wordCount } from '../../src/game/pacing.js';
-import { SCENE_IDS, sceneAfter } from '../../src/game/storage.js';
+import { QUEST_SCENE_IDS, SCENE_IDS, sceneAfter } from '../../src/game/storage.js';
+import { QUESTS, QUEST_STOPS } from '../../src/game/quests.js';
 import { STORIES, STRATEGY_TEXT } from '../../src/story/stories.gen.js';
 import {
   BEST_ORDER,
@@ -168,6 +169,36 @@ test('melodies parse and every track compiles for every adventure', () => {
   assert.equal(leads.size, THEMES.length, 'each adventure has its own instruments and key');
 });
 
+test('quest loops are faster and brighter than level loops, and speed up at each stop', () => {
+  for (const t of THEMES) {
+    const level = trackSpec(t.music, 'level1');
+    for (const q of QUESTS) {
+      const stops = [1, 2, 3].map((s) => trackSpec(t.music, `quest${q.num}s${s}`));
+      for (const spec of stops) {
+        assert.ok(compileTrack(spec).length >= 8);
+        assert.ok(spec.bpm > t.music.levelBpm, `${t.id} quest ${q.num}: faster than the level loops`);
+        assert.deepEqual(spec.scale, SCALES.major, 'bright: a major scale');
+      }
+      assert.ok(stops[0].bpm < stops[1].bpm && stops[1].bpm < stops[2].bpm, 'tempo steps up per stop');
+    }
+    assert.ok(trackSpec(t.music, 'quest1s1').volume <= trackSpec(t.music, 'map').volume, 'light, like the level loops');
+    assert.ok(level.bpm > 0);
+    assert.equal(new Set(QUESTS.map((q) => trackSpec(t.music, `quest${q.num}s1`).melody)).size, 4, `${t.id}: four quest loops`);
+  }
+});
+
+test('the shared title theme passes its melody through all six lead instruments', () => {
+  const spec = trackSpec(TITLE_MUSIC, 'title');
+  const c = compileTrack(spec);
+  const insts = new Set(
+    c.events
+      .flat()
+      .filter((e) => e.voice === 'lead')
+      .map((e) => e.inst),
+  );
+  assert.deepEqual([...insts].sort(), [...LEADS].sort());
+});
+
 // ---------------------------------------------------------------- story build
 
 test('the story files build without errors, and the tests use a fresh build', () => {
@@ -225,6 +256,39 @@ test('the story build fails with clear messages', () => {
   }
 });
 
+test('the story build checks quests', () => {
+  /** @type {[string, RegExp][]} */
+  const cases = [
+    [okStory.replace(/# Quest 2 Stop 3[\s\S]*?(?=# Quest 2 Ending)/, ''), /missing scene "Quest 2 Stop 3"/],
+    [okStory.replace(/# Quest 3 Opening[\s\S]*?(?=# Quest 3 Stop 1)/, ''), /missing scene "Quest 3 Opening"/],
+    [okStory.replace('name: Seahorse Race\n', ''), /"Quest 1" needs a "name:" line/],
+    [okStory.replace('icon: 🦀\n', ''), /"Quest 2" needs a "icon:" line/],
+    [okStory.replace('name: Echo Song', 'name: The Very Long Echo Song'), /quest name .* is over 4 words/],
+    [okStory.replace('unlocks: shell-pile\n', ''), /"quest2ending" needs an "unlocks:" map prop/],
+    [okStory.replace('intro: Ready to race, adventurer? Swim fast!', "intro: This time it's {set}!"), /"\{set\}" can't be used here/],
+    [
+      okStory.replace(
+        /(# Quest 1 Opening\nmusic: adventure\n)/,
+        '$1\n## Panel\npose: happy\n\nOne more panel to read.\n\n## Panel\npose: happy\n\nAnd one more panel.\n',
+      ),
+      /"quest1opening" has 5 panels \(needs 3–4\)/,
+    ],
+  ];
+  for (const [text, pattern] of cases) {
+    assert.notEqual(text, okStory, `${pattern}: the test edit applies`);
+    const errs = errorsFor(text);
+    assert.ok(
+      errs.some((e) => pattern.test(e)),
+      `${pattern}: ${errs.join(' | ') || 'no errors'}`,
+    );
+  }
+  const short = okStory.replace(
+    /# Quest 1 Ending[\s\S]*?(?=# Quest 2\n)/,
+    '# Quest 1 Ending\nmusic: happy\nunlocks: kelp-flags\n\n## Panel\n\nYay!\n\n## Panel\n\nYay!\n\n## Panel\n\nYay!\n\n',
+  );
+  assert.ok(errorsFor(short).some((e) => /"quest1ending" lasts about \d+s \(needs 30–60s\)/.test(e)));
+});
+
 test('the story build checks cutscene length', () => {
   const short = okStory.replace(
     /# After 1[\s\S]*?(?=# Level 2)/,
@@ -259,6 +323,41 @@ test('every adventure has a full story', () => {
     assert.equal(new Set(LEVELS.map((l) => s.scenes[sceneAfter(l)].unlocks)).size, 9, `${t.id}: a different prop at each stop`);
     assert.equal(SCENE_IDS.length, 10, 'opening, after 1–8 and the ending');
     assert.ok(/adventurer/.test(JSON.stringify(s)), 'the guide calls the player "adventurer"');
+  }
+});
+
+/** The quest names and icons in the spec, per adventure. */
+const QUEST_NAMES = {
+  undersea: ['🏁 Seahorse Race', '🦀 Shell Sort', '🎵 Echo Song', '✨ Glow Relay'],
+  space: ['📦 Docking Drill', '🏁 Rover Rally', '💎 Crystal Catch', '🌠 Star Shower'],
+  dinosaurs: ['💨 Dragonfly Dash', '🪷 Lily Pad Hop', '📣 Echo Game', '💃 Stomp Dance'],
+  jungle: ['🫙 Firefly Round-Up', '🛶 Raft Run', '🔆 Tile Trail', '🥁 Drum Circle'],
+  rainbow: ['🥕 Bunny Hop Race', '🔔 Crystal Chimes', '🧺 Wish Catch', '🎨 Cloud Painting'],
+  construction: ['☔ Rain Race', '🧱 Brick Tower Challenge', '🛗 Elevator Express', '💡 Festival Lights'],
+};
+
+test('every adventure has four bonus quests with their own stories', () => {
+  for (const t of THEMES) {
+    const s = STORIES[t.id];
+    assert.deepEqual(
+      QUESTS.map((q) => `${s.scenes[`quest${q.num}`].icon} ${s.scenes[`quest${q.num}`].name}`),
+      QUEST_NAMES[t.id],
+      t.id,
+    );
+    for (const id of QUEST_SCENE_IDS) {
+      const sc = s.scenes[id];
+      assert.ok(sc.panels.length >= 3 && sc.panels.length <= 4, `${t.id} ${id}: 3–4 panels`);
+      assert.ok(sc.ms >= 30000 && sc.ms <= 60000, `${t.id} ${id}: half a minute to a minute`);
+    }
+    const chapterProps = new Set(LEVELS.map((l) => s.scenes[sceneAfter(l)].unlocks));
+    const questProps = QUESTS.map((q) => s.scenes[`quest${q.num}ending`].unlocks);
+    assert.equal(new Set(questProps).size, 4, `${t.id}: a prop for each quest`);
+    for (const id of questProps) assert.ok(!chapterProps.has(id), `${t.id}: quest prop ${id} is its own`);
+    for (const stop of QUEST_STOPS) {
+      const lines = s.scenes[`quest${stop.quest}stop${stop.stop}`];
+      for (const key of ['intro', 'pass', 'retry']) assert.ok(lines[key], `${t.id} ${stop.id} ${key}`);
+      if (stop.quest !== 4) assert.ok(!lines.intro.includes('{set}'), `${t.id} ${stop.id}`);
+    }
   }
 });
 
@@ -297,6 +396,15 @@ test('every adventure provides its guide, map, props and music', () => {
     assert.ok(/^#[0-9a-f]{6}$/i.test(m.fog), `${where}: fog color`);
     assert.equal(typeof m.world(), 'string', `${where}: world art`);
     if (m.labels) assert.ok(m.labels.length === LEVELS.length && m.labels.every((s) => s === 'left' || s === 'right'));
+    assert.equal(m.quests.length, QUESTS.length, `${where}: four quest branches`);
+    for (const b of m.quests) {
+      assert.equal(b.stops.length, 3, `${where}: three stops per branch`);
+      for (const [x, y] of [...b.stops, ...(b.via ?? []).flat(), ...(b.prop ? [b.prop] : [])]) {
+        assert.ok(x >= 0 && x <= w && y >= 0 && y <= h, `${where}: branch point ${x},${y} inside the world`);
+      }
+      if (b.via) assert.ok(b.via.length <= 3);
+      if (b.labels) assert.ok(b.labels.length === 3 && b.labels.every((s) => s === 'left' || s === 'right'));
+    }
 
     const s = t.story;
     for (const [id, art] of Object.entries(s.props)) assert.ok(art.length > 40, `${where}: prop ${id}`);

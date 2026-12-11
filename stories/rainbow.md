@@ -325,3 +325,283 @@ props: full-rainbow:grow
 beat: hop
 
 Gloom gave back purple and all the colors. Our rainbow is whole again. Thank you, adventurer!
+
+# Quest 1
+name: Bunny Hop Race
+icon: 🥕
+
+# Quest 1 Opening
+music: adventure
+
+## Panel
+backdrop: gray-1
+pose: happy
+props: bunny:enter
+
+Bunny: Luna! Do you want to race me down Bunny Hill? It's super fun!
+
+## Panel
+backdrop: gray-1
+pose: surprised
+props: bunny, carrot-line:enter
+
+A race! Look, there is a carrot finish line at the bottom.
+
+## Panel
+backdrop: gray-1
+pose: cheer
+props: bunny:bounce
+beat: gallop-across
+
+Quick answers make my hooves gallop fast. Let's race, adventurer!
+
+# Quest 1 Stop 1
+intro: Ready, set, hop! Down the hill we go!
+pass: We hopped past the first flowers!
+retry: The bunny hopped ahead. Let's race again, adventurer!
+
+# Quest 1 Stop 2
+intro: The hill is getting steep! Faster!
+pass: We are right beside the bunny!
+retry: We rolled in the grass. Let's race again!
+
+# Quest 1 Stop 3
+intro: The carrot finish line is close! Go, go!
+pass: We crossed the finish line!
+retry: The bunny won by a whisker. Let's race again, adventurer!
+
+# Quest 1 Ending
+music: happy
+unlocks: carrot-line
+
+## Panel
+backdrop: gray-1
+pose: cheer
+props: carrot-line:glow
+
+We won the race! That was the bounciest race ever, adventurer.
+
+## Panel
+backdrop: gray-1
+pose: happy
+props: bunny:bounce, carrot-line
+
+Bunny: You are so fast! Let's keep the carrots here for next time.
+
+## Panel
+backdrop: gray-1
+pose: happy
+props: carrot-line
+beat: hop
+
+Racing with you makes my heart sparkle, adventurer!
+
+# Quest 2
+name: Crystal Chimes
+icon: 🔔
+
+# Quest 2 Opening
+music: mystery
+
+## Panel
+backdrop: gray-3
+pose: surprised
+props: chimes:enter
+
+Listen! Do you hear that, adventurer? The crystal chimes are singing.
+
+## Panel
+backdrop: gray-3
+pose: thinking
+props: chimes, crystals:glow
+
+Their song fades fast. We must ring them before it stops!
+
+## Panel
+backdrop: gray-3
+pose: cheer
+props: chimes:bounce
+beat: hop
+
+Each quick answer rings a chime. Let's make music, adventurer!
+
+# Quest 2 Stop 1
+intro: Ring the first chimes! Ding, ding!
+pass: Ding! The first chimes are ringing!
+retry: The song faded away. Let's try again, adventurer!
+
+# Quest 2 Stop 2
+intro: The song is fading faster! Ring quick!
+pass: The cave is full of music!
+retry: Some chimes went quiet. Let's try again!
+
+# Quest 2 Stop 3
+intro: The last chimes! Ring them all, fast!
+pass: Every chime is ringing!
+retry: The song stopped too soon. Let's try again, adventurer!
+
+# Quest 2 Ending
+music: happy
+unlocks: chimes
+
+## Panel
+backdrop: gray-3
+pose: cheer
+props: chimes:glow
+
+Ding, ding, ding! Every crystal chime is ringing at once.
+
+## Panel
+backdrop: gray-3
+pose: happy
+props: chimes, crystals:glow
+
+The cave sounds so happy. Even the walls are sparkling now.
+
+## Panel
+backdrop: gray-3
+pose: happy
+props: chimes
+beat: hop
+
+Thank you, adventurer. You make beautiful music with math!
+
+# Quest 3
+name: Wish Catch
+icon: 🧺
+
+# Quest 3 Opening
+music: mystery
+
+## Panel
+backdrop: night
+pose: surprised
+props: yellow-stars:enter
+
+Look up, adventurer! Wish stars are falling from the sky!
+
+## Panel
+backdrop: night
+pose: thinking
+props: star-basket:enter
+
+If we catch them in this basket, every friend can make a wish.
+
+## Panel
+backdrop: night
+pose: cheer
+props: star-basket:bounce
+beat: hop
+
+Each quick answer catches a star. Let's catch them all, adventurer!
+
+# Quest 3 Stop 1
+intro: The first wish stars are falling. Catch!
+pass: We caught the first wish stars!
+retry: The stars fell past the basket. Let's try again, adventurer!
+
+# Quest 3 Stop 2
+intro: More stars! They are falling faster!
+pass: Our basket is getting full!
+retry: Some stars slipped by. Let's try again!
+
+# Quest 3 Stop 3
+intro: A big star shower! Catch them fast!
+pass: We caught every wish star!
+retry: The stars fell too fast. Let's try again, adventurer!
+
+# Quest 3 Ending
+music: happy
+unlocks: star-basket
+
+## Panel
+backdrop: night
+pose: cheer
+props: star-basket:glow
+
+Our basket is full of wish stars! They glow so bright.
+
+## Panel
+backdrop: night
+pose: happy
+props: star-basket, yellow-stars:glow
+
+Now every friend in the clouds can make a special wish.
+
+## Panel
+backdrop: night
+pose: happy
+props: star-basket
+beat: fly-up
+
+Do you know my wish? More fun with you, adventurer!
+
+# Quest 4
+name: Cloud Painting
+icon: 🎨
+
+# Quest 4 Opening
+music: happy
+
+## Panel
+backdrop: bright
+pose: happy
+props: gloom-happy:enter
+
+Gloom: Luna, can we paint the clouds? I want them to be every color!
+
+## Panel
+backdrop: bright
+pose: cheer
+props: gloom-happy, painted-clouds:enter
+
+What a fun idea! Let's paint the clouds together, adventurer.
+
+## Panel
+backdrop: bright
+pose: happy
+props: painted-clouds:bounce
+beat: fly-up
+
+Each quick answer is a brush stroke. Let's paint, adventurer!
+
+# Quest 4 Stop 1
+intro: This time it's {set}! Paint the first cloud!
+pass: The first cloud is pink and gold!
+retry: The paint dripped away. Let's try again, adventurer!
+
+# Quest 4 Stop 2
+intro: Now it's {set}! Paint faster, the clouds are moving!
+pass: Two clouds are bright and colorful!
+retry: The cloud floated off. Let's try again!
+
+# Quest 4 Stop 3
+intro: This time it's {set}! The biggest cloud of all!
+pass: Every cloud is painted!
+retry: We ran out of paint. Let's try again, adventurer!
+
+# Quest 4 Ending
+music: triumph
+unlocks: painted-clouds
+
+## Panel
+backdrop: bright
+pose: cheer
+props: painted-clouds:glow
+
+Look at the sky! Every cloud has rainbow colors now.
+
+## Panel
+backdrop: bright
+pose: happy
+props: gloom-happy:bounce, painted-clouds
+
+Gloom: Thank you! This is the happiest day of my whole life!
+
+## Panel
+backdrop: bright
+pose: cheer
+props: painted-clouds, full-rainbow:glow
+beat: hop
+
+You are a true rainbow artist, adventurer! Let's paint again soon.

@@ -320,3 +320,279 @@ props: bolt-family
 beat: spin
 
 Now it's time for a space party! You are a super star, adventurer!
+
+# Quest 1
+name: Docking Drill
+icon: 📦
+
+# Quest 1 Opening
+music: adventure
+
+## Panel
+pose: surprised
+props: station:enter
+action: station-spins
+
+Beep beep! The space station is calling us on the radio, adventurer.
+
+## Panel
+pose: thinking
+props: station, supply-pods:enter
+
+Robot Friend: Our supply pods are floating away! Can you help us dock them?
+
+## Panel
+pose: cheer
+props: supply-pods:bounce, station
+beat: fly-across
+
+Each quick answer docks one pod, adventurer. Let's beat the clock!
+
+# Quest 1 Stop 1
+intro: The first pods are drifting close. Dock them!
+pass: Click! The first pods are docked!
+retry: A pod floated past us. Let's try again, adventurer!
+
+# Quest 1 Stop 2
+intro: More pods are coming! Faster, adventurer!
+pass: Half of the pods are home!
+retry: The pods spun away. Let's try again!
+
+# Quest 1 Stop 3
+intro: The last pods are zooming by! Dock them fast!
+pass: Every pod is docked and safe!
+retry: So close! One pod got away. Let's try again, adventurer!
+
+# Quest 1 Ending
+music: happy
+unlocks: supply-pods
+
+## Panel
+pose: cheer
+props: supply-pods:glow, station
+
+All the pods are docked! The station is full of supplies now.
+
+## Panel
+pose: happy
+props: station:spin, supply-pods
+
+Robot Friend: Thank you, Bolt! Thank you, adventurer! You are great at docking.
+
+## Panel
+pose: happy
+props: supply-pods
+beat: rocket-wobble
+
+That was a fun drill. My robot circuits are buzzing with joy!
+
+# Quest 2
+name: Rover Rally
+icon: 🏁
+
+# Quest 2 Opening
+music: adventure
+
+## Panel
+backdrop: mars
+pose: happy
+props: rover:enter
+
+Rover: Hey, Bolt! Do you want to race me across the red dunes?
+
+## Panel
+backdrop: mars
+pose: surprised
+props: rover, rally-flag:enter
+
+A rally race on Mars? Look, the finish flag is way over there!
+
+## Panel
+backdrop: mars
+pose: cheer
+props: rover:bounce
+beat: fly-across
+
+Quick answers make my rocket boots go zoom. Let's race, adventurer!
+
+# Quest 2 Stop 1
+intro: Ready, set, rally! Zoom over the first dune!
+pass: We flew over the first dune!
+retry: Our boots got stuck in the sand. Let's race again!
+
+# Quest 2 Stop 2
+intro: Red dust everywhere! Keep going fast!
+pass: We are right next to the rover!
+retry: The rover zoomed ahead. Let's race again, adventurer!
+
+# Quest 2 Stop 3
+intro: The finish flag is close! Full speed!
+pass: We crossed the finish line!
+retry: The rover just beat us. Let's race again, adventurer!
+
+# Quest 2 Ending
+music: happy
+unlocks: rally-flag
+
+## Panel
+backdrop: mars
+pose: cheer
+props: rally-flag:glow
+
+We won the rally! What a bumpy, dusty, fun race that was.
+
+## Panel
+backdrop: mars
+pose: happy
+props: rover:bounce, rally-flag
+
+Rover: Great race! Let's leave the flag here, so we always remember it.
+
+## Panel
+backdrop: mars
+pose: happy
+props: rally-flag
+beat: hop
+
+You are the speediest math racer on all of Mars, adventurer!
+
+# Quest 3
+name: Crystal Catch
+icon: 💎
+
+# Quest 3 Opening
+music: mystery
+
+## Panel
+backdrop: rings
+pose: surprised
+props: crystal:enter
+action: crystal-shines
+
+Whoa! The ring crystals are spinning out into space, adventurer!
+
+## Panel
+backdrop: rings
+pose: thinking
+props: crystal:spin, crystal-stack:enter
+
+If we catch them fast, we can stack them up. Then they won't drift away.
+
+## Panel
+backdrop: rings
+pose: cheer
+props: crystal-stack:bounce
+beat: fly-across
+
+Each quick answer catches a crystal. Let's catch them all, adventurer!
+
+# Quest 3 Stop 1
+intro: Here come the first crystals. Catch them!
+pass: We caught the first sparkly crystals!
+retry: The crystals spun away. Let's try again, adventurer!
+
+# Quest 3 Stop 2
+intro: They are spinning faster now! Quick!
+pass: Our crystal stack is getting tall!
+retry: Some crystals slipped by. Let's try again!
+
+# Quest 3 Stop 3
+intro: The last crystals are zooming! Catch them fast!
+pass: We caught every crystal!
+retry: A crystal drifted off. Let's try again, adventurer!
+
+# Quest 3 Ending
+music: happy
+unlocks: crystal-stack
+
+## Panel
+backdrop: rings
+pose: cheer
+props: crystal-stack:glow
+
+Look at our crystal stack! It sparkles in every color.
+
+## Panel
+backdrop: rings
+pose: happy
+props: crystal-stack, crystal:glow
+
+Now the crystals can't drift away. The planet's rings will stay so pretty.
+
+## Panel
+backdrop: rings
+pose: happy
+props: crystal-stack
+beat: rocket-wobble
+
+Thank you for your super quick thinking, adventurer. Beep boop, hooray!
+
+# Quest 4
+name: Star Shower
+icon: 🌠
+
+# Quest 4 Opening
+music: happy
+
+## Panel
+backdrop: home
+pose: happy
+props: bolt-family:enter
+
+My robot family is having a big party tonight. You are invited, adventurer!
+
+## Panel
+backdrop: home
+pose: thinking
+props: bolt-family, shooting-stars:enter
+
+Robot Mom: Can you light up shooting stars for the party? It would be so pretty!
+
+## Panel
+backdrop: home
+pose: cheer
+props: shooting-stars:glow
+beat: blast-off
+
+Each quick answer lights a star. Let's make a star shower, adventurer!
+
+# Quest 4 Stop 1
+intro: This time it's {set}! Light the first stars!
+pass: The first shooting stars zoom by!
+retry: The stars fizzled out. Let's try again, adventurer!
+
+# Quest 4 Stop 2
+intro: Now it's {set}! More stars, quick!
+pass: The sky is full of sparkles!
+retry: Some stars didn't light. Let's try again!
+
+# Quest 4 Stop 3
+intro: This time it's {set}! The biggest star shower yet!
+pass: What a star shower!
+retry: The party sky is still dark. Let's try again, adventurer!
+
+# Quest 4 Ending
+music: triumph
+unlocks: shooting-stars
+
+## Panel
+backdrop: home
+pose: cheer
+props: shooting-stars:glow
+
+Look up! Shooting stars are zooming all over the sky.
+
+## Panel
+backdrop: home
+pose: happy
+props: bolt-family:bounce, shooting-stars
+
+Robot Mom: This is the best party ever! Thank you, adventurer!
+
+## Panel
+backdrop: home
+pose: cheer
+props: shooting-stars:float
+beat: blast-off
+
+You lit up the whole galaxy, adventurer. Beep beep, hooray for you!

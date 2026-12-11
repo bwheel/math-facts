@@ -19,10 +19,41 @@
 <body data-theme="undersea">
   <div id="scene" class="scene" aria-hidden="true"></div>
 
-  <button id="mute-btn" class="icon-btn mute-btn" type="button" aria-pressed="false" aria-label="Mute sound"></button>
-  <button id="timer-btn" class="icon-btn timer-btn" type="button" aria-pressed="true" aria-label="Timer is on. Turn timer off"></button>
+  <button id="mute-btn" class="icon-btn mute-btn" type="button" aria-pressed="false" aria-label="Sound is on. Mute all sound"></button>
 
   <main>
+    <!-- Title screen -->
+    <section id="screen-title" class="screen screen-title menu-screen" hidden aria-labelledby="title-heading">
+      <div class="title-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <h1 class="game-title" id="title-heading"><span>Math Facts</span> <span>Adventures</span></h1>
+      <div class="title-guides" id="title-guides" aria-hidden="true"></div>
+      <nav class="title-menu" id="title-menu" aria-label="Main menu">
+        <button id="title-new" class="big-btn menu-btn btn-new" type="button"></button>
+        <button id="title-load" class="big-btn menu-btn btn-load" type="button"></button>
+        <button id="title-settings" class="big-btn menu-btn btn-settings" type="button"></button>
+      </nav>
+    </section>
+
+    <!-- Load -->
+    <section id="screen-load" class="screen screen-load menu-screen" hidden aria-labelledby="load-title">
+      <div class="menu-head">
+        <button id="load-back" class="icon-btn" type="button" aria-label="Back"></button>
+        <h2 id="load-title">Load a game</h2>
+      </div>
+      <div class="slot-grid" id="load-slots"></div>
+    </section>
+
+    <!-- New game: pick a slot, then a name -->
+    <section id="screen-new" class="screen screen-new menu-screen" hidden aria-labelledby="new-title">
+      <div class="menu-head">
+        <button id="new-back" class="icon-btn" type="button" aria-label="Back"></button>
+        <h2 id="new-title">New game</h2>
+        <p class="step-tag" id="new-step"></p>
+      </div>
+      <div class="slot-grid" id="new-slots"></div>
+      <div class="name-grid" id="new-names" hidden></div>
+    </section>
+
     <!-- Adventure map -->
     <section id="screen-map" class="screen screen-map" hidden aria-labelledby="map-title">
       <div class="wm" id="world-map"></div>
@@ -32,17 +63,18 @@
           <h1 id="map-title">Math Facts Adventures</h1>
           <p class="subtitle" id="map-subtitle"></p>
         </div>
+        <div class="map-controls">
+          <button id="settings-btn" class="icon-btn" type="button" aria-label="Settings"></button>
+          <button id="home-btn" class="icon-btn" type="button" aria-label="Home: back to the title screen"></button>
+        </div>
         <div class="hello" id="hello" hidden></div>
       </header>
-      <footer class="map-footer">
-        <button id="reset-btn" class="text-btn" type="button">Reset progress</button>
-      </footer>
     </section>
 
     <!-- Level intro -->
     <section id="screen-intro" class="screen screen-intro" hidden aria-labelledby="intro-title">
       <div class="hud">
-        <button id="intro-back" class="icon-btn" type="button" aria-label="Back to the map"></button>
+        <button id="intro-pause" class="icon-btn pause-btn" type="button" aria-label="Pause"></button>
         <div class="level-tag" id="intro-level"></div>
       </div>
       <h2 class="sr-only" id="intro-title"></h2>
@@ -68,7 +100,7 @@
     <!-- Game -->
     <section id="screen-game" class="screen screen-game" hidden aria-label="Flash cards">
       <div class="hud">
-        <button id="quit-btn" class="icon-btn" type="button" aria-label="Back to the map"></button>
+        <button id="game-pause" class="icon-btn pause-btn" type="button" aria-label="Pause"></button>
         <div class="level-tag" id="game-level"></div>
         <ol class="pips" id="pips" aria-label="Cards"></ol>
         <div class="streak-badge" id="streak-badge" hidden><span aria-hidden="true">🔥</span><b id="streak-count">0</b></div>
@@ -183,10 +215,36 @@
   <dialog class="picker" id="picker" aria-labelledby="picker-title">
     <form method="dialog">
       <div class="picker-head">
+        <button class="icon-btn picker-back" id="picker-back" value="back" aria-label="Back: pick a different name" hidden></button>
         <h2 id="picker-title">Pick an adventure!</h2>
         <button class="icon-btn picker-close" id="picker-close" value="" aria-label="Close"></button>
       </div>
       <div class="picker-grid" id="picker-grid"></div>
+    </form>
+  </dialog>
+
+  <dialog class="settings" id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <div class="menu-head">
+        <button class="icon-btn" id="settings-back" value="" aria-label="Back"></button>
+        <h2 id="settings-title">Settings</h2>
+      </div>
+      <div class="switches">
+        <button type="button" class="switch" id="switch-music" role="switch" aria-checked="true"></button>
+        <button type="button" class="switch" id="switch-effects" role="switch" aria-checked="true"></button>
+      </div>
+      <button type="button" class="big-btn btn-reset" id="settings-reset" hidden></button>
+    </form>
+  </dialog>
+
+  <dialog class="pause" id="pause" aria-labelledby="pause-title">
+    <form method="dialog">
+      <h2 id="pause-title">Paused</h2>
+      <div class="pause-actions">
+        <button class="big-btn btn-resume" id="pause-resume" value="resume"></button>
+        <button class="big-btn btn-psettings" id="pause-settings" value="settings"></button>
+        <button class="big-btn btn-pmap" id="pause-map" value="map"></button>
+      </div>
     </form>
   </dialog>
 

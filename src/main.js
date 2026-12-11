@@ -1,19 +1,38 @@
 import { icons } from './ui/art.js';
-import { setMuted, setSoundFlavor, sfx, unlockAudio } from './audio/audio.js';
+import { setSoundFlavor, setSoundSettings, sfx, unlockAudio } from './audio/audio.js';
 import { playCutscene, POSE_CLASSES } from './ui/cutscene.js';
-import { LEVELS, PASS_CORRECT, TIMER_SECONDS, nextLevel } from './game/levels.js';
-import { playMusic, playSting } from './audio/music.js';
+import { LEVELS, PASS_CORRECT, nextLevel, slowAfterMs } from './game/levels.js';
+import { holdMusic, playMusic, playSting, playTitleMusic } from './audio/music.js';
 import { CPS } from './game/pacing.js';
 import { STREAK_MILESTONES, createPhrasePicker, phrasesFor } from './story/phrases.js';
 import { applyResult, buildDeck, summarize } from './game/round.js';
-import { SCENE_IDS, firstUnpassed, isPassed, loadProgress, resetAdventure, saveProgress, sceneAfter } from './game/storage.js';
+import {
+  QUEST_SCENE_IDS,
+  SCENE_IDS,
+  bonusPassed,
+  branchReady,
+  defaultAdventure,
+  firstUnpassed,
+  isPassed,
+  loadRecord,
+  newSave,
+  questDone,
+  questFrontier,
+  resetAdventure,
+  saveRecord,
+  sceneAfter,
+} from './game/storage.js';
+import { QUESTS, QUEST_STOPS, drawRandomLevel, getStop, nextQuestStop, questRound, stopsOf } from './game/quests.js';
+import { getPreset, takenPresets } from './game/saves.js';
 import { STORIES, STRATEGY_TEXT } from './story/stories.gen.js';
-import { INTRO_EXAMPLES, fillTemplate, hintPlan, hintStrategy, introKey, levelStrategy } from './game/strategies.js';
-import { THEMES, getTheme, stopFor } from './themes/index.js';
+import { fillTemplate, hintPlan, hintStrategy, introDemo, introTrick } from './game/strategies.js';
+import { DEFAULT_THEME_ID, THEMES, getTheme, stopFor } from './themes/index.js';
 import { showText, typeLines } from './ui/typewriter.js';
 import { playHintVisual, playIntroVisual } from './ui/visuals.js';
 import { DEFAULT_WEIGHT, updateWeight } from './game/weights.js';
 import { createWorldMap } from './ui/worldmap.js';
+import { arrowNav, nameGridHTML, slotTileHTML, titleGuidesHTML } from './ui/menus.js';
+import { avatarSVG } from './ui/avatars.js';
 
 const $ = (id) => document.getElementById(id);
 const LAST = LEVELS.length - 1;
@@ -21,23 +40,34 @@ const LAST = LEVELS.length - 1;
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let reducedMotion = motionQuery.matches;
 
-const progress = loadProgress();
-setMuted(progress.muted);
-let theme = getTheme(progress.adventure);
+// The device's record: settings plus four save slots.
+const record = loadRecord();
+setSoundSettings(record.settings);
+/** The save being played. */
+/** @type {ReturnType<typeof newSave> | null} */
+let cur = null;
+
+const lastPlayed = () => record.slots.filter(Boolean).sort((a, b) => b.played - a.played)[0] ?? null;
+let theme = getTheme(lastPlayed()?.adventure ?? DEFAULT_THEME_ID);
 let story = STORIES[theme.id];
 let nextPhrase = createPhrasePicker(phrasesFor(theme));
-/** The current adventure's progress. */
-const adv = () => progress.adventures[theme.id];
-/** The current adventure's map stop (name and icon) for a level. */
-const stop = (lvl) => stopFor(theme, lvl);
-const save = () => saveProgress(progress);
+/** The current adventure's progress in the current save. */
+const adv = () => cur.adventures[theme.id];
+const save = () => {
+  if (cur) cur.played = Date.now();
+  saveRecord(record);
+};
 
 const screens = {
+  title: $('screen-title'),
+  load: $('screen-load'),
+  new: $('screen-new'),
   map: $('screen-map'),
   intro: $('screen-intro'),
   game: $('screen-game'),
   results: $('screen-results'),
 };
+const MENU_SCREENS = new Set(['title', 'load', 'new']);
 let currentScreen = null;
 
 // While a cutscene or the map's story steps run, map buttons wait.
@@ -52,18 +82,44 @@ function replay(el, cls) {
   el.classList.add(cls);
 }
 
-const pending = new Set();
+// Round timers that the pause menu holds: each remembers its time left.
+const pending = new Map(); // id -> { fn, due, left, handle }
+let pendingId = 0;
+let paused = false;
 function later(fn, ms) {
-  const id = setTimeout(() => {
+  const id = ++pendingId;
+  const run = () => {
     pending.delete(id);
     fn();
-  }, ms);
-  pending.add(id);
+  };
+  const entry = { run, due: performance.now() + ms, left: ms, handle: undefined };
+  if (!paused) entry.handle = setTimeout(run, ms);
+  pending.set(id, entry);
   return id;
 }
+function cancelLater(id) {
+  const e = pending.get(id);
+  if (!e) return;
+  clearTimeout(e.handle);
+  pending.delete(id);
+}
 function cancelPending() {
-  for (const id of pending) clearTimeout(id);
+  for (const e of pending.values()) clearTimeout(e.handle);
   pending.clear();
+}
+function holdPending() {
+  const now = performance.now();
+  for (const e of pending.values()) {
+    clearTimeout(e.handle);
+    e.left = Math.max(0, e.due - now);
+  }
+}
+function releasePending() {
+  const now = performance.now();
+  for (const e of pending.values()) {
+    e.due = now + e.left;
+    e.handle = setTimeout(e.run, e.left);
+  }
 }
 const wait = (ms) => new Promise((resolve) => later(resolve, ms));
 
@@ -85,12 +141,36 @@ function type(items, opts = {}) {
   const t = typeLines(items, { pitch: theme.guide.voice, reduced: reducedMotion, ...opts });
   typers.add(t);
   t.done.then(() => typers.delete(t));
+  if (paused) t.pause();
   return t;
 }
 function stopTyping() {
   for (const t of typers) t.finish();
   typers.clear();
 }
+
+// ---------------------------------------------------------------- stops
+
+/** A quest's name and icon from the story. */
+const questHead = (num) => story.scenes[`quest${num}`];
+
+/** What a stop (level or quest stop) is called in the current adventure. */
+function stopInfo(s) {
+  if (s.kind === 'quest') {
+    const q = questHead(s.quest);
+    return { icon: q.icon, name: q.name, title: `${q.name}, stop ${s.stop}`, short: `Stop ${s.stop}` };
+  }
+  const m = stopFor(theme, s);
+  return { icon: m.icon, name: m.name, title: `Level ${s.num}, ${m.name}`, short: String(s.num) };
+}
+
+/** The story lines (intro, pass, retry) of a stop. */
+function stopLines(s) {
+  return story.scenes[s.kind === 'quest' ? `quest${s.quest}stop${s.stop}` : `level${s.num}`];
+}
+
+/** The music track of a stop. */
+const trackOf = (s) => (s.kind === 'quest' ? `quest${s.quest}s${s.stop}` : `level${s.num}`);
 
 // ---------------------------------------------------------------- guide poses
 
@@ -102,38 +182,21 @@ function setMood(el, mood) {
 
 document.querySelectorAll('[data-mascot]').forEach((el) => el.classList.add('idle'));
 
-// ---------------------------------------------------------------- mute
+// ---------------------------------------------------------------- quick mute
 
 const muteBtn = $('mute-btn');
 function renderMute() {
-  muteBtn.innerHTML = progress.muted ? icons.soundOff : icons.soundOn;
-  muteBtn.setAttribute('aria-pressed', String(progress.muted));
-  muteBtn.setAttribute('aria-label', progress.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
-  muteBtn.classList.toggle('is-muted', progress.muted);
+  const muted = record.settings.muted;
+  muteBtn.innerHTML = muted ? icons.soundOff : icons.soundOn;
+  muteBtn.setAttribute('aria-pressed', String(muted));
+  muteBtn.setAttribute('aria-label', muted ? 'Sound is muted. Turn sound back on' : 'Sound is on. Mute all sound');
+  muteBtn.classList.toggle('is-muted', muted);
 }
 muteBtn.addEventListener('click', () => {
-  progress.muted = !progress.muted;
-  setMuted(progress.muted);
-  save();
+  record.settings.muted = !record.settings.muted;
+  setSoundSettings(record.settings);
+  saveRecord(record);
   renderMute();
-  sfx.pop();
-});
-
-// ---------------------------------------------------------------- timer toggle
-
-const timerBtn = $('timer-btn');
-function renderTimerToggle() {
-  const on = progress.timer;
-  timerBtn.innerHTML = on ? icons.clock : icons.clockOff;
-  timerBtn.setAttribute('aria-pressed', String(on));
-  timerBtn.setAttribute('aria-label', on ? 'Timer is on. Turn timer off' : 'Timer is off. Turn timer on');
-  timerBtn.classList.toggle('is-off', !on);
-}
-timerBtn.addEventListener('click', () => {
-  progress.timer = !progress.timer;
-  save();
-  renderTimerToggle();
-  worldMap.refresh({ timer: progress.timer });
   sfx.pop();
 });
 
@@ -159,10 +222,321 @@ function confirmDialog(text, okLabel = 'Yes', cancelLabel = 'No') {
 
 function show(name) {
   stopTyping();
+  const wasMenu = MENU_SCREENS.has(currentScreen);
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   currentScreen = name;
   document.body.dataset.screen = name;
+  if (MENU_SCREENS.has(name)) {
+    playTitleMusic();
+    if (wasMenu) sfx.page();
+  }
   window.scrollTo(0, 0);
+}
+
+// ---------------------------------------------------------------- title screen
+
+const titleGuides = $('title-guides');
+titleGuides.innerHTML = titleGuidesHTML();
+$('title-new').innerHTML = `${icons.plus}<span>New Game</span>`;
+$('title-settings').innerHTML = `${icons.gear}<span>Settings</span>`;
+arrowNav($('title-menu'), '.menu-btn');
+
+/** The six guides take turns waving. */
+let waveTimer = 0;
+let waveAt = 0;
+function startWaves() {
+  clearInterval(waveTimer);
+  const guides = [...titleGuides.querySelectorAll('.mascot')];
+  const wave = () => {
+    guides.forEach((g, i) => g.parentElement.classList.toggle('waving', i === waveAt));
+    setMood(guides[waveAt], 'cheer');
+    const was = guides[(waveAt + guides.length - 1) % guides.length];
+    setMood(was, 'idle');
+    waveAt = (waveAt + 1) % guides.length;
+  };
+  wave();
+  waveTimer = window.setInterval(wave, 1800);
+}
+
+function showTitle() {
+  closeDialogs();
+  stopRound();
+  hideHello();
+  cur = null;
+  show('title');
+  const any = record.slots.some(Boolean);
+  const load = /** @type {HTMLButtonElement} */ ($('title-load'));
+  load.disabled = !any;
+  load.innerHTML = any ? `${icons.book}<span>Load</span>` : `${icons.book}<span>Load</span><small>No saved games yet</small>`;
+  load.setAttribute('aria-label', any ? 'Load a saved game' : 'Load. No saved games yet');
+  startWaves();
+  $('title-new').focus({ preventScroll: true });
+}
+
+$('title-new').addEventListener('click', () => showNewGame());
+$('title-load').addEventListener('click', () => showLoad());
+$('title-settings').addEventListener('click', () => openSettings('title'));
+
+// ---------------------------------------------------------------- load
+
+const loadSlots = $('load-slots');
+$('load-back').innerHTML = icons.back;
+$('load-back').addEventListener('click', () => showTitle());
+
+function renderLoad() {
+  loadSlots.innerHTML = record.slots.map((s, i) => slotTileHTML(s, i, 'load')).join('');
+}
+
+function showLoad() {
+  clearInterval(waveTimer);
+  renderLoad();
+  show('load');
+  /** @type {HTMLElement | null} */ (loadSlots.querySelector('.slot-pick:not([disabled])'))?.focus({ preventScroll: true });
+}
+
+loadSlots.addEventListener('click', async (e) => {
+  const target = /** @type {Element} */ (e.target);
+  const del = /** @type {HTMLElement | null} */ (target.closest('[data-delete]'));
+  if (del) {
+    const i = Number(del.dataset.delete);
+    const s = record.slots[i];
+    if (!s) return;
+    const ok = await confirmDialog(`Delete ${s.name}? This can't be undone.`, 'Delete', 'Keep it');
+    if (!ok) return;
+    record.slots[i] = null;
+    saveRecord(record);
+    sfx.pop();
+    renderLoad();
+    if (!record.slots.some(Boolean)) showTitle();
+    return;
+  }
+  const pick = /** @type {HTMLButtonElement | null} */ (target.closest('.slot-pick'));
+  if (!pick || pick.disabled) return;
+  const i = Number(pick.dataset.slot);
+  if (record.slots[i]) startSave(i);
+});
+arrowNav(loadSlots, 'button');
+
+/** Opens a save: the map of the adventure played last, camera on the player icon. */
+function startSave(i) {
+  clearInterval(waveTimer);
+  cur = record.slots[i];
+  cur.played = Date.now();
+  saveRecord(record);
+  applyTheme(getTheme(cur.adventure));
+  showMap();
+}
+
+// ---------------------------------------------------------------- new game
+
+const newSlots = $('new-slots');
+const newNames = $('new-names');
+const newGame = { step: 'slot', slot: -1, preset: null };
+$('new-back').innerHTML = icons.back;
+
+function showNewGame(step = 'slot') {
+  clearInterval(waveTimer);
+  newGame.step = step;
+  show('new');
+  const isSlot = step === 'slot';
+  newSlots.hidden = !isSlot;
+  newNames.hidden = isSlot;
+  $('new-step').textContent = isSlot ? 'Step 1: Pick a save slot' : 'Step 2: Pick your name';
+  if (isSlot) {
+    newSlots.innerHTML = record.slots.map((s, i) => slotTileHTML(s, i, 'new')).join('');
+    /** @type {HTMLElement | null} */ (newSlots.querySelector('.slot-pick'))?.focus({ preventScroll: true });
+  } else {
+    newNames.innerHTML = nameGridHTML(takenPresets(record.slots, newGame.slot));
+    /** @type {HTMLElement | null} */ (newNames.querySelector('.name-tile:not([disabled])'))?.focus({ preventScroll: true });
+  }
+}
+
+$('new-back').addEventListener('click', () => {
+  if (newGame.step === 'name') showNewGame('slot');
+  else showTitle();
+});
+
+newSlots.addEventListener('click', async (e) => {
+  const pick = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.slot-pick'));
+  if (!pick) return;
+  const i = Number(pick.dataset.slot);
+  const old = record.slots[i];
+  if (old) {
+    const ok = await confirmDialog(`Start a new game here? It replaces ${old.name}'s game, and that can't be undone.`, 'Replace', 'Keep it');
+    if (!ok) return;
+  }
+  // Nothing is replaced until an adventure is picked.
+  newGame.slot = i;
+  showNewGame('name');
+});
+arrowNav(newSlots, '.slot-pick');
+
+newNames.addEventListener('click', (e) => {
+  const tile = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('.name-tile'));
+  if (!tile || tile.disabled) return;
+  newGame.preset = tile.dataset.preset;
+  newGame.step = 'adventure';
+  sfx.pop();
+  openPicker('new');
+});
+arrowNav(newNames, '.name-tile');
+
+/** Step 3 picked an adventure: the save is made (or replaced) now. */
+function createSave(themeId) {
+  const s = newSave(newGame.preset, themeId);
+  record.slots[newGame.slot] = s;
+  saveRecord(record);
+  cur = s;
+  applyTheme(getTheme(themeId));
+  showMap(); // the opening cutscene plays first
+}
+
+// ---------------------------------------------------------------- settings
+
+const settingsEl = /** @type {HTMLDialogElement} */ ($('settings'));
+const switchMusic = $('switch-music');
+const switchEffects = $('switch-effects');
+const resetBtn = $('settings-reset');
+let settingsFrom = 'title'; // 'title', 'map' or 'pause'
+$('settings-back').innerHTML = icons.back;
+
+function renderSwitch(el, on, name, onIcon, offIcon) {
+  el.setAttribute('aria-checked', String(on));
+  el.setAttribute('aria-label', name);
+  el.innerHTML = `<span class="sw-icon" aria-hidden="true">${on ? onIcon : offIcon}</span>
+    <span class="sw-name">${name}</span>
+    <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
+    <span class="sw-state">${on ? 'On' : 'Off'}</span>`;
+}
+function renderSettings() {
+  renderSwitch(switchMusic, record.settings.music, 'Music', icons.music, icons.musicOff);
+  renderSwitch(switchEffects, record.settings.effects, 'Sound effects', icons.soundOn, icons.soundOff);
+}
+
+function openSettings(from) {
+  settingsFrom = from;
+  renderSettings();
+  const inGame = from !== 'title' && cur;
+  resetBtn.hidden = !inGame;
+  resetBtn.innerHTML = `${icons.replay}<span>Reset this adventure</span>`;
+  settingsEl.returnValue = '';
+  if (from === 'title') sfx.page();
+  showModal(settingsEl);
+}
+
+function toggleSetting(key) {
+  record.settings[key] = !record.settings[key];
+  setSoundSettings(record.settings);
+  saveRecord(record);
+  renderSettings();
+  sfx.pop();
+}
+switchMusic.addEventListener('click', () => toggleSetting('music'));
+switchEffects.addEventListener('click', () => toggleSetting('effects'));
+
+settingsEl.addEventListener('close', () => {
+  if (settingsEl.returnValue === 'reset') return;
+  if (settingsFrom === 'pause') openPause(false);
+  else if (settingsFrom === 'title') {
+    sfx.page();
+    $('title-settings').focus({ preventScroll: true });
+  } else $('settings-btn').focus({ preventScroll: true });
+});
+
+resetBtn.addEventListener('click', async () => {
+  const from = settingsFrom;
+  settingsEl.returnValue = 'reset';
+  settingsEl.close();
+  const ok = await confirmDialog(`Reset the ${theme.name} adventure for ${cur.name}? Its levels, bonus stops, stars and story start over.`, 'Reset', 'Cancel');
+  if (!ok) {
+    openSettings(from);
+    return;
+  }
+  // Other adventures, the save's weights and the device settings are kept.
+  resetAdventure(cur, theme.id);
+  save();
+  if (from === 'pause') endPause();
+  showMap();
+});
+
+// ---------------------------------------------------------------- pause
+
+const pauseEl = /** @type {HTMLDialogElement} */ ($('pause'));
+$('pause-resume').innerHTML = `${icons.play}<span>Resume</span>`;
+$('pause-settings').innerHTML = `${icons.gear}<span>Settings</span>`;
+$('pause-map').innerHTML = `${icons.map}<span>Back to map</span>`;
+
+function canPause() {
+  return (currentScreen === 'intro' && intro.state) || (currentScreen === 'game' && game.phase !== 'idle' && game.phase !== 'done');
+}
+
+/** Everything in the round stops: timers, typing, demos, the card's timer. */
+function openPause(fresh = true) {
+  if (fresh) {
+    if (paused || !canPause()) return;
+    paused = true;
+    document.body.classList.add('paused');
+    timer.pause();
+    holdPending();
+    for (const t of typers) t.pause();
+    intro.state?.demo?.pause();
+    hint?.visual.pause();
+    holdMusic(true);
+    sfx.pause();
+  }
+  showModal(pauseEl);
+  $('pause-resume').focus();
+}
+
+/** Lifts the pause without resuming anything (the round is being dropped). */
+function endPause() {
+  paused = false;
+  document.body.classList.remove('paused');
+  holdMusic(false);
+}
+
+function resumeRound() {
+  endPause();
+  releasePending();
+  for (const t of typers) t.resume();
+  intro.state?.demo?.resume();
+  hint?.visual.resume();
+  if (game.phase === 'answering' && currentScreen === 'game') timer.resume();
+  sfx.resume();
+}
+
+pauseEl.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  pauseEl.close('resume');
+});
+pauseEl.addEventListener('close', () => {
+  const v = pauseEl.returnValue;
+  pauseEl.returnValue = '';
+  if (v === 'reset') return; // closed by a screen change
+  if (v === 'settings') openSettings('pause');
+  else if (v === 'map') {
+    endPause();
+    showMap(); // the round is dropped: not scored, not a play
+  } else resumeRound();
+});
+
+$('intro-pause').innerHTML = icons.pause;
+$('game-pause').innerHTML = icons.pause;
+$('intro-pause').addEventListener('click', () => openPause());
+$('game-pause').addEventListener('click', () => openPause());
+
+function showModal(d) {
+  if (typeof d.showModal === 'function') d.showModal();
+  else d.setAttribute('open', '');
+}
+function closeDialogs() {
+  for (const d of [settingsEl, pauseEl, picker]) {
+    if (d.open) {
+      d.returnValue = 'reset';
+      d.close();
+    }
+  }
+  if (paused) endPause();
 }
 
 // ---------------------------------------------------------------- cutscenes
@@ -176,7 +550,8 @@ async function playScene(id) {
   hideHello();
   await playCutscene({ theme, story, sceneId: id, reduced: reducedMotion, sceneEl });
   const a = adv();
-  if (!a.seen.includes(id)) a.seen = SCENE_IDS.filter((s) => s === id || a.seen.includes(s));
+  const order = [...SCENE_IDS, ...QUEST_SCENE_IDS];
+  if (!a.seen.includes(id)) a.seen = order.filter((s) => s === id || a.seen.includes(s));
   if (id === 'opening') a.openingSeen = true;
   if (id === 'ending') a.finished = true;
   save();
@@ -185,17 +560,40 @@ async function playScene(id) {
 
 // ---------------------------------------------------------------- map
 
+const mapIdle = () => !ui.locked && !worldMap.busy && performance.now() >= ui.quietUntil;
+
 const worldMap = createWorldMap($('world-map'), {
-  onPlay(level) {
-    if (ui.locked || worldMap.busy || performance.now() < ui.quietUntil) return;
-    showIntro(level);
+  async onPlay(stopId) {
+    if (!mapIdle()) return;
+    const s = getStop(stopId);
+    if (!s) return;
+    const a = adv();
+    ui.locked = true;
+    try {
+      hideHello();
+      // The player icon walks there first.
+      if (a.icon !== stopId) {
+        const from = a.icon;
+        a.icon = stopId;
+        save();
+        await worldMap.moveIcon(from, stopId);
+      }
+      // A quest's opening plays the first time its first stop is picked.
+      const opening = s.kind === 'quest' ? `quest${s.quest}opening` : null;
+      if (opening && s.stop === 1 && !a.seen.includes(opening)) {
+        await playScene(opening);
+      }
+    } finally {
+      ui.locked = false;
+    }
+    if (currentScreen === 'map') showIntro(s);
   },
   async onRewatch(id) {
-    if (ui.locked || worldMap.busy || performance.now() < ui.quietUntil) return;
+    if (!mapIdle()) return;
     await playScene(id);
     if (currentScreen === 'map') {
       playMusic(theme, 'map');
-      worldMap.show(theme, adv(), story, { timer: progress.timer });
+      worldMap.show(theme, adv(), story);
     }
   },
   reduced: () => reducedMotion,
@@ -205,18 +603,19 @@ let mapRun = null;
 
 async function showMap() {
   stopRound();
+  closeDialogs();
   show('map');
   setMood(document.querySelector('.mascot-map'), 'idle');
-  worldMap.show(theme, adv(), story, { timer: progress.timer });
+  worldMap.show(theme, adv(), story);
   playMusic(theme, 'map');
-  if (!progress.adventure) return; // the first-launch picker decides
   mapRun ??= storySteps().finally(() => (mapRun = null));
   await mapRun;
 }
 
 /**
  * Whatever the story still owes the player, in order: the opening, the
- * cutscene for a level passed for the first time, then the map travel.
+ * cutscenes for stops passed for the first time (chapters and quest
+ * endings), then the map: travel, branches drawing out, quest props.
  */
 async function storySteps() {
   ui.locked = true;
@@ -237,29 +636,81 @@ async function storySteps() {
         if (id === 'ending') endingNow = true;
       }
     }
+    // Quest endings, after a quest's last stop is passed for the first time.
+    const questsDone = [];
+    for (const q of QUESTS) {
+      const id = `quest${q.num}ending`;
+      if (a.branches[q.num - 1].shown && questDone(a, q) && !a.seen.includes(id)) {
+        await playScene(id);
+        questsDone.push(q.num - 1);
+      }
+    }
     if (currentScreen !== 'map') return;
     playMusic(theme, 'map');
     a = adv();
+    worldMap.show(theme, a, story);
+
+    // Travel along the main path, with branches drawing out as their stops are passed.
     const target = Math.min(firstUnpassed(a), LAST);
-    if (a.at < target) {
-      while (a.at < target && currentScreen === 'map') {
-        const from = a.at;
-        a.at = from + 1;
-        save();
-        await worldMap.travel(from);
-      }
-      ui.quietUntil = performance.now() + 400;
-    } else {
-      worldMap.show(theme, a, story, { timer: progress.timer });
+    let moved = false;
+    while (a.at < target && currentScreen === 'map') {
+      const from = a.at;
+      a.at = from + 1;
+      a.icon = LEVELS[a.at].id;
+      save();
+      await worldMap.travel(LEVELS[from].id, LEVELS[a.at].id);
+      moved = true;
+      await revealBranches(a);
     }
     if (endingNow) {
       await worldMap.popFinalProp();
       celebrateFinish();
     }
+    if (await revealBranches(a)) moved = true;
+
+    // Travel along a branch after a quest stop's first pass.
+    for (const q of QUESTS) {
+      const b = a.branches[q.num - 1];
+      const stops = stopsOf(q.num);
+      while (b.shown && b.at < questFrontier(a, q) && currentScreen === 'map') {
+        const from = stops[b.at].id;
+        b.at += 1;
+        a.icon = stops[b.at].id;
+        save();
+        await worldMap.travel(from, a.icon);
+        moved = true;
+      }
+    }
+
+    // After a quest's ending: its prop pops in, and the icon goes back to the main path.
+    for (const qi of questsDone) {
+      if (currentScreen !== 'map') break;
+      await worldMap.popQuestProp(qi);
+      const from = a.icon;
+      a.icon = LEVELS[a.at].id;
+      save();
+      if (from !== a.icon) await worldMap.moveIcon(from, a.icon);
+      moved = true;
+    }
+    if (moved) ui.quietUntil = performance.now() + 400;
     worldMap.focusCurrent();
   } finally {
     ui.locked = false;
   }
+}
+
+/** Draws out any branch whose stop has now been reached. Returns whether one did. */
+async function revealBranches(a) {
+  let any = false;
+  for (const q of QUESTS) {
+    const b = a.branches[q.num - 1];
+    if (b.shown || !branchReady(a, q) || currentScreen !== 'map') continue;
+    b.shown = true;
+    save();
+    await worldMap.revealBranch(q.num - 1);
+    any = true;
+  }
+  return any;
 }
 
 function celebrateFinish() {
@@ -280,7 +731,7 @@ function sayHello() {
   type([{ el: helloEl, text: story.hello }]);
   const m = document.querySelector('.mascot-map');
   setMood(m, 'cheer');
-  later(() => setMood(m, 'idle'), 1000);
+  setTimeout(() => setMood(m, 'idle'), 1000);
   sfx.hello();
   burst(m, { count: 14 });
   helloTimer = setTimeout(hideHello, 6000);
@@ -290,17 +741,19 @@ function hideHello() {
   helloEl.hidden = true;
 }
 
-$('reset-btn').addEventListener('click', async () => {
-  if (ui.locked || worldMap.busy) return;
-  const ok = await confirmDialog(`Start the ${theme.name} adventure over? Its stars, levels and story will be reset.`, 'Reset', 'Cancel');
-  if (!ok) return;
-  // Other adventures, weights, mute, timer and the chosen adventure are kept.
-  resetAdventure(progress, theme.id);
-  save();
-  showMap();
+$('settings-btn').innerHTML = icons.gear;
+$('home-btn').innerHTML = icons.home;
+$('settings-btn').addEventListener('click', () => {
+  if (!mapIdle()) return;
+  hideHello();
+  openSettings('map');
+});
+$('home-btn').addEventListener('click', () => {
+  if (!mapIdle()) return;
+  showTitle(); // progress is already saved
 });
 
-// ---------------------------------------------------------------- level intro
+// ---------------------------------------------------------------- intro
 
 const intro = {
   el: $('screen-intro'),
@@ -315,42 +768,61 @@ const intro = {
   start: $('intro-start'),
   state: null,
 };
-$('intro-back').innerHTML = icons.map;
-$('intro-back').addEventListener('click', () => showMap());
 intro.replayBtn.innerHTML = `${icons.replay}<span>Show me again</span>`;
 intro.start.innerHTML = `<span>Start</span>${icons.play}`;
 
-function levelTag(el, level, timed) {
-  const time = timed ? `<span class="lt-time">${icons.clock}${TIMER_SECONDS}s</span>` : '';
-  el.innerHTML = `<span class="lt-icon">${stop(level).icon}</span><span class="lt-num">${level.num}</span><span class="lt-name">${stop(level).name}</span>${time}`;
-  el.setAttribute('aria-label', `Level ${level.num}, ${stop(level).name}`);
+/** The tag at the top of the intro and round: icon, number or quest, name, chip and time. */
+function levelTag(el, round) {
+  const info = stopInfo(round);
+  if (round.kind === 'quest') {
+    el.innerHTML = `<span class="lt-icon">${info.icon}</span><span class="lt-bonus">${icons.bolt}</span><span class="lt-name">${info.name}</span><span class="lt-num">${round.stop}/3</span><span class="lt-chip">${round.chip}</span><span class="lt-time">${icons.clock}${round.seconds}s</span>`;
+    el.setAttribute('aria-label', `Bonus quest, ${info.name}, stop ${round.stop}. ${round.name}. ${round.seconds} seconds per card.`);
+  } else {
+    el.innerHTML = `<span class="lt-icon">${info.icon}</span><span class="lt-num">${round.num}</span><span class="lt-name">${info.name}</span>`;
+    el.setAttribute('aria-label', `Level ${round.num}, ${info.name}`);
+  }
 }
 
-function showIntro(level) {
+/** The round a stop plays: quest 4 draws a level set each play, never the same twice in a row. */
+function roundFor(s) {
+  if (s.kind !== 'quest' || s.set) return s;
+  const a = adv();
+  const drawn = drawRandomLevel(a.lastSet);
+  a.lastSet = drawn.set;
+  save();
+  return questRound(s, drawn);
+}
+
+function showIntro(s) {
   stopRound();
+  const round = roundFor(s);
+  const a = adv();
+  a.icon = round.id;
   show('intro');
-  playMusic(theme, `level${level.num}`);
-  levelTag(intro.level, level, progress.timer);
-  intro.title.textContent = `Level ${level.num}, ${stop(level).name}: ${level.name}`;
+  playMusic(theme, trackOf(round));
+  levelTag(intro.level, round);
+  intro.title.textContent = `${stopInfo(round).title}: ${round.name}`;
   setMood(intro.mascot, 'happy');
 
-  const strategy = levelStrategy(level);
-  const text = STRATEGY_TEXT[strategy];
-  intro.trickName.textContent = text.name;
+  const trick = introTrick(round, STRATEGY_TEXT);
+  intro.trickName.textContent = trick.name;
+  const line = stopLines(round).intro.replace('{set}', round.name);
   type([
-    { el: intro.story, text: story.scenes[`level${level.num}`].intro },
-    { el: intro.trick, text: text[introKey(level)] },
+    { el: intro.story, text: line },
+    { el: intro.trick, text: trick.line },
   ]);
+  if (round.drawn) intro.trickName.insertAdjacentHTML('beforeend', ` <span class="lt-chip">${round.chip}</span>`);
 
-  const firstPlay = !(adv().levels[level.id]?.plays > 0);
-  const state = { level, firstPlay, demoDone: false, queued: false, demo: null };
+  const firstPlay = !(a.levels[round.id]?.plays > 0);
+  const state = { round, firstPlay, demoDone: false, queued: false, demo: null, runDemo: null };
   intro.state = state;
   intro.start.classList.remove('waiting');
   intro.start.querySelector('span').textContent = 'Start';
   const runDemo = () => {
     intro.replayBtn.hidden = true;
     state.demoDone = false;
-    state.demo = playIntroVisual(intro.visual, strategy, { theme, text: STRATEGY_TEXT, examples: INTRO_EXAMPLES[level.set] });
+    state.demo?.cancel();
+    state.demo = playIntroVisual(intro.visual, introDemo(round), { theme, text: STRATEGY_TEXT });
     state.demo.done.then(() => {
       if (intro.state !== state) return;
       state.demoDone = true;
@@ -368,13 +840,13 @@ function beginRound() {
   if (!state) return;
   intro.state = null;
   state.demo?.cancel();
-  startRound(state.level);
+  startRound(state.round);
 }
 
 intro.start.addEventListener('click', () => {
   const state = intro.state;
-  if (!state) return;
-  // On a level's first play the demo plays through once; on replays Start skips it.
+  if (!state || paused) return;
+  // On a stop's first play the demo plays through once; on replays Start skips it.
   if (state.firstPlay && !state.demoDone) {
     state.queued = true;
     intro.start.classList.add('waiting');
@@ -422,7 +894,7 @@ const timer = {
     if (!this.active || this.running) return;
     this.startedAt = performance.now();
     this.running = true;
-    // With no limit (timer off) it only measures time: nothing to draw.
+    // Story levels have no limit: it only measures time, nothing to draw.
     if (Number.isFinite(this.limit)) this.raf = requestAnimationFrame(this.tick);
   },
   /** Stops the timer and returns the time used, capped at the limit. */
@@ -459,9 +931,9 @@ const timer = {
 
 $('timer-icon').innerHTML = icons.clock;
 
+// A hidden tab pauses the round.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) timer.pause();
-  else if (game.phase === 'answering' && !confirmEl.open) timer.resume();
+  if (document.hidden && canPause() && !paused) openPause();
 });
 
 // ---------------------------------------------------------------- game
@@ -509,23 +981,24 @@ function stopRound() {
   runCounter++;
 }
 
-async function startRound(level) {
+async function startRound(round) {
   stopRound();
   const runId = runCounter;
   game = {
-    level,
-    deck: buildDeck(level, progress.weights),
+    round,
+    deck: buildDeck(round, cur.weights),
     index: 0,
     results: [],
     streak: 0,
     input: '',
     phase: 'countdown',
-    timed: progress.timer,
+    // Story levels are never timed; bonus stops always are.
+    timed: round.seconds != null,
   };
 
   show('game');
-  playMusic(theme, `level${level.num}`);
-  levelTag(els.level, level, game.timed);
+  playMusic(theme, trackOf(round));
+  levelTag(els.level, round);
   timerEl.hidden = !game.timed;
   els.pips.innerHTML = game.deck.map(() => '<li class="pip"></li>').join('');
   updateStreakBadge();
@@ -577,11 +1050,10 @@ function showCard() {
   [...els.pips.children].forEach((p, i) => p.classList.toggle('current', i === game.index));
   els.live.textContent = `${fact.a} plus ${fact.b}`;
 
-  // Timer off: no limit, but answer time is still measured.
-  const limit = game.timed ? TIMER_SECONDS * 1000 : Infinity;
+  // Story levels: no limit, but answer time is still measured.
+  const limit = game.timed ? game.round.seconds * 1000 : Infinity;
   timer.start(limit, () => resolveCard('timeout', limit));
-  // A card can appear while the quit dialog is open or the tab is hidden.
-  if (confirmEl.open || document.hidden) timer.pause();
+  if (paused || confirmEl.open) timer.pause();
 }
 
 function renderInput() {
@@ -626,14 +1098,13 @@ function resolveCard(outcome, ms) {
   timer.cancel();
 
   const fact = game.deck[game.index];
-  // Slow means more than half the 10-second limit, with or without the timer.
-  const limit = TIMER_SECONDS * 1000;
   game.results.push({ fact, outcome, ms, given: game.input });
 
-  // Extra practice weighting (shared by every adventure).
-  const w = updateWeight(progress.weights[fact.key], outcome, ms, limit);
-  if (w === DEFAULT_WEIGHT) delete progress.weights[fact.key];
-  else progress.weights[fact.key] = w;
+  // Extra practice weighting (the save's, shared by all its adventures).
+  // Slow: over 5 seconds on story levels, the last third of the card's time on bonus stops.
+  const w = updateWeight(cur.weights[fact.key], outcome, ms, slowAfterMs(game.round.seconds));
+  if (w === DEFAULT_WEIGHT) delete cur.weights[fact.key];
+  else cur.weights[fact.key] = w;
   save();
 
   const pip = els.pips.children[game.index];
@@ -683,7 +1154,7 @@ const HINT_AUTO_MS = 6000;
 
 function openHint(fact, outcome) {
   game.phase = 'hint';
-  const plan = hintPlan(fact, hintStrategy(fact, game.level));
+  const plan = hintPlan(fact, hintStrategy(fact, game.round));
   const template = STRATEGY_TEXT[plan.strategy][plan.variant];
   const text = fillTemplate(template, plan);
   els.hint.hidden = false;
@@ -693,7 +1164,8 @@ function openHint(fact, outcome) {
   els.live.textContent = `${outcome === 'timeout' ? "Time's up." : 'Not quite.'} ${fact.a} plus ${fact.b} is ${fact.answer}. ${text}`;
   const typer = type([{ el: els.hintText, text }], { cps: CPS.hint });
   const visual = playHintVisual(els.hintVisual, plan, { theme });
-  const auto = setTimeout(() => closeHint(true), HINT_AUTO_MS);
+  if (paused) visual.pause();
+  const auto = later(() => closeHint(true), HINT_AUTO_MS);
   hint = { typer, visual, auto };
   els.hintOk.focus({ preventScroll: true });
 }
@@ -701,7 +1173,7 @@ function openHint(fact, outcome) {
 /** Closes the hint; with advance, the round moves on to the next card. */
 function closeHint(advanceRound = false) {
   if (!hint) return;
-  clearTimeout(hint.auto);
+  cancelLater(hint.auto);
   hint.typer.finish();
   hint.visual.cancel();
   hint = null;
@@ -828,18 +1300,17 @@ const res = {
 });
 res.story.innerHTML = `${icons.book}<span>Continue the story</span>`;
 res.again.innerHTML = `${icons.replay}<span>Play Again</span>`;
-res.next.innerHTML = `<span>Next Level</span>${icons.arrow}`;
 res.map.innerHTML = `${icons.map}<span>Map</span>`;
 
 function finishRound() {
   game.phase = 'done';
-  const level = game.level;
+  const round = game.round;
   const summary = summarize(game.results);
-  const info = applyResult(adv(), level, summary);
+  const info = applyResult(adv(), round, summary);
   save();
-  renderResults(level, summary, info);
+  renderResults(round, summary, info);
   show('results');
-  type([{ el: res.line, text: story.scenes[`level${level.num}`][summary.passed ? 'pass' : 'retry'] }]);
+  type([{ el: res.line, text: stopLines(round)[summary.passed ? 'pass' : 'retry'] }]);
 
   setMood(res.mascot, summary.passed ? 'cheer' : 'happy');
   playSting(theme, summary.passed);
@@ -854,9 +1325,10 @@ function finishRound() {
   focus.focus({ preventScroll: true });
 }
 
-function renderResults(level, summary, info) {
+function renderResults(round, summary, info) {
   const titles = ['Good try!', 'You passed!', 'Amazing!', 'Perfect!'];
-  res.level.innerHTML = `${stop(level).icon} Level ${level.num} · ${stop(level).name}`;
+  const here = stopInfo(round);
+  res.level.innerHTML = round.kind === 'quest' ? `${here.icon} Bonus · ${here.name} · Stop ${round.stop}` : `${here.icon} Level ${round.num} · ${here.name}`;
   res.title.textContent = titles[summary.stars];
   showText(res.line, '');
 
@@ -867,22 +1339,28 @@ function renderResults(level, summary, info) {
 
   res.correct.textContent = summary.correct;
   res.timeout.textContent = summary.timedOut;
+  // Timed out only counts on bonus stops: story levels have no timer.
   /** @type {HTMLElement} */ (res.timeout.closest('.count')).hidden = !game.timed;
   res.wrong.textContent = summary.incorrect;
 
   res.pb.hidden = !info.newBest;
   res.pb.innerHTML = `${icons.trophy}<span>New personal best!</span>`;
 
-  let status = '';
+  const lines = [];
   if (info.unlocked) {
-    status = `${icons.unlock}<span>${stop(info.unlocked).icon} ${stop(info.unlocked).name} unlocked!</span>`;
+    const u = stopInfo(info.unlocked);
+    lines.push(`${icons.unlock}<span>${u.icon} ${info.unlocked.kind === 'quest' ? `Stop ${info.unlocked.stop}` : u.name} unlocked!</span>`);
   } else if (summary.passed && !info.next) {
-    status = `${icons.flag}<span>You reached ${stop(level).name}!</span>`;
+    lines.push(round.kind === 'quest' ? `${icons.trophy}<span>You finished ${here.name}!</span>` : `${icons.flag}<span>You reached ${here.name}!</span>`);
   } else if (!summary.passed) {
-    status = `${icons.flag}<span>Get ${PASS_CORRECT} ${icons.check} to pass. ${theme.keepGoing}</span>`;
+    lines.push(`${icons.flag}<span>Get ${PASS_CORRECT} ${icons.check} to pass. ${theme.keepGoing}</span>`);
   }
-  res.status.innerHTML = status;
-  res.status.hidden = !status;
+  if (info.quest) {
+    const q = questHead(info.quest.num);
+    lines.push(`${icons.bolt}<span>Bonus quest: ${q.icon} ${q.name}!</span>`);
+  }
+  res.status.innerHTML = lines.map((l) => `<span class="status-line">${l}</span>`).join('');
+  res.status.hidden = !lines.length;
   res.status.classList.toggle('passed', summary.passed);
 
   if (summary.avgMs != null) {
@@ -910,18 +1388,28 @@ function renderResults(level, summary, info) {
     .join('');
   res.missedWrap.hidden = summary.missed.length === 0;
 
-  // Continue the story: only after a level is passed for the first time.
+  // Continue the story: only after a stop is passed for the first time.
   res.story.hidden = !info.firstPass;
   res.again.classList.toggle('primary', !summary.passed);
   const actions = res.again.parentElement;
   if (!summary.passed) actions.prepend(res.again);
   else actions.insertBefore(res.again, res.next);
 
-  const next = nextLevel(level.id);
-  const canNext = next && adv().unlocked.includes(next.id) && adv().seen.includes(sceneAfter(level));
-  res.next.hidden = !canNext;
-  res.next.onclick = canNext ? () => showIntro(next) : null;
-  res.again.onclick = () => showIntro(level);
+  // Next Level / Next Stop: once it's unlocked and the story has caught up.
+  const a = adv();
+  let next = null;
+  if (round.kind === 'quest') {
+    const n = nextQuestStop(round.id);
+    if (n && a.unlocked.includes(n.id) && a.branches[round.quest - 1].at >= n.index) next = n;
+  } else {
+    const n = nextLevel(round.id);
+    if (n && a.unlocked.includes(n.id) && a.seen.includes(sceneAfter(round))) next = n;
+  }
+  res.next.innerHTML = `<span>${round.kind === 'quest' ? 'Next Stop' : 'Next Level'}</span>${icons.arrow}`;
+  res.next.hidden = !next;
+  res.next.onclick = next ? () => showIntro(next) : null;
+  // Play again: quest 4 draws a new level set.
+  res.again.onclick = () => showIntro(getStop(round.id));
 }
 
 res.story.addEventListener('click', () => showMap());
@@ -954,20 +1442,25 @@ els.pad.addEventListener('click', (e) => {
   flashKey(btn.dataset.key);
 });
 
+const anyDialogOpen = () => [confirmEl, picker, settingsEl, pauseEl].some((d) => d.open);
+
 document.addEventListener('keydown', (e) => {
-  if (confirmEl.open || picker.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (anyDialogOpen() || paused || e.ctrlKey || e.metaKey || e.altKey) return;
   if (document.body.classList.contains('in-cutscene')) return;
-  if (currentScreen === 'intro' && e.key === 'Escape') {
+  if ((currentScreen === 'intro' || currentScreen === 'game') && e.key === 'Escape') {
     e.preventDefault();
-    showMap();
+    if (canPause()) openPause();
+    else if (currentScreen === 'game') showMap();
+    return;
+  }
+  if (currentScreen === 'load' || currentScreen === 'new') {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      (currentScreen === 'load' ? $('load-back') : $('new-back')).click();
+    }
     return;
   }
   if (currentScreen !== 'game') return;
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    askQuit();
-    return;
-  }
   if (hint) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -990,30 +1483,16 @@ const unlock = () => unlockAudio();
 document.addEventListener('pointerdown', unlock, { capture: true });
 document.addEventListener('keydown', unlock, { capture: true });
 
-// ---------------------------------------------------------------- quit
-
-const quitBtn = $('quit-btn');
-quitBtn.innerHTML = icons.map;
-
-async function askQuit() {
-  if (game.phase === 'idle' || game.phase === 'done') return showMap();
-  timer.pause();
-  const ok = await confirmDialog('Leave this round and go to the map?', 'Leave', 'Keep playing');
-  if (ok) {
-    showMap();
-  } else if (game.phase === 'answering' && !document.hidden) {
-    timer.resume();
-  }
-}
-quitBtn.addEventListener('click', askQuit);
-
 // ---------------------------------------------------------------- adventures
 
 const adventureBtn = $('adventure-btn');
 const picker = /** @type {HTMLDialogElement} */ ($('picker'));
 const pickerGrid = $('picker-grid');
+const pickerBack = $('picker-back');
+const pickerClose = $('picker-close');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 const favicon = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[rel="icon"]'));
+let pickerMode = 'map'; // 'map' or 'new' (New Game step 3)
 
 function buildScene() {
   sceneEl.innerHTML = '';
@@ -1046,21 +1525,39 @@ function progressPath(a) {
   return LEVELS.map((l) => `<i class="${isPassed(a, l) ? 'lit' : ''}"></i>`).join('');
 }
 
-function openPicker() {
-  if (ui.locked || worldMap.busy) return;
+/**
+ * The adventure picker: from the map's guide button (switches adventure in
+ * the loaded save) or as New Game step 3 (no adventure marked; Back returns
+ * to the name step).
+ */
+function openPicker(mode = 'map') {
+  if (mode === 'map' && (ui.locked || worldMap.busy)) return;
+  pickerMode = mode;
   hideHello();
+  const isNew = mode === 'new';
+  pickerBack.hidden = !isNew;
+  pickerClose.hidden = isNew;
+  pickerBack.innerHTML = icons.back;
+  if (isNew) {
+    const p = getPreset(newGame.preset);
+    $('picker-title').innerHTML = `<span class="picker-avatar" aria-hidden="true">${avatarSVG(p.id)}</span>${p.name}, pick an adventure!`;
+  } else {
+    $('picker-title').textContent = 'Pick an adventure!';
+  }
   pickerGrid.innerHTML = THEMES.map((t) => {
-    const a = progress.adventures[t.id];
+    const a = isNew ? defaultAdventure() : cur.adventures[t.id];
     const s = STORIES[t.id];
     const passed = LEVELS.filter((l) => isPassed(a, l)).length;
-    const current = t.id === theme.id;
+    const bonus = bonusPassed(a);
+    const current = !isNew && t.id === theme.id;
     return `<div class="adv-tile" data-theme="${t.id}">
       <button type="submit" class="adv-pick" value="${t.id}" aria-pressed="${current}"
-        aria-label="${t.name}: ${s.title}. ${passed} of ${LEVELS.length} stops.${a.finished ? ' Finished!' : ''}${current ? ' Playing now.' : ''}">
+        aria-label="${t.name}: ${s.title}. ${passed} of ${LEVELS.length} stops. Bonus: ${bonus} of ${QUEST_STOPS.length}.${a.finished ? ' Finished!' : ''}${current ? ' Playing now.' : ''}">
         <span class="tile-mascot mascot idle" aria-hidden="true">${t.mascot()}</span>
         <span class="tile-name" aria-hidden="true">${t.name}</span>
         <span class="tile-title" aria-hidden="true">${s.title}</span>
         <span class="tile-path" aria-hidden="true">${progressPath(a)}</span>
+        <span class="tile-bonus" aria-hidden="true">${icons.bolt}Bonus: ${bonus} of ${QUEST_STOPS.length}</span>
         <span class="tile-check" aria-hidden="true">${icons.check}</span>
         ${a.finished ? `<span class="tile-trophy" aria-hidden="true">${icons.trophy}</span>` : ''}
       </button>
@@ -1068,36 +1565,48 @@ function openPicker() {
     </div>`;
   }).join('');
   picker.returnValue = '';
-  if (typeof picker.showModal === 'function') picker.showModal();
-  else picker.setAttribute('open', '');
-  /** @type {HTMLElement | null} */ (pickerGrid.querySelector('[aria-pressed="true"]'))?.focus();
+  showModal(picker);
+  const focus = /** @type {HTMLElement | null} */ (pickerGrid.querySelector(isNew ? '.adv-pick' : '[aria-pressed="true"]'));
+  focus?.focus();
 }
+
+picker.addEventListener('cancel', (e) => {
+  // In New Game, Escape is Back.
+  if (pickerMode === 'new') {
+    e.preventDefault();
+    picker.close('back');
+  }
+});
 
 picker.addEventListener('close', async () => {
   const value = picker.returnValue;
+  if (value === 'reset') return;
+  if (pickerMode === 'new') {
+    const chosen = THEMES.find((t) => t.id === value);
+    if (chosen) createSave(chosen.id);
+    else showNewGame('name');
+    return;
+  }
   const [what, id] = value.startsWith('ending:') ? ['ending', value.slice(7)] : ['pick', value];
   const chosen = THEMES.find((t) => t.id === id);
-  const firstTime = !progress.adventure;
-  if (!chosen && !firstTime) {
+  if (!chosen) {
     adventureBtn.focus();
     return;
   }
-  // The first time, closing without choosing keeps Undersea.
-  const next = chosen ?? theme;
-  const switched = next !== theme;
-  progress.adventure = next.id;
+  const switched = chosen !== theme;
+  cur.adventure = chosen.id;
   save();
-  if (switched) applyTheme(next);
+  if (switched) applyTheme(chosen);
   if (what === 'ending') {
     await showMapQuiet();
     await playScene('ending');
     playMusic(theme, 'map');
-    worldMap.show(theme, adv(), story, { timer: progress.timer });
+    worldMap.show(theme, adv(), story);
     return;
   }
   const started = adv().openingSeen;
   await showMap();
-  if (started && (switched || chosen)) sayHello();
+  if (started) sayHello();
   adventureBtn.focus({ preventScroll: true });
 });
 
@@ -1105,12 +1614,12 @@ picker.addEventListener('close', async () => {
 async function showMapQuiet() {
   stopRound();
   show('map');
-  worldMap.show(theme, adv(), story, { timer: progress.timer });
+  worldMap.show(theme, adv(), story);
 }
 
 adventureBtn.insertAdjacentHTML('beforeend', `<span class="adventure-badge" aria-hidden="true">${icons.compass}</span>`);
-adventureBtn.addEventListener('click', openPicker);
-$('picker-close').innerHTML = icons.cross;
+adventureBtn.addEventListener('click', () => openPicker('map'));
+pickerClose.innerHTML = icons.cross;
 $('cs-skip').innerHTML = `<span>Skip</span>${icons.skip}`;
 
 // ---------------------------------------------------------------- boot
@@ -1125,6 +1634,5 @@ motionQuery.addEventListener?.('change', applyMotionPreference);
 document.body.classList.toggle('reduced-motion', reducedMotion);
 applyTheme(theme);
 renderMute();
-renderTimerToggle();
-showMap();
-if (!progress.adventure) openPicker();
+// The game always starts on the title screen.
+showTitle();

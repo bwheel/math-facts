@@ -317,3 +317,284 @@ pose: happy
 props: herd
 
 Thank you for helping me, adventurer. You are a dino-mite friend!
+
+# Quest 1
+name: Dragonfly Dash
+icon: 💨
+
+# Quest 1 Opening
+music: adventure
+
+## Panel
+backdrop: forest
+pose: surprised
+props: dragonflies:enter
+
+Whoosh! Did you see that? Dragonflies are zipping through the ferns!
+
+## Panel
+backdrop: forest
+pose: happy
+props: dragonflies:float
+
+They want to play chase! They are very quick, but so are we.
+
+## Panel
+backdrop: forest
+pose: cheer
+props: dragonflies
+beat: stomp-across
+
+Quick answers make my little legs run fast. Let's chase them, adventurer!
+
+# Quest 1 Stop 1
+intro: The dragonflies are off! Dash after them!
+pass: We caught up with the first dragonfly!
+retry: The dragonflies zipped away. Let's try again, adventurer!
+
+# Quest 1 Stop 2
+intro: They are flying faster now! Run, run!
+pass: We are right behind them!
+retry: I tripped on a fern. Let's try again!
+
+# Quest 1 Stop 3
+intro: The fastest dragonfly is ahead! Dash!
+pass: We caught up with every dragonfly!
+retry: So close! They flew too high. Let's try again, adventurer!
+
+# Quest 1 Ending
+music: happy
+unlocks: dragonflies
+
+## Panel
+backdrop: forest
+pose: cheer
+props: dragonflies:glow
+
+We did it! The dragonflies say we are super, super fast.
+
+## Panel
+backdrop: forest
+pose: happy
+props: dragonflies:float
+
+Now they want to stay here and play with us every single day.
+
+## Panel
+backdrop: forest
+pose: happy
+props: dragonflies
+beat: hop
+
+Dashing with you is so much fun, adventurer. Stomp, stomp, hooray!
+
+# Quest 2
+name: Lily Pad Hop
+icon: 🪷
+
+# Quest 2 Opening
+music: adventure
+
+## Panel
+backdrop: swamp
+pose: happy
+props: snap:enter
+
+Snap: Do you want to learn a swamp game? It's called Lily Pad Hop!
+
+## Panel
+backdrop: swamp
+pose: surprised
+props: snap, lily-pads:enter
+
+Snap: Hop on the pads fast. They sink if you wait too long!
+
+## Panel
+backdrop: swamp
+pose: cheer
+props: lily-pads:bounce
+beat: hop
+
+Quick answers make quick hops. Let's hop all the way across, adventurer!
+
+# Quest 2 Stop 1
+intro: Here are the first lily pads. Hop, hop!
+pass: We hopped over the first pads!
+retry: Splash! A pad sank. Let's try again, adventurer!
+
+# Quest 2 Stop 2
+intro: These pads sink faster! Hop quick!
+pass: We are halfway across the swamp!
+retry: Oops, wet feet! Let's try again!
+
+# Quest 2 Stop 3
+intro: The last pads sink super fast! Go, go!
+pass: We hopped all the way across!
+retry: Splash! So close. Let's try again, adventurer!
+
+# Quest 2 Ending
+music: happy
+unlocks: lily-pads
+
+## Panel
+backdrop: swamp
+pose: cheer
+props: lily-pads:glow
+
+We hopped across the whole swamp and kept our feet dry!
+
+## Panel
+backdrop: swamp
+pose: happy
+props: snap:bounce, lily-pads
+
+Snap: Wow! You are the best lily pad hoppers I have ever seen.
+
+## Panel
+backdrop: swamp
+pose: happy
+props: lily-pads
+beat: hop
+
+Thank you, Snap! Hopping is my new favorite game, adventurer.
+
+# Quest 3
+name: Echo Game
+icon: 📣
+
+# Quest 3 Opening
+music: adventure
+
+## Panel
+backdrop: canyon
+pose: happy
+props: echo:enter
+action: echo-rings
+
+Hello, canyon! Listen, adventurer! The canyon talks back to us!
+
+## Panel
+backdrop: canyon
+pose: thinking
+props: echo-rocks:enter
+
+Let's play the Echo Game. We call back before each echo stops.
+
+## Panel
+backdrop: canyon
+pose: cheer
+props: echo-rocks:bounce
+beat: hop
+
+The echoes get faster and faster. Quick answers, adventurer!
+
+# Quest 3 Stop 1
+intro: Here comes the first echo. Call back!
+pass: The canyon heard us!
+retry: The echo got quiet. Let's try again, adventurer!
+
+# Quest 3 Stop 2
+intro: The echoes are faster now! Quick!
+pass: Our calls are bouncing everywhere!
+retry: We missed some echoes. Let's try again!
+
+# Quest 3 Stop 3
+intro: The fastest echoes are coming! Ready?
+pass: We beat every single echo!
+retry: The echoes won this time. Let's try again, adventurer!
+
+# Quest 3 Ending
+music: happy
+unlocks: echo-rocks
+
+## Panel
+backdrop: canyon
+pose: cheer
+props: echo-rocks:glow
+
+We won the Echo Game! The big rocks are still ringing.
+
+## Panel
+backdrop: canyon
+pose: happy
+props: echo-rocks, echo:grow
+
+Listen! The whole canyon is saying hooray, hooray, hooray!
+
+## Panel
+backdrop: canyon
+pose: happy
+props: echo-rocks
+beat: stomp-across
+
+You have the fastest brain in the canyon, adventurer. Let's keep going!
+
+# Quest 4
+name: Stomp Dance
+icon: 💃
+
+# Quest 4 Opening
+music: happy
+
+## Panel
+backdrop: peak
+pose: cheer
+props: herd:enter
+
+The herd wants to have a big welcome home dance for me!
+
+## Panel
+backdrop: peak
+pose: thinking
+props: mama:enter, dance-circle:enter
+
+Mama: Keep the beat, little ones! Stomp fast when the drums go fast.
+
+## Panel
+backdrop: peak
+pose: happy
+props: dance-circle:bounce
+beat: stomp-across
+
+Each quick answer is a big stomp. Let's dance, adventurer!
+
+# Quest 4 Stop 1
+intro: This time it's {set}! Stomp to the beat!
+pass: Stomp, stomp! The herd is dancing!
+retry: We lost the beat. Let's try again, adventurer!
+
+# Quest 4 Stop 2
+intro: Now it's {set}! The beat is faster!
+pass: The whole peak is shaking with joy!
+retry: We tripped on our tails. Let's try again!
+
+# Quest 4 Stop 3
+intro: This time it's {set}! The fastest dance of all!
+pass: What a stomping dance!
+retry: The drums went too fast. Let's try again, adventurer!
+
+# Quest 4 Ending
+music: triumph
+unlocks: dance-circle
+
+## Panel
+backdrop: peak
+pose: cheer
+props: dance-circle:glow, herd
+
+We kept the beat the whole time! What a great dance!
+
+## Panel
+backdrop: peak
+pose: happy
+props: mama:bounce, dance-circle
+
+Mama: That was the best welcome home dance ever. Thank you, adventurer!
+
+## Panel
+backdrop: peak
+pose: cheer
+props: herd:bounce, dance-circle
+beat: hop
+
+Stomp, stomp, hooray! I love my herd, and I love dancing with you!

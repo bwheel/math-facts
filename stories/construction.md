@@ -314,3 +314,266 @@ props: clock-fireworks
 beat: hop
 
 We built it together, adventurer. You are a super builder!
+
+# Quest 1
+name: Rain Race
+icon: ☔
+
+# Quest 1 Opening
+music: tense
+
+## Panel
+pose: surprised
+props: foundation:enter
+
+Uh oh, adventurer! Dark clouds are rolling in. Rain is coming!
+
+## Panel
+pose: thinking
+props: tarp:enter
+
+If the dig site gets wet, it will turn to mud. We need to cover it!
+
+## Panel
+pose: cheer
+props: tarp:bounce
+beat: drive-across
+
+Each quick answer pulls the tarp a little more. Let's go, adventurer!
+
+# Quest 1 Stop 1
+intro: Grab the tarp! Pull it over the dig!
+pass: The first corner is covered!
+retry: The wind flapped the tarp. Let's try again, adventurer!
+
+# Quest 1 Stop 2
+intro: Drip, drop! The rain is starting! Hurry!
+pass: Half of the dig site is dry!
+retry: A puddle got in. Let's try again!
+
+# Quest 1 Stop 3
+intro: Here comes the big rain! Cover it all!
+pass: The whole dig site is dry!
+retry: The rain came too fast. Let's try again, adventurer!
+
+# Quest 1 Ending
+music: happy
+unlocks: tarp
+
+## Panel
+pose: cheer
+props: tarp:glow
+
+We beat the rain! The dig site is safe and dry.
+
+## Panel
+pose: happy
+props: tarp, foundation
+
+Listen to the rain go pitter, patter on our big blue tarp.
+
+## Panel
+pose: happy
+props: tarp
+beat: dump-load
+
+Great teamwork, adventurer! The workers can dig again after the rain. Honk, honk!
+
+# Quest 2
+name: Brick Tower Challenge
+icon: 🧱
+
+# Quest 2 Opening
+music: adventure
+
+## Panel
+pose: happy
+props: bricks:enter
+
+The workers are having a contest! Who can stack the tallest tower?
+
+## Panel
+pose: thinking
+props: tall-bricks:enter
+
+We only have until the whistle blows. Then we must stop stacking.
+
+## Panel
+pose: cheer
+props: tall-bricks:bounce
+beat: dump-load
+
+Each quick answer adds one brick. Let's build up high, adventurer!
+
+# Quest 2 Stop 1
+intro: Start stacking! One brick, two bricks!
+pass: Our tower is getting taller!
+retry: The bricks wobbled down. Let's try again, adventurer!
+
+# Quest 2 Stop 2
+intro: Keep stacking! The whistle is getting close!
+pass: Our tower is taller than the fence!
+retry: A brick slipped. Let's try again!
+
+# Quest 2 Stop 3
+intro: Last chance before the whistle! Stack fast!
+pass: Our tower is the tallest one!
+retry: Tweet! The whistle blew. Let's try again, adventurer!
+
+# Quest 2 Ending
+music: happy
+unlocks: tall-bricks
+
+## Panel
+pose: cheer
+props: tall-bricks:glow
+
+We won! Our brick tower is the tallest in the whole yard.
+
+## Panel
+pose: happy
+props: tall-bricks, bricks
+
+The workers are clapping. They want to keep our tower right here.
+
+## Panel
+pose: happy
+props: tall-bricks
+beat: hop
+
+You are a super stacker, adventurer! Honk, honk, hooray!
+
+# Quest 3
+name: Elevator Express
+icon: 🛗
+
+# Quest 3 Opening
+music: adventure
+
+## Panel
+pose: surprised
+props: tower:enter
+action: tower-grows
+
+The tower has a brand new elevator, adventurer! Going up!
+
+## Panel
+pose: thinking
+props: elevator:enter
+
+Every floor needs supplies today. We must bring them up in a hurry.
+
+## Panel
+pose: cheer
+props: elevator:bounce
+beat: dump-load
+
+Each quick answer is one floor. Let's ride the express, adventurer!
+
+# Quest 3 Stop 1
+intro: First floors! Ding, the doors open!
+pass: Ding! The first floors have their supplies!
+retry: The doors closed too soon. Let's try again, adventurer!
+
+# Quest 3 Stop 2
+intro: Higher floors now! Faster, faster!
+pass: We are halfway up the tower!
+retry: We pressed the wrong button. Let's try again!
+
+# Quest 3 Stop 3
+intro: The top floors! Express ride, go!
+pass: Every floor has its supplies!
+retry: The elevator got stuck. Let's try again, adventurer!
+
+# Quest 3 Ending
+music: happy
+unlocks: elevator
+
+## Panel
+pose: cheer
+props: elevator:glow
+
+Ding! Every floor has what it needs. We did it, adventurer!
+
+## Panel
+pose: happy
+props: elevator, tower
+
+The workers can finish the tower faster now. Thank you so much!
+
+## Panel
+pose: happy
+props: elevator:bounce
+beat: hop
+
+That was the fastest elevator ride ever, adventurer!
+
+# Quest 4
+name: Festival Lights
+icon: 💡
+
+# Quest 4 Opening
+music: happy
+
+## Panel
+backdrop: evening
+pose: happy
+props: clock:enter
+
+The festival is tonight! But the town square is still dark.
+
+## Panel
+backdrop: evening
+pose: thinking
+props: string-lights:enter
+
+We need to hang the festival lights before the sun goes down.
+
+## Panel
+backdrop: evening
+pose: cheer
+props: string-lights:bounce
+beat: drive-across
+
+Each quick answer hangs a light. Let's light up the town, adventurer!
+
+# Quest 4 Stop 1
+intro: This time it's {set}! Hang the first lights!
+pass: The first lights are shining!
+retry: A light bulb fell. Let's try again, adventurer!
+
+# Quest 4 Stop 2
+intro: Now it's {set}! The sun is setting, hurry!
+pass: Half the square is glowing!
+retry: The string got tangled. Let's try again!
+
+# Quest 4 Stop 3
+intro: This time it's {set}! Last lights before dark!
+pass: The whole square is glowing!
+retry: It got dark too fast. Let's try again, adventurer!
+
+# Quest 4 Ending
+music: triumph
+unlocks: string-lights
+
+## Panel
+backdrop: festival
+pose: cheer
+props: string-lights:glow
+
+Look! Every light is shining over the town square.
+
+## Panel
+backdrop: festival
+pose: happy
+props: string-lights, fireworks:grow
+
+The festival can start! Everyone is dancing under the lights.
+
+## Panel
+backdrop: festival
+pose: cheer
+props: string-lights:glow, clock
+beat: hop
+
+You lit up the whole town, adventurer! Honk, honk, hooray!

@@ -18,8 +18,8 @@ export function additionFacts() {
 }
 
 // One set per level, each for one addition strategy, in the usual order for
-// learning them. Sets overlap where strategies overlap (1+1 is in plus1,
-// doubles and sumsTo10).
+// learning them, plus the bonus quests' sets that join two of them. Sets
+// overlap where strategies overlap (1+1 is in plus1, doubles and sumsTo10).
 const has = (f, n) => f.a === n || f.b === n;
 export const ADDITION_SETS = {
   plus1: (f) => has(f, 1), // count on 1: 19 facts
@@ -31,6 +31,10 @@ export const ADDITION_SETS = {
   plus9: (f) => has(f, 9), // 19 facts
   bridge10: (f) => f.answer > 10, // crossing ten: 55 facts
   all: () => true, // 100 facts
+  // Bonus quest sets: two level sets together.
+  plus1or2: (f) => has(f, 1) || has(f, 2), // 36 facts
+  doublesAll: (f) => Math.abs(f.a - f.b) <= 1, // doubles and doubles plus one: 28 facts
+  plus9or10: (f) => has(f, 9) || has(f, 10), // 36 facts
 };
 
 const OPERATIONS = {

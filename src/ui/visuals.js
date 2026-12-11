@@ -356,10 +356,17 @@ function run(steps, { speed = 1 } = {}) {
   let i = 0;
   let timer = null;
   let stopped = false;
+  let paused = false;
+  let due = 0; // when the next step runs
+  let left = 0; // time left on the current step while paused
   let resolve;
   const done = new Promise((r) => (resolve = r));
+  const schedule = (ms) => {
+    due = performance.now() + ms;
+    timer = setTimeout(next, ms);
+  };
   const next = () => {
-    if (stopped) return;
+    if (stopped || paused) return;
     if (i >= steps.length) {
       stopped = true;
       resolve();
@@ -367,7 +374,7 @@ function run(steps, { speed = 1 } = {}) {
     }
     const s = steps[i++];
     s.run(false);
-    timer = setTimeout(next, (s.wait ?? 500) * speed);
+    schedule((s.wait ?? 500) * speed);
   };
   // Start on the next frame so the board is laid out before anything moves.
   requestAnimationFrame(next);
@@ -386,31 +393,51 @@ function run(steps, { speed = 1 } = {}) {
       stopped = true;
       resolve();
     },
+    /** Hold on the current step (the pause menu is open). */
+    pause() {
+      if (stopped || paused) return;
+      paused = true;
+      clearTimeout(timer);
+      left = Math.max(0, due - performance.now());
+    },
+    resume() {
+      if (stopped || !paused) return;
+      paused = false;
+      schedule(left);
+    },
   };
 }
 
 /**
- * The level intro demo: the level's strategy on the level's example facts
- * (INTRO_EXAMPLES in strategies.js). root is emptied first.
- * Returns { done, finish(), cancel() }.
+ * The intro demo: each { strategy, examples } in turn (introDemo in
+ * strategies.js), e.g. a level's strategy on its example facts, or both of a
+ * bonus quest's strategies. root is emptied first.
+ * Returns { done, finish(), cancel(), pause(), resume() }.
  */
-export function playIntroVisual(root, strategy, { theme, text, examples = [] }) {
+export function playIntroVisual(root, parts, { theme, text }) {
   root.innerHTML = '';
-  root.dataset.strategy = strategy;
-  if (strategy === 'pickTrick') return run(trickCardSteps(root, text));
   const steps = [];
-  examples.forEach(([a, b], k) => {
-    const plan = hintPlan(makeAdditionFact(a, b), strategy);
-    if (k > 0) {
+  parts.forEach(({ strategy, examples = [] }, p) => {
+    const clear = (k) =>
       steps.push({
         run: () => {
           root.innerHTML = '';
+          root.dataset.strategy = strategy;
         },
-        wait: 50,
+        wait: k === 0 && p === 0 ? 0 : 50,
       });
+    if (strategy === 'pickTrick') {
+      clear(0);
+      steps.push(...trickCardSteps(root, text));
+      return;
     }
-    steps.push(...BUILDERS[strategy](root, plan, theme));
+    examples.forEach(([a, b], k) => {
+      const plan = hintPlan(makeAdditionFact(a, b), strategy);
+      clear(k);
+      steps.push(...BUILDERS[strategy](root, plan, theme));
+    });
   });
+  root.dataset.strategy = parts[0]?.strategy ?? '';
   return run(steps);
 }
 

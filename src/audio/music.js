@@ -1,9 +1,10 @@
 // Music, generated in code with the Web Audio API from each adventure's note
-// and pattern data (theme.music). Any track can name an audio file instead
-// (theme.music.files[trackId]); if it is missing or fails to load, the
-// generated track plays. One track plays at a time and tracks crossfade.
+// and pattern data (theme.music), plus one shared title theme. Any track can
+// name an audio file instead (theme.music.files[trackId], or TITLE_MUSIC.files
+// for the title); if it is missing or fails to load, the generated track
+// plays. One track plays at a time and tracks crossfade.
 
-import { audioOut, onAudioUnlock, onMuteChange, isMuted } from './audio.js';
+import { audioOut, musicOn, onAudioUnlock, onSoundChange } from './audio.js';
 
 // ---------------------------------------------------------------- note data
 
@@ -82,6 +83,36 @@ const LEVEL_CHORDS = [
   [1, 6, 2, 5],
 ];
 
+// Chord progressions for the four quest loops.
+const QUEST_CHORDS = [
+  [1, 5, 6, 4],
+  [1, 4, 5, 4],
+  [4, 5, 1, 6],
+  [1, 6, 4, 5],
+];
+
+/**
+ * The shared title theme: not tied to an adventure, it passes the melody
+ * through every adventure's lead instrument, one bar each.
+ */
+export const TITLE_MUSIC = {
+  root: 62,
+  scale: 'major',
+  lead: 'celesta',
+  leads: LEADS,
+  pad: 'warm',
+  bass: 'round',
+  drums: 'hand',
+  // Six bars: one for each adventure's lead instrument.
+  map: {
+    bpm: 96,
+    chords: [1, 6, 4, 5, 1, 5],
+    melody: "1 3 5 1' 7 5 3 5 | 6 . 4 6 1' . 6 . | 4 6 1' 6 5 3 2 3 | 5 . 2 . 5 . . . | 1 3 5 3 1' . 5 . | 7 5 2 7, 5 . . .",
+  },
+  levelBpm: 80,
+  files: {}, // e.g. { title: 'audio/title.mp3' }
+};
+
 /** A sparse motif over the chords: a few chord tones with lots of space. */
 function levelMelody(seedText, chords, density) {
   const rng = seeded(hash(seedText));
@@ -149,7 +180,8 @@ const MOOD_TRACKS = {
 };
 
 /**
- * The full spec for one track id: 'map', 'level1'…'level9', or a mood.
+ * The full spec for one track id: 'map', 'level1'…'level9', 'quest1s1'…
+ * 'quest4s3' (quest loop, stop), a mood, or 'title' (TITLE_MUSIC only).
  * Pure data, so it can be tested without audio.
  */
 export function trackSpec(music, id) {
@@ -161,6 +193,18 @@ export function trackSpec(music, id) {
     bass: music.bass,
     drums: music.drums,
   };
+  if (id === 'title') {
+    return {
+      ...base,
+      leads: music.leads,
+      volume: 0.8,
+      bpm: music.map.bpm,
+      chords: music.map.chords,
+      melody: music.map.melody,
+      bassPattern: 'walk',
+      drumLevel: 0.6,
+    };
+  }
   if (id === 'map') {
     return {
       ...base,
@@ -184,6 +228,26 @@ export function trackSpec(music, id) {
       melody: levelMelody(`${music.root}:${music.lead}:${id}`, chords, 0.25 + i * 0.035),
       bassPattern: 'pulse',
       drumLevel: i >= 3 ? 0.35 : 0,
+      soft: true,
+    };
+  }
+  const qs = /^quest([1-4])s([1-3])$/.exec(id);
+  if (qs) {
+    // Light like the level loops, a little faster and brighter; the tempo
+    // steps up at each stop (10s, 6s, 3s).
+    const q = Number(qs[1]) - 1;
+    const stop = Number(qs[2]) - 1;
+    const chords = QUEST_CHORDS[q];
+    return {
+      ...base,
+      scale: SCALES.major,
+      volume: 0.45,
+      bpm: music.levelBpm + 14 + stop * 10,
+      chords,
+      melody: levelMelody(`${music.root}:${music.lead}:quest${q + 1}`, chords, 0.5),
+      leadShift: music.root < 60 ? 12 : 0,
+      bassPattern: 'eighths',
+      drumLevel: 0.45,
       soft: true,
     };
   }
@@ -221,7 +285,7 @@ const BASS_PATTERNS = {
 /** Turns a spec into a list of note events per eighth-note step. */
 export function compileTrack(spec) {
   const { root, scale } = spec;
-  const mel = parseMelody(spec.melody, root + 12, scale);
+  const mel = parseMelody(spec.melody, root + 12 + (spec.leadShift ?? 0), scale);
   const bars = Math.max(spec.chords.length, Math.ceil(mel.steps / 8));
   const length = bars * 8;
   const events = Array.from({ length }, () => []);
@@ -242,7 +306,9 @@ export function compileTrack(spec) {
     }
   }
   for (const n of mel.notes) {
-    if (n.step < length) events[n.step].push({ voice: 'lead', inst: spec.lead, midi: n.midi, len: n.len });
+    // The title theme passes the melody from instrument to instrument, a bar each.
+    const inst = spec.leads ? spec.leads[Math.floor(n.step / 8) % spec.leads.length] : spec.lead;
+    if (n.step < length) events[n.step].push({ voice: 'lead', inst, midi: n.midi, len: n.len });
   }
   return { stepSec: 60 / spec.bpm / 2, length, events, volume: spec.volume, soft: !!spec.soft };
 }
@@ -502,10 +568,11 @@ function loadFile(ctx, url) {
 let wanted = null; // { music, id, key }
 let playing = null; // { key, track }
 let token = 0;
+let held = false; // the pause menu is open
 
 async function startWanted() {
   const out = audioOut();
-  if (!out || isMuted() || !wanted) return;
+  if (!out || !musicOn() || !wanted || held) return;
   if (playing?.key === wanted.key) return;
   const my = ++token;
   const { music, id, key } = wanted;
@@ -523,11 +590,29 @@ async function startWanted() {
   track.start();
 }
 
-/** Crossfade to a track: 'map', 'level1'…'level9' or a cutscene mood. */
+/** Crossfade to an adventure's track: 'map', 'level1'…'level9', 'quest1s1'…'quest4s3' or a cutscene mood. */
 export function playMusic(theme, id) {
   const key = `${theme.id}:${id}`;
   wanted = { music: theme.music, id, key };
   startWanted();
+}
+
+/** Crossfade to the shared title theme (title, load, new game and settings screens). */
+export function playTitleMusic() {
+  wanted = { music: TITLE_MUSIC, id: 'title', key: 'title' };
+  startWanted();
+}
+
+/** Hold the music while the pause menu is open; it starts again on release. */
+export function holdMusic(on) {
+  held = on;
+  if (on) {
+    token++;
+    playing?.track.stop(0.3);
+    playing = null;
+  } else {
+    startWanted();
+  }
 }
 
 /** Fade the music out. */
@@ -542,7 +627,7 @@ export function stopMusic(fade = FADE) {
 export function playSting(theme, passed) {
   stopMusic(0.5);
   const out = audioOut();
-  if (!out || isMuted()) return;
+  if (!out || !musicOn()) return;
   const m = theme.music;
   const scale = SCALES[m.scale] ?? SCALES.major;
   const notes = passed ? ['1', '3', '5', "1'", '-', '-'] : ['5', '4', '3', '-', '1', '-'];
@@ -575,8 +660,8 @@ export function playSting(theme, passed) {
 }
 
 onAudioUnlock(startWanted);
-onMuteChange((muted) => {
-  if (muted) {
+onSoundChange(() => {
+  if (!musicOn()) {
     token++;
     playing?.track.stop(0.2);
     playing = null;
