@@ -1,6 +1,6 @@
 # Math Facts Adventures (v2 Spec)
 
-An animated math adventure game for kids around **age 8 (grade 2)** to practice addition facts. It runs in a web browser. The player picks one of six **adventures** (undersea, outer space, dinosaurs and more). Each adventure has its own short story, its own guide character, its own map and its own music. The player reaches the story's goal by completing its levels, which are flash-card rounds. The math is the same in every adventure.
+An animated math adventure game for kids around **age 8 (grade 2)** to practice addition facts. It runs in a web browser. It opens on a **title screen** where a player starts a new game or loads one of four **save files**. A new game starts with picking one of six **adventures** (undersea, outer space, dinosaurs and more). Each adventure has its own short story, its own guide character, its own map and its own music. The player reaches the story's goal by completing its levels, which are flash-card rounds. Along the way, timed **bonus quests** branch off the map as mini stories of their own. The math is the same in every adventure.
 
 The guide talks to the player in typed-out text (there is no voice) and calls them **"adventurer"**. Before each level, the guide explains the level and shows a helpful way to think about the problems. Short cutscenes play between levels, with longer ones at the start and end of each adventure.
 
@@ -11,7 +11,12 @@ The guide talks to the player in typed-out text (there is no voice) and calls th
 | Audience | K–2, ages 5–8 | About age 8, grade 2 reading level |
 | Levels | 6 levels, some mixing two strategies | **9 levels**, one strategy each: +1 and +2, doubles and doubles plus one, and +10 and +9 become separate levels |
 | Themes | Skins that only change the look | **Adventures**: a story, guide, map layout, music and progress of their own |
-| Progress | Shared across themes | **Tracked per adventure**. Fact weights stay shared. |
+| Progress | Shared across themes | **Tracked per adventure**, inside each save file. Fact weights are shared by a save's adventures. |
+| Start | Straight to the map | A **title screen** with New Game, Load and Settings |
+| Saves | One anonymous record | **Four save files**, each with a preset name and a progress percentage |
+| Timer | 10s per card, with an on/off toggle | Story levels are **untimed**. Only the **bonus quest** stops are timed (10s, 6s, 3s per card). The toggle is gone |
+| Bonus | None | **Four bonus quests** per adventure. Each one is three timed stops with mini cutscenes of its own |
+| Settings | Mute and timer buttons on the map | A **settings screen** (music on/off, sound effects on/off) that opens from the title screen, the map and a pause menu, plus a quick mute button |
 | Map | Same layout in every theme, all stops visible | Different layout per adventure, fog of war, a moving player icon, camera travel, story props that appear as you play |
 | Level start | Countdown only | Guide intro with an animated strategy explanation, then the countdown |
 | A miss | Correct answer shown for 1.5s | Animated strategy hint for that fact |
@@ -24,6 +29,71 @@ The guide talks to the player in typed-out text (there is no voice) and calls th
 
 - **v2 covers addition only.** Subtraction, multiplication and division are planned for later versions. The level system should still be built so new operations can be added later as more level groups.
 - It runs on a laptop, Chromebook or tablet. Touch and keyboard both work, and nothing needs to be installed.
+
+## Title screen
+
+- The game **always starts here**. It shows the title, *Math Facts Adventures*, over a gently animated scene where the six guides take turns waving. Title music starts on the first tap or key press (see [Music](#music)).
+- It has three big buttons: **New Game**, **Load** and **Settings**.
+- When every save slot is empty, **Load** is greyed out and says "No saved games yet".
+- Tab or the arrow keys move between buttons, and Enter picks one.
+
+## Save files
+
+There are **four save slots**. Each used slot holds one player's game: a name, all six adventures with their own progress, and the player's fact weights. Settings belong to the device, not to a save (see [Settings and pause](#settings-and-pause)).
+
+### Load
+
+- The Load screen shows the four slots as large tiles. A used slot shows its **avatar**, its **name**, its **progress percentage** with a small progress bar, and the icon of the adventure played last. An empty slot says "Empty" and can't be picked.
+- Tapping a used slot opens the map of the adventure played last, with the camera on the player icon.
+- Each used slot has a **delete** button. Its confirmation names the save, e.g. "Delete Captain Comet? This can't be undone."
+- A **Back** button returns to the title screen.
+
+### New Game
+
+1. **Pick a slot.** The four slots are shown, with "New" on empty ones. Picking a used slot asks for confirmation first and names the save it replaces.
+2. **Pick a name.** A grid of preset names, each with an avatar (see [Names](#names)). A name already used by another save is shown as taken.
+3. **Pick an adventure.** The [adventure picker](#picking-an-adventure) shows all six adventures, none started.
+4. The adventure's **opening cutscene** plays, then the map opens.
+
+- Each step has a **Back** button to the step before. Backing out of step 1 returns to the title screen.
+- Nothing is saved, and nothing is replaced, until an adventure is picked in step 3.
+
+### Names
+
+- Names come from a list of about 12 presets. Each preset has an avatar drawn in code. Players never type a name, so a save holds no personal information.
+- The presets are original and kid-friendly, and fit no single adventure: Captain Comet, Brave Bear, Rocket Fox, Sunny Owl, Bubble Cat, Thunder Pup, Pebble Penguin, Ziggy Zebra, Maple Moose, Coral Crab, Super Sprout, Speedy Snail.
+- The guide still calls the player "adventurer".
+
+### Progress percentage
+
+- The percentage counts the **stops passed** in the save, across all six adventures. That is 9 levels plus 12 bonus stops per adventure, or **126 stops** in total.
+- It is rounded to the nearest whole number. It shows 1% once any stop is passed, and 100% only when every stop is passed.
+
+## Settings and pause
+
+### Settings screen
+
+- **Settings** opens from the title screen, from the gear button on the map, and from the pause menu.
+- It holds two big on/off switches, each with an icon and a word for its state:
+  - **Music**: map, level, quest, cutscene and title music.
+  - **Sound effects**: every other sound, including typing ticks and strategy demo blips.
+- A change plays a pop (when effects are on) and is saved right away.
+- When settings are opened during a game (from the map or the pause menu), they also show **Reset this adventure**, with a confirmation step that names the adventure and the save. It resets the current adventure in the current save: its levels, quest stops, stars, bests and unlocked cutscenes. Other adventures, the save's fact weights, and the device settings are kept.
+- Settings belong to the device and are shared by all four saves.
+- **Back** returns to the screen that opened settings.
+
+### Quick mute
+
+- A **quick mute button** sits on the map and on the round screen. It silences all sound at once without changing the settings switches. Pressing it again brings back whatever the switches allow.
+- Its label says its state, e.g. "Sound is on. Mute all sound". It is saved right away.
+
+### Pause
+
+- A **pause button** is on screen during a level or quest stop: in the intro, the countdown and on cards. Escape also opens it.
+- The **pause menu** has **Resume**, **Settings** and **Back to map**.
+- While paused, everything stops. On a bonus stop the card's timer stops and the card is hidden until play resumes.
+- **Back to map** drops the round. It isn't scored and doesn't count as a play.
+- Cutscenes have no pause. They keep their Skip button.
 
 ## Facts
 
@@ -38,7 +108,7 @@ Unchanged from v1, except that a level with fewer than 20 facts can repeat a fac
 
 ## Levels
 
-There are 9 levels in every adventure, in the same order and with the same fact sets. A level unlocks when the one before it in **the same adventure** is passed. Each level is one **chapter** of the adventure's story and one stop on its map.
+There are 9 levels in every adventure, in the same order and with the same fact sets. A level unlocks when the one before it in **the same adventure** is passed. Each level is one **chapter** of the adventure's story and one stop on its map's main path. The map also has [bonus quest](#bonus-quests) stops on branches off the main path.
 
 | Level | Fact set | Which facts | Examples | Facts | Map chip | Strategy the guide teaches |
 |-------|----------|-------------|----------|-------|----------|---------------------------|
@@ -54,10 +124,29 @@ There are 9 levels in every adventure, in the same order and with the same fact 
 
 - Fact sets overlap where strategies overlap (e.g. 1+1 is in levels 1, 3 and 5, and 9+10 is in levels 4, 6, 7, 8 and 9). Each round draws only from its own level's set. Level 9 is the review level.
 - **Small sets:** six sets have fewer than 20 facts (Doubles has only 10). Their rounds are still 20 cards, so facts repeat: every fact in the set comes up once, and the extra-practice weights pick which facts get a second showing to fill the round (in Doubles, every fact comes up twice). A fact never comes up twice in a row. Sets with 20 or more facts never repeat a fact in a round.
-- **Time per card:** 10 seconds on every level when the [timer](#timer-toggle) is on.
+- **No time limit:** story levels are not timed. There is no timer bar and nothing can time out. Answer time is still measured (see [Timer](#timer)).
 - A round is **20 cards**.
 - **To pass, get at least 90% right** (18 of 20 correct). Wrong answers and timeouts both count against the score.
 - Players can replay any unlocked level in an adventure.
+
+## Bonus quests
+
+Each adventure has four **bonus quests**: side trips that branch off the main path. A quest is a mini story with **three stops**, and every stop is a timed round. The stops get harder along the branch: **10 seconds** per card at the first stop, **6 seconds** at the second and **3 seconds** at the third. Bonus stops are the only timed rounds in the game.
+
+| Quest | Branches off after | Fact set | Facts | Strategies |
+|-------|--------------------|----------|-------|------------|
+| 1 | Level 2 (Plus 2) | Plus 1 and Plus 2 together | 36 | Count on |
+| 2 | Level 4 (Doubles Plus One) | Doubles and Doubles Plus One together | 28 | Doubles, doubles plus one |
+| 3 | Level 7 (Plus 9) | Plus 10 and Plus 9 together | 36 | Add ten, add nine |
+| 4 | Level 9 (All Mixed) | **Random**: each play draws one of the nine level fact sets | 10–100 | That set's strategy |
+
+- **Unlocking:** a quest's first stop unlocks when the level it branches from is passed. Each quest stop unlocks the next one (10s → 6s → 3s). Quests never block the main path, and the story never waits for a quest.
+- **Rounds** work like story levels: 20 cards, pass with 18 of 20, 1–3 stars, personal bests and replays. Wrong answers and time-outs both count against the score. The small-set repeat rule applies.
+- **Quest 4's fact set** is drawn when the stop's intro opens, and it is never the same set twice in a row. The intro names it, e.g. "This time it's Doubles!", and shows its map chip. Bests are kept per stop, whatever set was drawn.
+- **Intro demos:** quests 1–3 show a quick demo of both their strategies (e.g. a 1-hop and a 2-hop count on). Quest 4 shows the drawn set's strategy. Start is available right away, as on story levels.
+- **Miss hints:** quests 1–3 use whichever of their strategies fits the fact. Quest 4 follows the rule of the level whose set was drawn.
+- **Story:** each quest has an **opening cutscene** and an **ending cutscene** (see [Cutscenes](#cutscenes)), plus intro, pass and retry lines for each stop. Finishing a quest puts its **quest prop** on the map where the branch leaves the main path.
+- Quest stops count toward the save's [progress percentage](#progress-percentage).
 
 ## Adventures
 
@@ -69,7 +158,8 @@ The player picks an adventure. Each one is a self-contained story with a goal, a
 - An **animated background scene**, a **color palette**, a countdown "go" word, a correct-answer **burst**, a big-celebration **parade**, a **timer bar decoration**, encouraging **phrases** and a **sound flavor**, all as in v1.
 - **Story props**: small drawn objects and characters (a seahorse, a shell lantern, a rocket part). They appear in cutscenes and are unlocked onto the map as the story moves forward.
 - **Music**: a map loop, one loop per level, and cutscene cues (see [Music](#music)).
-- **Story text**: cutscenes, level intro lines, and pass, retry and results lines. These live in a Markdown file (see [Story files](#story-files)).
+- **Bonus quests**: four mini stories, each with its own name, map icon, branch path and quest prop (see [Bonus quests](#bonus-quests)).
+- **Story text**: cutscenes, level and quest intro lines, and pass, retry and results lines. These live in a Markdown file (see [Story files](#story-files)).
 
 ### The six adventures
 
@@ -84,7 +174,7 @@ The player picks an adventure. Each one is a self-contained story with a goal, a
 
 ### Story outlines
 
-Each chapter matches one stop. "Map prop" is what appears on the map at that stop after the chapter is passed. Full scripts live in the story files.
+Each chapter matches one stop. "Map prop" is what appears on the map at that stop after the chapter is passed. Each adventure's bonus quests are listed under its chapters. A quest's prop appears where its branch leaves the main path once the quest is finished. The quests are races and hurry-up games, which suits their timed rounds. Full scripts live in the story files.
 
 **Undersea: Ollie and the Missing Glow Pearl.** The Glow Pearl that lights the reef at night is gone, and the reef is getting dark.
 
@@ -100,6 +190,13 @@ Each chapter matches one stop. "Map prop" is what appears on the map at that sto
 | 🦑 Twilight Zone | Friendly jellyfish light the way down | Line of glowing jellyfish |
 | 🐡 Deep Trench | A shy anglerfish took the pearl because it was scared of the dark. Ollie invites it to share the light, and the reef glows again | Glow Pearl and anglerfish |
 
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🏁 Seahorse Race | Kelp Forest | The seahorse friend challenges Ollie to a race through the kelp | Finish-line kelp flags |
+| 🦀 Shell Sort | Coral Reef | Help the crabs gather their shells before the tide turns | Shell pile |
+| 🎵 Echo Song | Whale Pass | Catch the whale's echo notes before they fade | Floating note bubbles |
+| ✨ Glow Relay | Deep Trench | The anglerfish and friends carry the pearl's light to every corner of the reef | Glowing reef lights |
+
 **Outer Space: Bolt's Trip Home.** Bolt's rocket is too old to make it home. Bolt needs new parts along the way.
 
 | Stop | Chapter | Map prop |
@@ -113,6 +210,13 @@ Each chapter matches one stop. "Map prop" is what appears on the map at that sto
 | 🪐 Ringed Planet | Ring crystals light up the star map | Star map |
 | 🌠 Star Cloud | Glowing star dust charges the rocket's lights | Sparkly star cloud |
 | 🌌 Far Galaxy | Bolt lands home, and the robot family throws a party | Bolt's family waving |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 📦 Docking Drill | Space Station | Help the robot friends dock the supply pods in time | Docked supply pods |
+| 🏁 Rover Rally | Mars | Race the rover friend across the red dunes | Rally flag |
+| 💎 Crystal Catch | Ringed Planet | Catch the spinning ring crystals before they drift away | Crystal stack |
+| 🌠 Star Shower | Far Galaxy | Light up shooting stars for the robot family's party | Shooting stars |
 
 **Dinosaurs: Pip Finds the Herd.** Pip hatched after the herd left for Dino Peak, so Pip follows their footprints.
 
@@ -128,6 +232,13 @@ Each chapter matches one stop. "Map prop" is what appears on the map at that sto
 | ⛰️ Lookout Rock | Pip finds the herd's resting nest of soft leaves. They're close! | Leaf nest |
 | 🦕 Dino Peak | Pip finds the herd, and everyone stomps for joy | The herd |
 
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 💨 Dragonfly Dash | Fern Forest | Chase the quick dragonflies through the ferns | Dragonflies |
+| 🪷 Lily Pad Hop | Swamp | Snap shows Pip how to hop the lily pads before they sink | Lily pads |
+| 📣 Echo Game | Canyon | Call back to the canyon's echoes, faster and faster | Echo rocks |
+| 💃 Stomp Dance | Dino Peak | Keep the beat for the herd's welcome-home dance | Dance circle |
+
 **Jungle Safari: Mango and the Sunrise Drum.** Every morning the Sunrise Drum wakes the jungle, but its drumsticks are lost and the jungle is quiet.
 
 | Stop | Chapter | Map prop |
@@ -141,6 +252,13 @@ Each chapter matches one stop. "Map prop" is what appears on the map at that sto
 | 🏛️ Hidden Temple | The temple door opens and the golden drumsticks are inside | Open temple door |
 | 🗿 Stone Stairs | Number puzzles carved in the stairs light up the way | Glowing stone steps |
 | 🏔️ Mountain Top | Mango plays the drum and the whole jungle sings | The Sunrise Drum |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🫙 Firefly Round-Up | Tall Grass | Gather the fireflies before the sun goes down | Firefly jar |
+| 🛶 Raft Run | Waterfall | Ride a raft down the rapids below the falls | Raft |
+| 🔆 Tile Trail | Hidden Temple | Step on the glowing tiles before they flip back | Glowing tiles |
+| 🥁 Drum Circle | Mountain Top | Each jungle animal plays a beat, and Mango keeps up | Drum circle |
 
 **Magic Rainbow: Luna and the Lost Colors.** Gloom, a lonely gray cloud, soaked up the rainbow's colors because it felt left out.
 
@@ -156,6 +274,13 @@ Each chapter matches one stop. "Map prop" is what appears on the map at that sto
 | 🌙 Moonbeam Path | The kind Moon tells Luna that Gloom is lonely, not mean | Smiling moon |
 | 🏰 Sky Castle | Purple, then Gloom gives back the colors and becomes part of the rainbow | Full rainbow with a smiling Gloom |
 
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🥕 Bunny Hop Race | Bunny Hill | Race the bunny friend down the hill | Carrot finish line |
+| 🔔 Crystal Chimes | Crystal Cave | Ring the crystal chimes before their song fades | Crystal chimes |
+| 🧺 Wish Catch | Star Garden | Catch the falling wish stars in a basket | Basket of stars |
+| 🎨 Cloud Painting | Sky Castle | Luna and Gloom paint the clouds every color | Painted clouds |
+
 **Construction Site: Dusty Builds the Clock Tower.** The town's old clock broke, and the festival is in a few days.
 
 | Stop | Chapter | Map prop |
@@ -169,6 +294,13 @@ Each chapter matches one stop. "Map prop" is what appears on the map at that sto
 | 🏢 Tower | Stack the tower floors | Tower |
 | 🎨 Paint Shop | Paint the tower bright colors and hang flags | Paint cans and flags |
 | 🏗️ Crane Top | The crane lifts the new clock to the top. Festival fireworks | Clock and fireworks |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| ☔ Rain Race | Dig Site | Cover the dig site before the rain comes | Tarp over the dig |
+| 🧱 Brick Tower Challenge | Brick Yard | Stack the tallest brick tower before the whistle | Tall brick stack |
+| 🛗 Elevator Express | Tower | Bring supplies to every floor in a hurry | Elevator |
+| 💡 Festival Lights | Crane Top | Hang the festival lights before dark | String lights |
 
 - Stories are gentle and kind: no villains who get hurt, and no scary moments without a quick reassurance.
 - Every adventure uses original characters only: no licensed characters, brands or look-alikes.
@@ -185,13 +317,21 @@ The map is just as much a part of the adventure as the cutscenes.
 
 ### Stops
 
-- Each stop shows its icon, its name, its map chip (e.g. `Doubles`) so a grown-up can see what it practices, a `10s` chip when the timer is on, and its stars.
+- Each stop shows its icon, its name, its map chip (e.g. `Doubles`) so a grown-up can see what it practices, and its stars. Bonus stops also show a bonus badge and their time chip (`10s`, `6s` or `3s`). Quest 4's chip says `Random`.
 - **Completed stops** show stars and a **rewatch** button (▶) that replays that chapter's cutscene.
 - The **current stop** (the first one not yet passed) pulses, and the player icon sits on it.
 - The **next stop** is visible behind a light mist and is locked.
 - **Fog** hides everything past the next stop, including the final goal. The fog hides how much further the adventurer has to go. The final stop only appears once it is the next stop.
 - The first stop also has a rewatch button for the opening cutscene. Once the adventure is finished, the final stop has one for the ending.
-- The stop's spoken label names the fact set and its state, e.g. "Level 4, Coral Reef. Doubles Plus One. 2 stars."
+- The stop's spoken label names the fact set and its state, e.g. "Level 4, Coral Reef. Doubles Plus One. 2 stars." A bonus stop also names its quest and time, e.g. "Bonus quest, Seahorse Race, stop 2. 6 seconds per card. Plus 1 and Plus 2. 1 star."
+
+### Bonus branches
+
+- Each [bonus quest](#bonus-quests) is a **side path** that leaves the main path at its stop, drawn in the adventure's style (a side cave undersea, a moon's orbit in space, a trail up a side hill for the dinosaurs).
+- A branch is hidden until its stop on the main path is passed. Then its first stop appears during the travel (see [Travel](#travel)).
+- Fog works on a branch the same way it does on the main path. The next stop is behind a light mist, and later stops are hidden.
+- The first stop of a quest has a rewatch button for the quest's opening once it has been seen. The last stop has one for the quest's ending once the quest is finished.
+- **The player icon** goes to whichever stop is being played. Picking a stop away from the icon moves the icon there along the paths first (about 1–2 seconds, and tapping skips it). When the map opens, the camera starts on the player icon.
 
 ### Travel
 
@@ -202,24 +342,29 @@ When a level is passed for the first time, after the cutscene:
 3. The player icon travels along the path to the new stop, with a theme travel sound.
 4. The fog rolls back and the following stop appears behind the mist. When the following stop is the final one, the goal is revealed with a small fanfare.
 5. The chapter's **story prop** pops onto the map at the stop just passed, with a small idle animation (bobbing, blinking, glowing).
-6. The camera zooms back in on the new stop.
+6. If the level opens a bonus quest, the branch draws itself out from the stop just passed, and the quest's first stop sparkles in with a bonus chime.
+7. The camera zooms back in on the new stop.
+
+Passing a bonus stop for the first time does the same along its branch. The arrows and icon go to the next quest stop. After a quest's last stop and its ending cutscene, the quest prop pops in where the branch starts, and the icon travels back to the current stop on the main path.
 
 This takes about 3–5 seconds. Tapping skips to the end. With reduced motion, the camera cuts and the icon and fog fade instead of moving.
 
 ### Map controls
 
 - The **adventure button** (the guide, with a small badge) opens the adventure picker.
-- The **mute button**, and the **timer button** below it, work as in v1.
-- **Reset progress** (with a confirmation step) resets the **current adventure**: its levels, stars, bests and unlocked cutscenes. Other adventures, the fact weights, mute, timer and the chosen adventure are kept. The confirmation names the adventure.
+- The **quick mute button** (see [Quick mute](#quick-mute)).
+- The **settings button** (a gear) opens the [settings screen](#settings-screen). **Reset this adventure** is there now.
+- The **home button** goes back to the title screen. Progress is already saved, so nothing is lost.
+- There is no timer button any more.
 
 ## Picking an adventure
 
-- The guide button on the map opens the **adventure picker**. It is only on the map, never during a round or cutscene.
-- The picker shows one large tile per adventure: its colors, guide, title and a small progress path (e.g. 3 of 9 stops lit). The current adventure is marked with a check. Tiles are much larger than 64px and work by touch or keyboard.
-- A finished adventure's tile shows a **trophy** and a **rewatch ending** button.
+- The **adventure picker** opens in two places: step 3 of [New Game](#new-game), and the guide button on the map. The map button switches adventures inside the loaded save. The picker is never available during a round or cutscene.
+- The picker shows one large tile per adventure: its colors, guide, title, a small progress path (e.g. 3 of 9 stops lit) and a bonus count (e.g. "Bonus: 2 of 12"). The current adventure is marked with a check. Tiles are much larger than 64px and work by touch or keyboard.
+- A finished adventure's tile shows a **trophy** and a **rewatch ending** button. "Finished" means all nine levels are passed. Quests are not needed.
 - Tapping a tile switches to that adventure right away. The guide says hello with a typed line and a sound, and the map changes to that adventure.
-- If the adventure has never been started, its **opening cutscene** plays first.
-- On first launch the picker opens once, with Undersea marked. Closing it without choosing keeps Undersea and plays its opening.
+- If the adventure has never been started in this save, its **opening cutscene** plays first.
+- In New Game, no adventure is marked and the picker can't be closed without choosing. Back returns to the name step.
 
 ## Cutscenes
 
@@ -230,8 +375,11 @@ This takes about 3–5 seconds. Tapping skips to the end. With reduced motion, t
 | **Opening** | When an adventure is started for the first time | 3–5 | 0.5–1.5 min |
 | **After level 1–8** | After the level is passed for the first time, before the map travel | 3–5 | 0.5–1.5 min |
 | **Ending** | After level 9 is passed for the first time | 3–5 | 0.5–1.5 min |
+| **Quest opening** | The first time a quest's first stop is picked, before its intro | 3–4 | 0.5–1 min |
+| **Quest ending** | After a quest's last (3s) stop is passed for the first time, before the map travel | 3–4 | 0.5–1 min |
 
 - A cutscene plays automatically only the first time. Once a cutscene has been seen it is **unlocked** and can always be rewatched, from its map stop or (for the ending) the picker. Unlocks are kept until the adventure is reset.
+- Quest cutscenes use the adventure's guide, scenes and props like the main story. They tell a small story of their own and don't move the main story forward.
 - After the ending, the adventure is **finished**: the trophy appears on the picker, and every level can still be replayed.
 
 ### What a panel looks like
@@ -263,7 +411,7 @@ All text the guide or a story character says is revealed **one letter at a time*
 | In-round phrases ("Awesome!") | About 60 letters per second, so they never slow play |
 
 - Short pauses after `.`, `!`, `?` and `,` make it read naturally.
-- A soft typing tick plays every few letters, pitched for each guide. It is not a voice. Mute turns it off.
+- A soft typing tick plays every few letters, pitched for each guide. It is not a voice. The sound effects switch and quick mute turn it off.
 - The first tap finishes the reveal. In cutscenes the next tap advances the panel (see [Pacing and controls](#pacing-and-controls)).
 - Screen readers get the whole line at once, not letter by letter.
 - With reduced motion the text still types, but at double speed.
@@ -278,15 +426,16 @@ All text the guide or a story character says is revealed **one letter at a time*
 
 1. **Level intro:** the guide gives a one-line story intro for this chapter, then explains the level's strategy with an **animated visual** (see [Strategy visuals](#strategy-visuals)). A **Start** button is available right away. On a level's first play the demo plays through once. On replays, tapping Start skips it.
 2. **Countdown:** "Ready… Set… Go!", where the adventure picks the last word (e.g. "Swim!", "Blast off!", "Build!").
-3. **Card:** the problem shows on a flash card. When the timer is on, a draining timer bar below it (decorated by the adventure) runs out over 10 seconds and turns green → yellow → red. When the timer is off, there is no bar.
+3. **Card:** the problem shows on a flash card. On a **bonus stop**, a draining timer bar below it (decorated by the adventure) runs out over the stop's time (10, 6 or 3 seconds) and turns green → yellow → red. Story levels have no bar.
 4. **Answer input:**
    - A big on-screen number pad (0–9, backspace, ✓ check).
    - Keyboard: digits, Backspace, and Enter to submit.
    - Answers are at most 2 digits.
 5. **Correct:** a happy sound, the adventure's burst, a guide reaction and a typed encouraging phrase. The next card comes after about 0.6s.
 6. **Incorrect:** a gentle "oops" sound, then a **miss hint** (see [Miss hints](#miss-hints)). The tone stays encouraging and is never scolding.
-7. **Timed out** (timer on only): like incorrect, with a distinct "time's up" sound, then a miss hint.
-8. The timer pauses while feedback or a hint is on screen.
+7. **Timed out** (bonus stops only): like incorrect, with a distinct "time's up" sound, then a miss hint.
+8. The timer pauses while feedback, a hint or the [pause menu](#pause) is on screen.
+9. The **pause button** and **quick mute button** stay in a corner throughout, away from the number pad.
 
 ## Strategy visuals
 
@@ -336,38 +485,36 @@ After an incorrect answer or a timeout:
 | ★★ | 19/20 |
 | ★★★ | 20/20 |
 
-## Timer toggle
+## Timer
 
-Unchanged from v1. The timer is a device-wide setting that applies to every adventure.
+There is no timer setting. The v1 timer toggle is removed.
 
-- A **timer button** (a stopwatch icon) sits on the map, just below the mute button. It is only on the map, never during a round, so the setting can't change mid-round.
-- It switches the timer **on** (the default) or **off**. When off, the stopwatch is shown crossed out and the button is greyed like the muted sound button. Its label says the state, e.g. "Timer is on. Turn timer off".
-- Pressing it plays a pop and saves the choice right away, like mute.
-- **Timer on:** each card gets 10 seconds, with the draining timer bar and time-outs.
-- **Timer off:** there is no timer bar and no time limit, and nothing can time out. The level tag hides the seconds. Rounds count fully: passing unlocks the next level, and stars and bests are earned the same way. Answer time is still measured.
+- **Story levels** are never timed. There is no timer bar and no time limit, and nothing can time out.
+- **Bonus stops** are always timed: 10, 6 or 3 seconds per card (see [Bonus quests](#bonus-quests)), with the draining timer bar and time-outs.
+- Answer time is measured on every round, for the results screen and the [extra practice](#extra-practice-on-missed-facts) weights.
 
 ## Results screen
 
 - The guide says a typed **results line** from the story at the top:
   - **Passed:** a story line about what was found or done, e.g. "We found the shell lantern, adventurer! Now we can see in the dark."
   - **Not passed:** a gentle in-story setback that makes it clear they can try again, e.g. "The current pushed us back a little. Let's try again, adventurer! You were so close." It is never harsh and never sounds like failure.
-- The counts that matter most, shown large: **Correct**, **Timed out**, **Incorrect**. **Timed out** is left out when the round was played with the timer off.
+- The counts that matter most, shown large: **Correct**, **Timed out**, **Incorrect**. **Timed out** is shown only for bonus stops.
 - Stars earned, and whether the level was passed.
 - **Average answer speed**, e.g. "2.8 seconds per card", counting correct answers only.
 - A **New personal best!** highlight when it applies. The best is ranked by most correct, then by faster average speed.
 - A **list of missed facts**: every incorrect or timed-out problem with its correct answer.
 - Buttons:
-  - **Continue the story**: only after a level is passed for the first time. It plays the chapter's cutscene, then goes to the map for the travel animation.
+  - **Continue the story**: only after a level is passed for the first time. It plays the chapter's cutscene, then goes to the map for the travel animation. After a quest stop is passed for the first time it goes to the map for the travel, or to the quest's ending cutscene after the last stop.
   - **Play Again**: shown first and largest when the level was not passed.
-  - **Next Level**: when the next level is unlocked and its cutscene has already been seen.
+  - **Next Level**: when the next level is unlocked and its cutscene has already been seen. On a bonus stop it is **Next Stop**, for the next stop in the same quest.
   - **Map**.
 
 ## Extra practice on missed facts
 
-Unchanged from v1. Weights are shared by all adventures, since they describe the child's facts and not a story.
+Unchanged from v1. Each save file has its own weights, shared by all of its adventures, since they describe one child's facts and not a story. Bonus stops use and update the same weights.
 
 - Each fact has a weight, and cards are picked at random using those weights.
-- A fact's weight goes up when it is missed or times out, and goes up a little when it's answered correctly but slowly (more than 5 seconds; the same threshold applies with the timer off).
+- A fact's weight goes up when it is missed or times out, and goes up a little when it's answered correctly but slowly (more than 5 seconds on story levels; on bonus stops, in the last third of the card's time).
 - The weight goes back down after correct, fast answers.
 
 ## Music
@@ -378,16 +525,19 @@ Unchanged from v1. Weights are shared by all adventures, since they describe the
 | Track | Where | Feel |
 |-------|-------|------|
 | Map loop | The map | Full, adventurous, the adventure's main theme |
+| Quest loops (4) | During each bonus quest's stops, one per quest | Light like the level loops, but a little faster and brighter. The tempo steps up at each stop (10s → 6s → 3s) |
 | Level loops (9) | During each level's round, one per level | **Light and quiet** so the player can focus: soft pads, a gentle pulse and a sparse motif, about 40% of the map volume. Each level has its own melody and tempo, and tension builds a little through the levels |
 | Cutscene cues | Cutscenes, chosen per cutscene in the story file | Moods: `mystery`, `happy`, `adventure`, `tense` (mild), `triumph` |
 | Results sting | Results screen | Short, upbeat when passed and warm when not |
+
+- **Shared title loop:** the title screen, Load, New Game and settings opened from the title screen play one title theme. It is not tied to an adventure and hints at all six adventures' instruments.
 
 - The music fades and crossfades between screens and never cuts off abruptly.
 - Music ducks under sound effects and under the level intro's demo blips.
 - Level intros, the countdown and miss hints keep the level loop playing, quietly.
 - **Source:** tracks are generated in code with the Web Audio API, from note and pattern data per adventure. Audio files are allowed: any track may name an audio file (e.g. `audio/undersea/map.mp3`, stored as `public/audio/undersea/map.mp3`) to use in its place, with no code changes. If a file is missing or fails to load, the generated track plays.
-- Browsers only allow audio after a tap, so music starts on the player's first tap or key press.
-- The **single mute button** turns off all sound: music, effects and typing ticks.
+- Browsers only allow audio after a tap, so music starts on the player's first tap or key press on the title screen.
+- The **Music** and **Sound effects** switches in [settings](#settings-screen) turn each kind of sound on or off. The [quick mute button](#quick-mute) silences everything at once.
 
 ## Sound effects
 
@@ -398,6 +548,8 @@ As in v1, all effects are generated in code with the Web Audio API: key-press bl
 - A prop "pop" when a story prop appears on the map
 - A final-goal reveal fanfare
 - Strategy demo blips (a hop, a counter drop, a ten-frame fill)
+- A bonus chime when a quest branch appears on the map
+- Soft pause and resume sounds, and a page-turn sound between title, load and settings screens
 
 ## Story files
 
@@ -458,13 +610,42 @@ unlocks: glow-trail
 # Ending
 music: triumph
 ...
+
+# Quest 1
+name: Seahorse Race
+icon: 🏁
+
+# Quest 1 Opening
+music: adventure
+
+## Panel
+...
+
+# Quest 1 Stop 1
+intro: Ready to race, adventurer? Swim fast!
+pass: We zipped past the first kelp!
+retry: The seahorse got ahead. Let's race again!
+
+# Quest 1 Stop 2
+...
+
+# Quest 1 Stop 3
+...
+
+# Quest 1 Ending
+music: happy
+unlocks: kelp-flags
+
+## Panel
+...
 ```
 
-- **Scenes:** `# Opening`, `# Level 1` … `# Level 9`, `# After 1` … `# After 8`, and `# Ending`. Every adventure file must have all of them.
-- **Scene settings:** `music:` picks a cutscene mood. `unlocks:` names the map prop that appears when the scene is unlocked.
+- **Scenes:** `# Opening`, `# Level 1` … `# Level 9`, `# After 1` … `# After 8`, and `# Ending`. For each quest 1–4: `# Quest N` (its `name` and map `icon`), `# Quest N Opening`, `# Quest N Stop 1` … `# Quest N Stop 3`, and `# Quest N Ending`. Every adventure file must have all of them.
+- Quest 4's stop intros can use `{set}`, which is filled in with the name of the fact set that was drawn, e.g. "This time it's {set}!".
+- **Scene settings:** `music:` picks a cutscene mood. `unlocks:` names the map prop that appears when the scene is unlocked (a story prop after a level, or a quest prop at a quest's ending).
 - **Panel settings:** `backdrop`, `pose`, `props` (comma-separated), `action` and `beat` (the action beat before the next panel). Each must name an id the adventure's code defines.
 - **Text:** a paragraph with no speaker is the guide speaking. `Name: text` gives another character the line.
-- **Level scenes** hold one-line `intro`, `pass` and `retry` lines.
+- **Level scenes** and **quest stop scenes** hold one-line `intro`, `pass` and `retry` lines.
 
 ### Build
 
@@ -472,20 +653,26 @@ music: triumph
 - **The generated file is not committed.** A Vite plugin (`scripts/vite-plugin-stories.mjs`) builds it whenever `npm run dev`, `npm run build` or `npm test` starts, and the dev server rebuilds it and reloads the page when a story file changes. `npm run stories` builds it by hand.
 - The build **fails with a clear message** when:
   - a scene is missing;
-  - a cutscene has fewer than 3 or more than 5 panels;
+  - a story cutscene has fewer than 3 or more than 5 panels, or a quest cutscene fewer than 3 or more than 4;
   - a bubble is over 20 words or 3 sentences;
   - a panel has more than 2 bubbles;
-  - a cutscene's estimated length (typing + reading hold + beats) is outside 0.5–1.5 minutes;
+  - a cutscene's estimated length (typing + reading hold + beats) is outside 0.5–1.5 minutes (0.5–1 minute for quest cutscenes);
+  - a quest is missing its name or icon;
   - a backdrop, pose, prop, action, beat or music id is unknown.
 - A story error fails `npm run build` and `npm test`. In the dev server it shows in the browser and terminal, and the last good stories keep playing.
 
 ## Saving
 
-- One anonymous progress record is saved in the browser (`localStorage`) under `mathFacts.v1`, as in v1. There are no profiles and no accounts.
-- **Record version 3** holds:
-  - **Per adventure:** unlocked levels, stars, personal bests, plays, unlocked cutscenes, whether the opening has been seen, and whether the adventure is finished.
-  - **Shared:** fact weights, the mute setting, the timer setting and the chosen adventure.
-- **Upgrading a version 2 record:** its levels move into the adventure that was selected (or Undersea if none was). Version 2 had 6 levels, so each old level's stars, best and plays carry over to the new level or levels it became:
+- Everything is saved in the browser (`localStorage`) under `mathFacts.v1`, as in v1. There are no accounts and nothing leaves the device.
+- **Record version 4** holds:
+  - **Device settings:** music on/off, sound effects on/off, and quick mute.
+  - **Four save slots.** Each one is either empty or holds:
+    - the preset name and avatar, and when the save was created and last played;
+    - the adventure played last, and the save's fact weights;
+    - **per adventure:** unlocked levels and quest stops, stars, personal bests and plays for every level and quest stop, unlocked cutscenes (story and quest), whether the opening has been seen, and whether the adventure is finished.
+- The game saves automatically after every round, cutscene, setting change and adventure switch. There is no save button.
+- **Upgrading a version 3 record:** it becomes **save slot 1**, named with the first preset (Captain Comet). Its adventures, weights and chosen adventure carry over. Its quest stops start locked, and each quest's first stop unlocks if its level is already passed. The quest branches appear on the map without a travel animation. Its mute setting becomes quick mute. Music and sound effects start on. The timer setting is dropped. The other three slots start empty.
+- **Upgrading a version 2 record:** it is first upgraded to version 3 as below, then to version 4 as above. Its levels move into the adventure that was selected (or Undersea if none was). Version 2 had 6 levels, so each old level's stars, best and plays carry over to the new level or levels it became:
 
   | Version 2 level | New levels |
   |-----------------|------------|
@@ -497,7 +684,7 @@ music: triumph
   | 6 All Mixed | 9 All Mixed |
 
   Levels unlock in order up to the first new level that isn't passed, and the player icon stands there. Stars and bests on passed levels further along are kept and show once the player reaches them. The opening and the cutscenes for the passed levels before the player icon are marked as unlocked, so they can be rewatched but don't auto-play. If all nine levels are passed, the adventure is marked finished and its ending is unlocked. Weights, mute, timer and the chosen adventure carry over.
-- A **version 1** record keeps its weights, mute setting and theme, as before, and its levels, stars and bests are cleared.
+- A **version 1** record keeps its weights, mute setting and theme, as before, and its levels, stars and bests are cleared. It then goes through the same version 3 → 4 upgrade.
 
 ## Look and feel
 
@@ -510,9 +697,9 @@ music: triumph
 
 ## Code layout
 
-- `src/` holds the game: `main.js` (screens and flow), `game/` (facts, levels, rounds, weights, saving, strategies, pacing), `ui/` (map, cutscenes, typewriter, strategy visuals, icons), `audio/` (sound effects, music), `story/` (story kit, phrases, generated stories), `themes/` (one module and one stylesheet per adventure, plus the registry and scene helpers) and `styles/` (shared stylesheet).
+- `src/` holds the game: `main.js` (screens and flow), `game/` (facts, levels, quests, rounds, weights, saving and save slots, strategies, pacing), `ui/` (title screen, load and new game screens, settings and pause, map, cutscenes, typewriter, strategy visuals, icons and avatars), `audio/` (sound effects, music), `story/` (story kit, phrases, generated stories), `themes/` (one module and one stylesheet per adventure, plus the registry and scene helpers) and `styles/` (shared stylesheet).
 - `stories/` holds the story files, `scripts/` the story build, `tests/unit/` the unit tests and `tests/e2e/` the browser smoke tests.
-- Each adventure is a code module (`src/themes/<id>.js`) plus a stylesheet (`src/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path), story props, backdrops, actions and beats, and its music data.
+- Each adventure is a code module (`src/themes/<id>.js`) plus a stylesheet (`src/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path, plus the four quest branches), story and quest props, backdrops, actions and beats, and its music data.
 - Story text comes only from `src/story/stories.gen.js`. The code contains no story lines.
 - All art is drawn in code (inline SVG and CSS). Map stop icons are emoji.
 - Adding an adventure means writing its theme module, stylesheet and story file, then registering it. Tests check that every adventure provides what the game needs and that every id its story uses exists.
@@ -532,9 +719,11 @@ music: triumph
 ## Out of scope for v2
 
 - Subtraction, multiplication and division
-- Player profiles or accounts
+- Accounts, cloud saves, or moving saves between devices
+- More than four save files, typed save names, and renaming a save
+- A timer on story levels, or a timer setting
 - Voice narration
-- A separate music toggle (one mute button covers everything)
+- Volume sliders (music and effects are on/off only)
 - A hint button during cards
 - Teacher or parent dashboard
 - Adventures beyond the six, unlockable adventures, and custom or user-made adventures
