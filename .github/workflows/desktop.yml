@@ -9,7 +9,7 @@ name: Desktop app
 # the checks). Before a release, check the app by hand: see README.md.
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
