@@ -6,7 +6,7 @@ name: Desktop app
 # - Running the workflow by hand builds a draft release for package.json's
 #   version, to check before tagging.
 # Ordinary pushes and pull requests don't build the desktop app (deploy.yml runs
-# the checks). Before a release, check the app by hand: see README.md.
+# the checks). Before a release, check the app by hand: see docs/desktop.md.
 on:
   push:
     tags: ["v*"]

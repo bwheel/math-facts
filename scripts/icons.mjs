@@ -39,7 +39,7 @@ export const symbolId = (id) => `icon-${id.replace('/', '-')}`;
 export const iconPath = (id) => join(ICON_DIR, `${id}.svg`);
 
 /**
- * Checks one icon file against the format rules in docs/SPEC.md (Icon files).
+ * Checks one icon file against the format rules in docs/art.md (Icon files).
  * @param {string} text the file's contents
  * @returns {string[]} what is wrong, empty when it is fine
  */

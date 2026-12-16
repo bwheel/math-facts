@@ -7,7 +7,7 @@
 //   npm run stories    write src/story/stories.gen.js by hand
 //
 // The build fails with a clear message when a story breaks the rules in
-// docs/SPEC.md (missing scenes, panel counts, reading limits, length, unknown
+// docs/stories.md (missing scenes, panel counts, reading limits, length, unknown
 // ids, a quest without a name or icon, a quest icon with no SVG file, and for
 // racing adventures: a missing place line, or rivals that aren't three with
 // their pass-by and cheer lines and a vehicle the adventure's code defines).
