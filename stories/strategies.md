@@ -1,5 +1,5 @@
 <!-- Level intro strategy lines and miss-hint templates, shared by all adventures.
-     Each "# id" is a strategy from js/strategies.js. Keys:
+     Each "# id" is a strategy from src/game/strategies.js. Keys:
        name    the trick's name
        intro   what the guide says in the level intro
                (count on has intro1 and intro2, for levels 1 and 2)

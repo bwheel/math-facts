@@ -1,7 +1,7 @@
 // The adventure registry. To add an adventure: write src/themes/<id>.js,
 // src/themes/<id>.css, stories/<id>.md and the icons in assets/icons/<id>/,
-// link the stylesheet in index.html,
-// list it here, then run `node scripts/build-stories.mjs`. The tests check that
+// link the stylesheet in index.html, add it to STORY_THEMES or RACING_THEMES
+// below, then run `npm test` (and restart `npm run dev`). The tests check that
 // every adventure provides what the game needs and every story id exists.
 //
 // An adventure module's default export:

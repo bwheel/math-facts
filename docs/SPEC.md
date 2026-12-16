@@ -844,8 +844,6 @@ After a race, the results screen changes in these ways:
 
 ## Extra practice on missed facts
 
-## Extra practice on missed facts
-
 Unchanged from v1. Each save file has its own weights, shared by all of its adventures, since they describe one child's facts and not a story. Bonus stops use and update the same weights.
 
 - Each fact has a weight, and cards are picked at random using those weights.
@@ -926,6 +924,7 @@ adventure: undersea
 title: Ollie and the Missing Glow Pearl
 guide: Ollie
 goal: Find the Glow Pearl and bring light back to the reef.
+hello: Hi, adventurer! It's me, Ollie. Let's dive in and find the Glow Pearl!
 ---
 
 # Opening
@@ -934,14 +933,15 @@ music: mystery
 ## Panel
 backdrop: reef-dim
 pose: surprised
-props: pearl-glow
+props: pearl
 action: pearl-fades
+beat: wobble
 
 Hello, adventurer! I'm Ollie. Something is wrong on the reef tonight.
 
 ## Panel
 pose: thinking
-props: glow-sand
+props: glow-sand:enter
 
 Seahorse: I saw something shiny swim that way!
 
@@ -954,7 +954,7 @@ retry: The tide washed the trail away. Let's look again, adventurer!
 
 # After 1
 music: happy
-unlocks: glow-trail
+unlocks: glow-sand
 
 ## Panel
 ...
@@ -994,8 +994,9 @@ unlocks: kelp-flags
 
 - **Scenes:** `# Opening`, `# Level 1` … `# Level 9`, `# After 1` … `# After 8`, and `# Ending`. For each quest 1–4: `# Quest N` (its `name` and map `icon`, which names an icon file in the adventure's icon folder, e.g. `icon: race-flag` is `assets/icons/undersea/race-flag.svg`), `# Quest N Opening`, `# Quest N Stop 1` … `# Quest N Stop 3`, and `# Quest N Ending`. Every adventure file must have all of them.
 - Quest 4's stop intros can use `{set}`, which is filled in with the name of the fact set that was drawn, e.g. "This time it's {set}!".
+- **Front matter:** `adventure` (the theme id), `title`, `guide` (must match the theme's guide name), `goal` and `hello` (the line the guide says when the adventure is picked) are all required.
 - **Scene settings:** `music:` picks a cutscene mood. `unlocks:` names the map prop that appears when the scene is unlocked (a story prop after a level, or a quest prop at a quest's ending).
-- **Panel settings:** `backdrop`, `pose`, `props` (comma-separated), `action` and `beat` (the action beat before the next panel). Each must name an id the adventure's code defines.
+- **Panel settings:** `backdrop`, `pose`, `props` (comma-separated; `prop:anim` makes a prop do one of the simple actions, e.g. `glow-sand:enter`), `action` and `beat` (the action beat before the next panel). Each must name an id the adventure's code defines.
 - **Text:** a paragraph with no speaker is the guide speaking. `Name: text` gives another character the line.
 - **Level scenes** and **quest stop scenes** hold one-line `intro`, `pass` and `retry` lines.
 
