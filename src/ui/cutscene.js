@@ -62,7 +62,7 @@ export function playCutscene({ theme, story, sceneId, reduced, sceneEl }) {
   let index = -1;
   let typer = null;
   let timer = null;
-  let phase = 'typing'; // typing | holding | beat
+  let phase = 'typing'; // typing | holding | beat | ended
   let resolve;
   const done = new Promise((r) => (resolve = r));
 
@@ -162,6 +162,10 @@ export function playCutscene({ theme, story, sceneId, reduced, sceneEl }) {
   }
 
   function finish() {
+    if (phase === 'ended') return;
+    // Set before cancelling the typer: cancel resolves its done promise, and
+    // the panel's then() must not schedule the next panel of a closed cutscene.
+    phase = 'ended';
     clearTimer();
     typer?.cancel();
     root.removeEventListener('click', onTap);

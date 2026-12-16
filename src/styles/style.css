@@ -1582,54 +1582,54 @@ body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"
 }
 
 /* Shapes are SVG masks so they take the particle's color. */
-.particle.star,
-.particle.leaf,
-.particle.heart,
-.particle.foot,
-.particle.butterfly {
+.particle.p-star,
+.particle.p-leaf,
+.particle.p-heart,
+.particle.p-foot,
+.particle.p-butterfly {
   -webkit-mask: var(--shape) center / contain no-repeat;
   mask: var(--shape) center / contain no-repeat;
 }
 
-.particle.star {
+.particle.p-star {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l3.3 7 7.7.9-5.7 5.2 1.5 7.6L12 17.9l-6.8 3.8 1.5-7.6L1 8.9l7.7-.9z'/%3E%3C/svg%3E");
 }
 
-.particle.leaf {
+.particle.p-leaf {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 22C2 9 10 2 22 2c0 12-7 20-20 20z'/%3E%3C/svg%3E");
 }
 
-.particle.heart {
+.particle.p-heart {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21C5 15.5 2 11.5 2 7.8A4.8 4.8 0 0112 5a4.8 4.8 0 0110 2.8C22 11.5 19 15.5 12 21z'/%3E%3C/svg%3E");
 }
 
-.particle.foot {
+.particle.p-foot {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='16' rx='6' ry='6.5'/%3E%3Cellipse cx='4.5' cy='8' rx='2.5' ry='4' transform='rotate(-25 4.5 8)'/%3E%3Cellipse cx='12' cy='5' rx='2.5' ry='4.5'/%3E%3Cellipse cx='19.5' cy='8' rx='2.5' ry='4' transform='rotate(25 19.5 8)'/%3E%3C/svg%3E");
 }
 
-.particle.butterfly {
+.particle.p-butterfly {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 11C9 2 1 2 1.5 8c.3 3.5 5 4.5 10.5 3zM12 11c3-9 11-9 10.5-3-.3 3.5-5 4.5-10.5 3zM12 12c-3 3-7 7-4.5 9 2 1.5 4-3 4.5-9zM12 12c3 3 7 7 4.5 9-2 1.5-4-3-4.5-9z'/%3E%3C/svg%3E");
 }
 
-.particle.brick {
+.particle.p-brick {
   width: calc(var(--size) * 1.4);
   height: calc(var(--size) * 0.7);
   border-radius: 3px;
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
 }
 
-.particle.dust {
+.particle.p-dust {
   border-radius: 50%;
   background: radial-gradient(circle at 40% 40%, rgba(255, 245, 225, 0.95), rgba(210, 180, 140, 0.6) 60%, transparent 72%);
 }
 
-.particle.bubble {
+.particle.p-bubble {
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.95);
   background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.95), rgba(160, 230, 255, 0.35) 45%, transparent 70%);
 }
 
-.particle.sparkle {
+.particle.p-sparkle {
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 

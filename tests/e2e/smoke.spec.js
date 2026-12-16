@@ -134,6 +134,49 @@ test('level 1 plays untimed: right answer, wrong answer with a hint, pause, prog
   expect(errors).toEqual([]);
 });
 
+test('undersea: the correct-answer bubbles fly out, not a frozen row', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  await newGame(page, 'undersea');
+  await page.locator('.wm-stop-btn:not([disabled])').first().click();
+  await page.locator('#intro-start').click();
+  await expect(page.locator('#screen-game')).toBeVisible({ timeout: 20_000 });
+  const fact = await currentFact(page);
+  await page.keyboard.type(String(fact.answer));
+  await page.keyboard.press('Enter');
+  const bubbles = page.locator('#fx .particle.p-bubble');
+  await expect(bubbles.first()).toBeAttached();
+  // The speech-bubble .bubble style once made them position: relative, inline and unmoving.
+  const positions = await bubbles.evaluateAll((ps) => ps.map((p) => getComputedStyle(p).position));
+  expect(positions.length).toBeGreaterThan(0);
+  expect(new Set(positions)).toEqual(new Set(['absolute']));
+  expect(errors).toEqual([]);
+});
+
+test('a skipped cutscene stays stopped: no hidden panels dim the scene later', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.clock.install();
+  await page.goto('./');
+  await page.locator('#title-new').click();
+  await page.locator('#new-slots .slot-pick[data-slot="0"]').click();
+  await page.locator('#new-names [data-preset="fox"]').click();
+  await page.locator('#picker .adv-pick[value="undersea"]').click();
+  // Skip while panel 1 is still typing (the opening's later panels dim the reef).
+  await expect(page.locator('#cutscene')).toBeVisible();
+  await page.locator('#cs-skip').click();
+  await expect(page.locator('#cutscene')).toBeHidden();
+  await expect(page.locator('#screen-map')).toBeVisible();
+  // Long enough for every panel of the opening to have played.
+  await page.clock.runFor(90_000);
+  const state = await page.evaluate(() => ({
+    filter: document.getElementById('scene')?.style.filter,
+    panels: document.querySelectorAll('#cs-dots li.on').length,
+  }));
+  expect(state).toEqual({ filter: '', panels: 1 });
+  await expect(page.locator('#cutscene')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 /** A version 4 record: undersea with levels 1–2 passed and quest 1's branch shown. */
 function questRecord() {
   const stop = { stars: 2, best: { correct: 19, avgMs: 2000 }, plays: 1 };

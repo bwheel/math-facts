@@ -1291,7 +1291,7 @@ function burst(el, { count = 14, kind = null, spread = 140 } = {}) {
   for (let i = 0; i < count; i++) {
     const k = kinds[i % kinds.length];
     const p = document.createElement('span');
-    p.className = `particle ${k}`;
+    p.className = `particle p-${k}`;
     const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
     const dist = spread * (0.5 + Math.random() * 0.6);
     p.style.left = `${cx}px`;
