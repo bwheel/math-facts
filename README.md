@@ -16,8 +16,8 @@ Play it at <https://bwheel.github.io/math-facts/>.
 In a racing adventure each level is a race of 20 rows on a three-lane road: the
 equation rides on the vehicle, three answers come down the road, and the player
 steers into the right one (arrow keys or A/D, tap a side of the road, swipe, or
-drag the vehicle). A player who knows the answer can press turbo (Up, W or
-Space, the turbo button, or a swipe up) and the row rushes down to the vehicle. Each miss lets a rival pass. 0 misses wins gold, 1 silver,
+drag the vehicle). A player who knows the answer can hold turbo (Up, W or
+Space, the turbo button, or a swipe up with the finger kept down) and the row rushes down while it is held. Each miss lets a rival pass. 0 misses wins gold, 1 silver,
 2 bronze; 3 or more is 4th place, with no trophy, and the next stop stays locked.
 
 It runs in a web browser (where it can be installed and played offline) and as

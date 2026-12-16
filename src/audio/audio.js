@@ -657,7 +657,7 @@ export const engine = {
     engineNow.speed = value;
     setEngineSpeed(value, 0.6);
   },
-  /** Turbo: the engine runs higher until the row is done. */
+  /** Turbo: the engine runs higher while turbo is held. */
   turbo(on) {
     if (!engineNow) return;
     engineNow.turbo = on;

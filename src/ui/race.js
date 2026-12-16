@@ -24,10 +24,10 @@ const PASS_MS = 1100;
 const AHEAD_TOP = [3, 9, 15];
 const BEHIND_TOP = 90;
 /**
- * Turbo, like a hard drop: the player says "I'm ready" and the row rushes
- * down at this many times its speed until it reaches the vehicle. Steering
- * still works on the way. It lasts for one row; the next row starts at its
- * own speed, so every new equation can be read before it moves fast.
+ * Turbo: while the player holds it down, the row rushes down at this many
+ * times its speed; let go and it eases back. Steering still works on the way.
+ * It never carries into the next row: each row starts at its own speed, and
+ * a new press is needed, so every new equation can be read before it moves fast.
  */
 export const TURBO = 5;
 /** How quickly the speed eases into and out of turbo (ms). */
@@ -137,6 +137,7 @@ export function createRace(els, hooks) {
       progress: 0, // how far the current row has come down (1 is at the vehicle)
       rate: 1, // the row's speed now (1 is the stop's row time; up to TURBO)
       turbo: false,
+      held: new Set(), // what is holding turbo down: 'key', 'button', 'swipe'
       rowMs: 12000,
       gapEnd: 0,
       lane: 1,
@@ -286,6 +287,7 @@ export function createRace(els, hooks) {
     s.rowStart = s.t;
     s.progress = 0;
     s.rate = 1;
+    s.held.clear();
     setTurbo(false);
     rowEl.className = 'race-row';
     rowEl.innerHTML = row.answers.map((n, l) => `<div class="rm" data-lane="${l}"><svg viewBox="0 0 100 100">${s.marker}</svg><b>${n}</b></div>`).join('');
@@ -323,6 +325,7 @@ export function createRace(els, hooks) {
       s.gapEnd = s.t + (s.turbo ? TURBO_GAP_MS : GAP_MS);
     } else {
       // A miss ends turbo at once: the answer flash gets its full time.
+      s.held.clear();
       setTurbo(false);
       s.streak = 0;
       s.misses += 1;
@@ -425,9 +428,22 @@ export function createRace(els, hooks) {
     hooks.onTurbo?.(on);
   }
 
-  /** Turbo for the rest of this row (once per row; ignored in the gap). */
-  function turbo() {
-    if (!canSteer() || s.turbo) return false;
+  /**
+   * Turbo held down (on) or let go (off) by one input. It stays on while any
+   * input holds it. A press only counts while a row is coming down.
+   * Returns true when this press turned turbo on.
+   * @param {boolean} on
+   * @param {string} [src]
+   */
+  function turbo(on, src = 'button') {
+    if (!on) {
+      s.held.delete(src);
+      if (!s.held.size) setTurbo(false);
+      return false;
+    }
+    if (!canSteer()) return false;
+    s.held.add(src);
+    if (s.turbo) return false;
     setTurbo(true);
     return true;
   }
@@ -471,6 +487,16 @@ export function createRace(els, hooks) {
     }
   });
   road.addEventListener('pointermove', (e) => {
+    const p = s.pointer;
+    if (!s.drag && p && p.id === e.pointerId && !p.turbo) {
+      // A swipe up holds turbo until the finger lifts.
+      const dx = e.clientX - p.x0;
+      const dy = e.clientY - p.y0;
+      if (-dy > SWIPE_PX && -dy > Math.abs(dx) && turbo(true, 'swipe')) {
+        p.turbo = true;
+        road.setPointerCapture?.(e.pointerId);
+      }
+    }
     if (!s.drag) return;
     s.drag.x = e.clientX;
     const r = track.getBoundingClientRect();
@@ -491,13 +517,15 @@ export function createRace(els, hooks) {
       if (lane !== from) laneChanged(lane - from);
       return;
     }
+    if (p?.turbo) {
+      turbo(false, 'swipe');
+      return;
+    }
     if (!p || e.type === 'pointercancel') return;
     const dx = e.clientX - p.x0;
     const dy = e.clientY - p.y0;
     if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
       steer(Math.sign(dx));
-    } else if (-dy > SWIPE_PX && -dy > Math.abs(dx)) {
-      turbo(); // a swipe up
     } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
       const r = track.getBoundingClientRect();
       steer(e.clientX < r.left + r.width / 2 ? -1 : 1);
@@ -585,6 +613,8 @@ export function createRace(els, hooks) {
     /** Pause: the road, row and rivals freeze; the answers and equation hide. */
     pause() {
       s.running = false;
+      s.held.clear();
+      setTurbo(false);
       road.classList.add('paused');
       vehicle.classList.add('paused');
     },

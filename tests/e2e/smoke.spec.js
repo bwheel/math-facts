@@ -172,17 +172,22 @@ test('a race: steer into the right answer, turbo, miss one and drop a place, pau
   await expect(page.locator('.race-rival')).toHaveCount(3);
   await expect(page.locator('#mute-btn')).toBeVisible();
 
-  // Row 1: steer into the correct answer, then turbo (Up arrow): the row rushes
-  // down in well under its 12 seconds.
+  // Row 1: steer into the correct answer, then hold turbo (Up arrow): the row
+  // rushes down while it is held, and eases back when it is let go.
   let at = 1; // the vehicle starts in the middle lane
   let row = await currentRow(page);
   expect(row.answers).toHaveLength(3);
   expect(row.lane).toBeGreaterThanOrEqual(0);
   await steerTo(page, at, row.lane);
   at = row.lane;
-  await page.keyboard.press('ArrowUp');
+  await page.keyboard.down('ArrowUp');
+  await expect(page.locator('#race-turbo')).toHaveClass(cls('on'));
+  await page.keyboard.up('ArrowUp');
+  await expect(page.locator('#race-turbo')).not.toHaveClass(cls('on')); // only while held
+  await page.keyboard.down('ArrowUp');
   await expect(page.locator('#race-turbo')).toHaveClass(cls('on'));
   await expect(page.locator(`.race-row .rm[data-lane="${row.lane}"]`)).toHaveClass(cls('hit'), { timeout: 8_000 });
+  await page.keyboard.up('ArrowUp');
   await expect(page.locator('.race-place')).toHaveText('1st');
   await expect(page.locator('.race-count')).toContainText('Row 1 of 20');
 
@@ -192,9 +197,12 @@ test('a race: steer into the right answer, turbo, miss one and drop a place, pau
   const lane = [0, 1, 2].find((l) => l !== row.lane) ?? 0;
   await steerTo(page, at, lane);
   await expect(page.locator('#race-turbo')).not.toHaveClass(cls('on'), { timeout: 5_000 }); // each row starts at its own speed
-  await page.locator('#race-turbo').click();
+  await page.locator('#race-turbo').hover();
+  await page.mouse.down(); // hold the turbo button
+  await expect(page.locator('#race-turbo')).toHaveClass(cls('on'));
   await expect(page.locator(`.race-row .rm[data-lane="${lane}"]`)).toHaveClass(cls('bumped'), { timeout: 8_000 });
-  await expect(page.locator('#race-turbo')).not.toHaveClass(cls('on')); // a miss ends turbo
+  await expect(page.locator('#race-turbo')).not.toHaveClass(cls('on')); // a miss ends turbo, even while held
+  await page.mouse.up();
   await expect(page.locator('.rv-eq')).toContainText(`= ${row.answer}`);
   await expect(page.locator('.race-place')).toHaveText('2nd');
   await expect(page.locator('.race-rival.ahead')).toHaveCount(1);

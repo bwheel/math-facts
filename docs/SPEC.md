@@ -677,10 +677,11 @@ All of these work while a row is coming down, and any mix of them can be used:
 
 Like a hard drop in a falling-block game, **turbo** lets a player who knows the answer bring the row down fast instead of waiting out the row time.
 
-- **How:** the **turbo button** (a double up arrow, above the right steering button, at least 64px), a **swipe up** on the road, or **Up arrow, W or Space** on the keyboard.
-- The row speeds up smoothly to **5 times** its speed until it reaches the vehicle (a 12-second row that is just starting takes under 2.5 seconds). The road and scenery scroll at the same speed, the speed lines stretch, the speedometer needle shakes at the top, the engine revs higher and a rush of air plays.
+- **How:** **hold** the **turbo button** (a double up arrow, above the right steering button, at least 64px), **swipe up** on the road and keep the finger down, or hold **Up arrow, W or Space** on the keyboard (or Enter on the focused turbo button).
+- Turbo lasts **only while it is held**. The row speeds up smoothly to **5 times** its speed (a 12-second row that is just starting takes under 2.5 seconds if held all the way); let go and it eases back to its own speed. The road and scenery scroll at the same speed, the speed lines stretch, the speedometer needle shakes at the top, the engine revs higher and a rush of air plays.
 - Steering still works while the row rushes down, so the player can still change their mind.
-- Turbo lasts for **one row**. Every new row starts at its own speed, so each equation can be read before anything moves fast, and holding a key down never carries turbo into the next row.
+- Turbo never carries into the next row. Every new row starts at its own speed even if turbo is still held, so each equation can be read before anything moves fast; a new press turns it on again.
+- Pausing, or the window losing focus, lets go of turbo.
 - After a correct turbo row the gap is shorter (about 0.5 seconds). A miss ends turbo at once, and the answer flash keeps its full time.
 - Turbo never changes the score: place and trophy come from misses only.
 

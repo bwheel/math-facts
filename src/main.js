@@ -1438,22 +1438,38 @@ function steerRace(dir) {
   replay(dir < 0 ? raceEls.left : raceEls.right, 'pressed');
 }
 
-/** Turbo: the row rushes down to the vehicle (once per row). */
-function turboRace() {
+/** The keys that hold turbo down. */
+const TURBO_KEYS = ['ArrowUp', 'w', 'W', ' '];
+
+/** Turbo: the row rushes down while it is held (src: 'key', 'enter' or 'button'). */
+function turboRace(src) {
   if (paused || game.phase !== 'racing') return;
-  if (raceUI.turbo()) replay(raceEls.turbo, 'pressed');
+  if (raceUI.turbo(true, src)) replay(raceEls.turbo, 'pressed');
 }
+/** Letting go always counts, even while paused, so turbo is never left stuck on. */
+const turboRelease = (src) => raceUI.turbo(false, src);
 
 raceEls.left.addEventListener('click', () => steerRace(-1));
 raceEls.right.addEventListener('click', () => steerRace(1));
-// On pointerdown, so a quick tap never waits for the click.
+// Held on the pointer: captured, so letting go anywhere ends it.
 raceEls.turbo.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  turboRace();
+  raceEls.turbo.setPointerCapture?.(e.pointerId);
+  turboRace('button');
 });
-raceEls.turbo.addEventListener('click', (e) => {
-  if (e.detail === 0) turboRace(); // keyboard activation of the focused button
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  raceEls.turbo.addEventListener(type, () => turboRelease('button'));
+}
+// Enter on the focused button holds it too (Space is one of the turbo keys).
+raceEls.turbo.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (!e.repeat) turboRace('enter');
 });
+raceEls.turbo.addEventListener('keyup', (e) => {
+  if (e.key === 'Enter') turboRelease('enter');
+});
+raceEls.turbo.addEventListener('blur', () => turboRelease('enter'));
 
 /** A row reached the vehicle: weights, sounds, the guide's phrase and streaks. */
 function raceRowDone(result, misses) {
@@ -1771,9 +1787,9 @@ document.addEventListener('keydown', (e) => {
     if (dir) {
       e.preventDefault();
       steerRace(dir);
-    } else if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) {
+    } else if (TURBO_KEYS.includes(e.key)) {
       e.preventDefault();
-      if (!e.repeat) turboRace();
+      if (!e.repeat) turboRace('key');
     }
     return;
   }
@@ -1800,6 +1816,15 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault(); // also stops Enter from clicking a focused button
   handleKey(k);
   flashKey(k);
+});
+
+document.addEventListener('keyup', (e) => {
+  if (TURBO_KEYS.includes(e.key)) turboRelease('key');
+});
+// A key let go in another window never sends its keyup here.
+window.addEventListener('blur', () => {
+  turboRelease('key');
+  turboRelease('enter');
 });
 
 // Browsers need a user gesture before audio (and music) can play.
