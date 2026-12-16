@@ -1,10 +1,29 @@
-# Math Facts Adventures (v3 Spec)
+# Math Facts Adventures (v4 Spec)
 
-An animated math adventure game for kids around **age 8 (grade 2)** to practice addition facts. It runs in a web browser and as a desktop app. Every graphic is SVG, so it looks the same on every screen. It opens on a **title screen** where a player starts a new game or loads one of four **save files**. A new game starts with picking one of six **adventures** (undersea, outer space, dinosaurs and more). Each adventure has its own short story, its own guide character, its own map and its own music. The player reaches the story's goal by completing its levels, which are flash-card rounds. Along the way, timed **bonus quests** branch off the map as mini stories of their own. The math is the same in every adventure.
+An animated math adventure game for kids around **age 8 (grade 2)** to practice addition facts. It runs in a web browser and as a desktop app. Every graphic is SVG, so it looks the same on every screen. It opens on a **title screen** where a player starts a new game or loads one of four **save files**. A new game starts with picking one of twelve **adventures**. Each adventure has its own short story, its own guide character, its own map and its own music. There are two kinds of adventure:
+
+- **Story adventures** (six: undersea, outer space, dinosaurs and more). Their levels are **flash-card rounds**.
+- **Racing adventures** (six: a race car, a speedboat, a snowboard and more). Their levels are **races**: an arcade-style race where the equation rides on the player's vehicle, rows of answers come down the road, and the player steers left and right into the correct answer (see [Races](#races)).
+
+The player reaches the story's goal by completing its levels. Along the way, timed **bonus quests** branch off the map as mini stories of their own. The math is the same in every adventure.
 
 The guide talks to the player in typed-out text (there is no voice) and calls them **"adventurer"**. Before each level, the guide explains the level and shows a helpful way to think about the problems. Short cutscenes play between levels, with longer ones at the start and end of each adventure.
 
-## What changed from v2
+## What changed from v3
+
+v4 adds a second way to play. Everything from v3 stays the same for the six story adventures.
+
+| Area | v3 | v4 |
+|------|----|----|
+| Adventures | Six, all flash cards | **Twelve**: the six story adventures, plus **six racing adventures** (see [The six racing adventures](#the-six-racing-adventures)) |
+| Game types | Flash cards only | Flash cards in story adventures, **races** in racing adventures (see [Races](#races)) |
+| Answering | Type the answer on a number pad | In a race: **steer** into one of **3 lanes**, each holding an answer |
+| Scoring | Stars (1–3) | Story adventures keep stars. Racing adventures give a **race place and trophy**: 1st (gold), 2nd (silver) or 3rd (bronze). Without a trophy, the next stop stays locked (see [Trophies](#trophies)) |
+| Picker | Six tiles | Twelve tiles in two groups: **Story adventures** and **Racing adventures** |
+| Progress | 126 stops | **252 stops** (12 adventures × 21 stops) |
+| Saving | Record version 4 | **Record version 5** adds the racing adventures to every save (see [Saving](#saving)) |
+
+## What changed from v2 to v3
 
 v3 changes how the game is drawn and where it runs. The game itself plays the same as in v2.
 
@@ -40,7 +59,7 @@ v3 changes how the game is drawn and where it runs. The game itself plays the sa
 
 ## Scope
 
-- **v3 still covers addition only.** Subtraction, multiplication and division are planned for later versions. The level system should still be built so new operations can be added later as more level groups.
+- **v4 still covers addition only.** Subtraction, multiplication and division are planned for later versions. The level system should still be built so new operations can be added later as more level groups.
 - It runs from the same code in two ways (see [Platforms](#platforms)):
   - in a **web browser** on a laptop, Chromebook or tablet, where it can also be installed and played offline;
   - as a **desktop app on Linux**.
@@ -49,7 +68,7 @@ v3 changes how the game is drawn and where it runs. The game itself plays the sa
 
 ## Title screen
 
-- The game **always starts here**. It shows the title, *Math Facts Adventures*, over a gently animated scene where the six guides take turns waving. Title music starts on the first tap or key press (see [Music](#music)).
+- The game **always starts here**. It shows the title, *Math Facts Adventures*, over a gently animated scene where the twelve guides take turns waving. Title music starts on the first tap or key press (see [Music](#music)).
 - It has three big buttons: **New Game**, **Load** and **Settings**.
 - In the desktop app, a fourth button, **Quit**, sits below them. It is smaller than the other three, but still at least 64px. It closes the app straight away with no confirmation, since progress is already saved. In the browser there is no Quit button.
 - When every save slot is empty, **Load** is greyed out and says "No saved games yet".
@@ -57,7 +76,7 @@ v3 changes how the game is drawn and where it runs. The game itself plays the sa
 
 ## Save files
 
-There are **four save slots**. Each used slot holds one player's game: a name, all six adventures with their own progress, and the player's fact weights. Settings belong to the device, not to a save (see [Settings and pause](#settings-and-pause)).
+There are **four save slots**. Each used slot holds one player's game: a name, all twelve adventures with their own progress, and the player's fact weights. Settings belong to the device, not to a save (see [Settings and pause](#settings-and-pause)).
 
 ### Load
 
@@ -70,7 +89,7 @@ There are **four save slots**. Each used slot holds one player's game: a name, a
 
 1. **Pick a slot.** The four slots are shown, with "New" on empty ones. Picking a used slot asks for confirmation first and names the save it replaces.
 2. **Pick a name.** A grid of preset names, each with an avatar (see [Names](#names)). A name already used by another save is shown as taken.
-3. **Pick an adventure.** The [adventure picker](#picking-an-adventure) shows all six adventures, none started.
+3. **Pick an adventure.** The [adventure picker](#picking-an-adventure) shows all twelve adventures, none started.
 4. The adventure's **opening cutscene** plays, then the map opens.
 
 - Each step has a **Back** button to the step before. Backing out of step 1 returns to the title screen.
@@ -84,7 +103,7 @@ There are **four save slots**. Each used slot holds one player's game: a name, a
 
 ### Progress percentage
 
-- The percentage counts the **stops passed** in the save, across all six adventures. That is 9 levels plus 12 bonus stops per adventure, or **126 stops** in total.
+- The percentage counts the **stops passed** in the save, across all twelve adventures. That is 9 levels plus 12 bonus stops per adventure, or **252 stops** in total. A race stop counts as passed once it has earned a trophy.
 - It is rounded to the nearest whole number. It shows 1% once any stop is passed, and 100% only when every stop is passed.
 
 ## Settings and pause
@@ -108,9 +127,9 @@ There are **four save slots**. Each used slot holds one player's game: a name, a
 
 ### Pause
 
-- A **pause button** is on screen during a level or quest stop: in the intro, the countdown and on cards. Escape also opens it.
+- A **pause button** is on screen during a level or quest stop: in the intro, the countdown, on cards and during a race. Escape also opens it.
 - The **pause menu** has **Resume**, **Settings** and **Back to map**.
-- While paused, everything stops. On a bonus stop the card's timer stops and the card is hidden until play resumes.
+- While paused, everything stops. On a bonus stop the card's timer stops and the card is hidden until play resumes. In a race the road, the answer row and the rivals freeze, and the row's answers and the vehicle's equation are hidden until play resumes. A short "Ready… Go!" plays before the road moves again.
 - **Back to map** drops the round. It isn't scored and doesn't count as a play.
 - Cutscenes have no pause. They keep their Skip button.
 
@@ -123,11 +142,11 @@ Unchanged from v1, except that a level with fewer than 20 facts can repeat a fac
 - Each level draws from its own **fact set**, a part of these 100 facts chosen by addition strategy (see [Levels](#levels)).
 - Order matters: 3+5 and 5+3 count as different facts.
 - A fact appears at most once per round, unless the level's set has fewer than 20 facts (see [Levels](#levels)).
-- Problems are shown horizontally, e.g. `7 + 8 = ?`.
+- Problems are shown horizontally, e.g. `7 + 8 = ?`. In a race the equation is shown on the vehicle as `7 + 8`.
 
 ## Levels
 
-There are 9 levels in every adventure, in the same order and with the same fact sets. A level unlocks when the one before it in **the same adventure** is passed. Each level is one **chapter** of the adventure's story and one stop on its map's main path. The map also has [bonus quest](#bonus-quests) stops on branches off the main path.
+There are 9 levels in every adventure, story and racing alike, in the same order and with the same fact sets. A level unlocks when the one before it in **the same adventure** is passed (in a racing adventure, when it has earned a trophy). Each level is one **chapter** of the adventure's story and one stop on its map's main path. The map also has [bonus quest](#bonus-quests) stops on branches off the main path.
 
 | Level | Fact set | Which facts | Examples | Facts | Map chip | Strategy the guide teaches |
 |-------|----------|-------------|----------|-------|----------|---------------------------|
@@ -143,9 +162,9 @@ There are 9 levels in every adventure, in the same order and with the same fact 
 
 - Fact sets overlap where strategies overlap (e.g. 1+1 is in levels 1, 3 and 5, and 9+10 is in levels 4, 6, 7, 8 and 9). Each round draws only from its own level's set. Level 9 is the review level.
 - **Small sets:** six sets have fewer than 20 facts (Doubles has only 10). Their rounds are still 20 cards, so facts repeat: every fact in the set comes up once, and the extra-practice weights pick which facts get a second showing to fill the round (in Doubles, every fact comes up twice). A fact never comes up twice in a row. Sets with 20 or more facts never repeat a fact in a round.
-- **No time limit:** story levels are not timed. There is no timer bar and nothing can time out. Answer time is still measured (see [Timer](#timer)).
-- A round is **20 cards**.
-- **To pass, get at least 90% right** (18 of 20 correct). Wrong answers and timeouts both count against the score.
+- **No time limit:** story levels are not timed. There is no timer bar and nothing can time out. Answer time is still measured (see [Timer](#timer)). In a racing adventure's levels, rows come down the road at a slow, steady pace instead (see [Row speed](#row-speed)).
+- A round is **20 cards**. A race is **20 answer rows**, drawn the same way.
+- **To pass, get at least 90% right** (18 of 20 correct). Wrong answers and timeouts both count against the score. In a race this is the same as finishing in 3rd place or better (see [Trophies](#trophies)).
 - Players can replay any unlocked level in an adventure.
 
 ## Bonus quests
@@ -166,10 +185,11 @@ Each adventure has four **bonus quests**: side trips that branch off the main pa
 - **Miss hints:** quests 1–3 use whichever of their strategies fits the fact. Quest 4 follows the rule of the level whose set was drawn.
 - **Story:** each quest has an **opening cutscene** and an **ending cutscene** (see [Cutscenes](#cutscenes)), plus intro, pass and retry lines for each stop. Finishing a quest puts its **quest prop** on the map where the branch leaves the main path.
 - Quest stops count toward the save's [progress percentage](#progress-percentage).
+- **In racing adventures** the quests are races too. The stop times become the time a row takes to come down the road: **10, 6 and 3 seconds** per row (see [Row speed](#row-speed)). Each stop earns a trophy, and the next stop unlocks with any trophy. The intro demos are the same as above. There are no miss hints during a race (see [Race flow](#race-flow)).
 
 ## Adventures
 
-The player picks an adventure. Each one is a self-contained story with a goal, and finishing all nine levels reaches that goal. Each adventure has:
+The player picks an adventure. Each one is a self-contained story with a goal, and finishing all nine levels reaches that goal. There are six **story adventures**, whose levels are flash cards, and six **racing adventures**, whose levels are [races](#races). Each adventure has:
 
 - A **guide**: the adventure's mascot, with a name. The guide does all the talking and calls the player "adventurer".
 - A **player icon** that fits the adventure. It marks where the player is on the map. The player is never drawn as a character.
@@ -180,7 +200,17 @@ The player picks an adventure. Each one is a self-contained story with a goal, a
 - **Bonus quests**: four mini stories, each with its own name, map icon, branch path and quest prop (see [Bonus quests](#bonus-quests)).
 - **Story text**: cutscenes, level and quest intro lines, and pass, retry and results lines. These live in a Markdown file (see [Story files](#story-files)).
 
-### The six adventures
+A racing adventure also has (see [Races](#races)):
+
+- A **vehicle**: the player's vehicle in a race, which carries the equation. The map's player icon is a small version of it.
+- Three **rivals**: friendly racers with names, each with a vehicle of their own. They race alongside the player and appear in the story.
+- An **answer marker**: what each answer is drawn on as it comes down the road (cone gates, buoys, slalom flags and so on).
+- A **road scene**: the scrolling track, river, slope, sky lane, path or rails, with 3 lanes and scenery along the sides.
+- A **finish line** and a **podium** scene for the results screen.
+
+In place of the timer bar decoration, a racing adventure decorates the **speedometer** and the **place badge**.
+
+### The six story adventures
 
 | Adventure | Guide | Player icon | Goal | Map layout |
 |-----------|-------|-------------|------|------------|
@@ -326,25 +356,172 @@ Each chapter matches one stop. "Map prop" is what appears on the map at that sto
 - Stories are gentle and kind: no villains who get hurt, and no scary moments without a quick reassurance.
 - Every adventure uses original characters only: no licensed characters, brands or look-alikes.
 
+### The six racing adventures
+
+| Adventure | Guide | Vehicle (player icon) | Rivals | Answer marker | Go word | Goal | Map layout |
+|-----------|-------|-----------------------|--------|---------------|---------|------|------------|
+| **Speedway**: *Zip and the Sunset Cup* | Zip the jackrabbit | A little red race car | Tilly the tortoise (dune buggy), Gus the gecko (go-kart), Hoot the burrowing owl (rally car) | Cone gates with number signs | "Vroom!" | Race across the desert and win the Sunset Cup at the Sunset Speedway | A desert highway that curls in a big **S** across the map, past mesas and cactus, to the speedway stadium |
+| **River Run**: *Splash and the Lantern Festival* | Splash the otter | A small speedboat | Dot the duck (paddle boat), Fern the frog (lily-pad raft), Bramble the beaver (log canoe) | Floating buoys | "Splash!" | Carry the Sun Lantern down the river to the bay before the Lantern Festival starts | A river that winds from the hills at the **top left** to the bay at the **bottom right**, splitting around islands |
+| **Snowy Slopes**: *Flurry's Big Downhill* | Flurry the arctic fox | A snowboard | Hazel the hare (skis), Moe the moose (toboggan), Pocket the penguin (sled) | Slalom flags | "Shred!" | Snowboard down the mountain with a snow globe gift for Grandma Fox's birthday | Ski-trail **switchbacks down** from the summit, through pine woods and an ice cave, to the cabin in the valley |
+| **Balloon Flight**: *Breeze and the Flower Seeds* | Breeze the goose | A hot-air balloon | Mitzi the mouse (teacup balloon), Acorn the squirrel (leaf glider), Ribbit the frog (bubble balloon) | Fluffy clouds | "Up, up!" | Fly magic flower seeds across the land so the Bare Hill can bloom | A bird's-eye **patchwork countryside**. A dotted wind trail swoops in big loops over fields, a lake, a town and a forest |
+| **Park Ride**: *Rocco and the Park Party* | Rocco the raccoon | A BMX bike | Sprocket the squirrel (scooter), Coo the pigeon (roller skates), Biscuit the puppy (skateboard) | Park signs on little ramps | "Pedal!" | Ride around the city park inviting everyone to the summer Park Party | A bike trail that **spirals inward** around a big city park, over bridges and past a pond, to the bandstand in the middle |
+| **Valley Railway**: *Clover and the Harvest Express* | Clover the badger | A little steam engine | Billy the goat (freight engine), Maple the cow (milk train), Dash the hedgehog (handcar) | Track signals | "All aboard!" | Gather the harvest from every farm and bring it to the Harvest Fair | A rail line through a farm valley: it runs beside the river, loops through a spiral tunnel and crosses a tall trestle to the fair |
+
+- Rivals are friends. They cheer, wave and say kind things when they pass the player or are passed. Nobody crashes, and nobody is mean about winning.
+- In the railway race the 3 lanes are 3 parallel tracks, and a lane change is a track switch. In the balloon race the lanes are 3 wind lanes. Every other race uses 3 lanes of its road, river, slope or path.
+
+### Racing story outlines
+
+As in [Story outlines](#story-outlines), the emoji only say what each icon shows.
+
+**Speedway: Zip and the Sunset Cup.** Zip has dreamed of racing in the Sunset Cup. To get there, Zip must race across the whole desert.
+
+| Stop | Chapter | Map prop |
+|------|---------|----------|
+| 🏁 Garage Town | Zip finds Grandpa's old race car under a dusty cover and fixes it up | Shiny race car in the garage |
+| 🌵 Cactus Curve | Zip learns to steer around the twisty cactus curves | Cactus with a racing flag |
+| 🏜️ Dune Drift | Tilly the tortoise rolls up in a dune buggy and joins the race | Tilly's dune buggy |
+| 🪨 Red Rock Canyon | Gus the gecko shows a safe path through the canyon | Canyon arch |
+| ⛽ Oasis Pit Stop | A meerkat pit crew tunes up the car | Meerkat pit crew |
+| 🌪️ Dust Devil Flats | A swirl of wind blows the race map away. Hoot the owl catches it | Hoot holding the map |
+| 🌙 Night Run | The racers drive under the stars with their headlights on | Headlights and stars |
+| 🌉 Mesa Bridge | A long bridge across the canyon leads to the speedway | Mesa bridge |
+| 🏆 Sunset Speedway | Zip races in the Sunset Cup. Win or not, all the friends cheer at the finish | The Sunset Cup and friends |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🔧 Pit Stop Dash | Cactus Curve | Help the crew change the tires before the whistle | Tire stack |
+| 🦎 Gecko Grand Prix | Red Rock Canyon | Race Gus through the canyon's twisty paths | Gecko flags |
+| 🌠 Starlight Sprint | Night Run | Race to the lookout in time for the shooting stars | Shooting-star banner |
+| 🎉 Victory Lap | Sunset Speedway | Drive a lap for the cheering crowd | Confetti grandstand |
+
+**River Run: Splash and the Lantern Festival.** The river village holds a Lantern Festival at the bay, but the Sun Lantern that starts it is far up the river.
+
+| Stop | Chapter | Map prop |
+|------|---------|----------|
+| 🏠 Otter Dock | Splash gets the Sun Lantern and a speedy little boat | Lantern on the dock |
+| 🪵 Log Rapids | Bubbly rapids, with logs to steer around | Splashing rapids |
+| 🦆 Duck Pond | Dot the duck joins the trip in a paddle boat | Dot's paddle boat |
+| 🌸 Lily Lagoon | Fern the frog shows the way through the lily pads | Fern on a lily pad |
+| 🦫 Beaver Dam | Bramble the beaver opens a gate in the dam | Dam with an open gate |
+| 🌫️ Misty Marsh | Fireflies light the way through the mist | Fireflies |
+| 💦 Big Falls | A gentle water slide runs beside the falls | Rainbow spray over the falls |
+| ⚙️ Old Mill | The mill's water wheel turns and waves them on | Turning water wheel |
+| 🏮 Lantern Bay | Splash lights the Sun Lantern and the whole bay glows | Glowing lanterns on the water |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🐟 Fish Race | Log Rapids | Race the leaping silver fish through the rapids | Leaping fish |
+| 🐸 Frog Relay | Lily Lagoon | Carry a message from frog to frog across the lagoon | Frog flag poles |
+| 🌊 Falls Whoosh | Big Falls | Zoom down the water slide again and again | Splash ring |
+| 🛶 Lantern Parade | Lantern Bay | Light every lantern boat in the festival parade | Lantern boats |
+
+**Snowy Slopes: Flurry's Big Downhill.** It is Grandma Fox's birthday. Flurry has a snow globe gift and a long way down the mountain to her cabin.
+
+| Stop | Chapter | Map prop |
+|------|---------|----------|
+| 🏔️ Summit | Flurry packs the snow globe and waxes the board | Snow globe |
+| ❄️ Powder Bowl | The first soft, fluffy run | Snow angel |
+| 🌲 Pine Woods | Hazel the hare skis up and joins in | Hazel on skis |
+| 🧊 Ice Cave | Icicles ring like bells as they ride through | Sparkling icicles |
+| 🚡 Chairlift | A friendly marmot gives them a lift over the gap | Chairlift |
+| 🌨️ Snowfall Ridge | Big snowflakes hide the trail. Moe the moose's red scarf shows the way | Moe in a red scarf |
+| 🛷 Sled Hill | Pocket the penguin zooms by on a sled | Pocket's sled |
+| 🧣 Frozen Pond | Careful gliding over the frozen pond | Skating ducks |
+| 🏡 Cozy Cabin | Grandma Fox opens the gift, and everyone has cake | Cabin with balloons |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| ⛷️ Slalom Sprint | Powder Bowl | Weave through the flags before the bell | Slalom flags |
+| 💎 Icicle Run | Ice Cave | Race through the cave before the icicle song ends | Ice arch |
+| 🐧 Penguin Slide | Sled Hill | Race Pocket and the penguins down the sled run | Penguin podium |
+| 🧁 Cupcake Delivery | Cozy Cabin | Bring birthday cupcakes to every cabin in the valley | Cupcake tower |
+
+**Balloon Flight: Breeze and the Flower Seeds.** The Bare Hill has no flowers at all. Breeze has a bag of magic seeds and a balloon to fly them there.
+
+| Stop | Chapter | Map prop |
+|------|---------|----------|
+| 🌾 Farm Field | Breeze fills the balloon and loads the seed bag | Basket with a seed bag |
+| 🌀 Windmill | The windmill's breeze gives the balloon a push | Windmill |
+| 🌻 Sunflower Patch | The sunflowers all point the way | Sunflowers |
+| 🏞️ Mirror Lake | A flock of geese shows Breeze the best wind | Flock of geese |
+| 🏘️ Rooftop Town | Children wave their kites from the rooftops | Kites |
+| 🌳 Tall Forest | Mitzi the mouse invites them to rest in a treehouse | Treehouse |
+| 🌧️ Little Rain Cloud | A small rain cloud wants to help, and floats along | Little rain cloud |
+| 🌙 Moonlit Sky | The moon lights the way at night | Smiling moon |
+| ⛰️ Bare Hill | Breeze plants the seeds, the rain cloud waters them, and the hill blooms | Hill covered in flowers |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🪁 Kite Chase | Windmill | Catch up with a runaway kite | Kite tails |
+| 🪶 Goose Glide | Mirror Lake | Keep up with the flock as it glides over the lake | Floating feathers |
+| 💧 Raindrop Race | Little Rain Cloud | Race the raindrops to the thirsty fields | Puddle with ripples |
+| 🌼 Bloom Parade | Bare Hill | Fly over every new flower patch as it blooms | Flower garlands |
+
+**Park Ride: Rocco and the Park Party.** Today is the summer Park Party, and Rocco has a basket of invitations to hand out.
+
+| Stop | Chapter | Map prop |
+|------|---------|----------|
+| 🚲 Bike Shop | Rocco pumps up the tires and grabs the invitations | Bike pump |
+| ⛲ Fountain Plaza | The first invitation goes to the fountain friends | Fountain |
+| 🐿️ Acorn Grove | Sprocket the squirrel scoots up and joins the ride | Sprocket's scooter |
+| 🛝 Playground | Kids on the slide say they'll come | Slide |
+| 🌉 Stone Bridge | Coo the pigeon skates across the bridge with them | Coo on roller skates |
+| 🌷 Flower Garden | A hedgehog gardener gives flowers for the party | Hedgehog with flowers |
+| 🍦 Ice Cream Cart | The ice cream cart will bring treats | Ice cream cart |
+| 🛹 Skate Ramps | Biscuit the puppy rolls in on a skateboard | Skate ramps |
+| 🎪 Bandstand | Everyone comes, the band plays, and the party starts | Bandstand with balloons |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🔔 Bell Relay | Fountain Plaza | Ring the bike bell at every corner of the plaza | Bells |
+| 🍂 Leaf Chase | Playground | Ride through the leaf piles before the wind blows them away | Leaf pile |
+| 🍨 Scoop Sprint | Ice Cream Cart | Deliver ice cream before it melts | Giant cone |
+| 🎈 Balloon Lap | Bandstand | Ride a lap of the park with party balloons | Balloon arch |
+
+**Valley Railway: Clover and the Harvest Express.** The Harvest Fair is tomorrow, and the farms along the valley line need a train to carry their harvest.
+
+| Stop | Chapter | Map prop |
+|------|---------|----------|
+| 🚂 Engine Shed | Clover fires up the little steam engine | Engine shed with puffs of steam |
+| 🍎 Apple Orchard | Crates of red apples are loaded on | Apple crates |
+| 🐐 Goat Hills | Billy the goat's freight train races alongside | Billy's freight train |
+| 🌽 Corn Fields | Tall corn is loaded, and Maple the cow's milk train joins | Corn wagon |
+| 🌀 Spiral Tunnel | The track loops inside the mountain, lit by lamps | Tunnel with a lit lamp |
+| 🍯 Honey Farm | The bees share jars of honey | Beehive |
+| 🌉 Tall Trestle | A high bridge over the valley | Trestle bridge |
+| 🎃 Pumpkin Patch | Dash the hedgehog helps load the biggest pumpkin | Giant pumpkin |
+| 🎡 Harvest Fair | The train pulls into the fair, and the Ferris wheel lights up | Ferris wheel |
+
+| Quest | Branches at | Mini story | Quest prop |
+|-------|-------------|------------|------------|
+| 🧺 Apple Pick-Up | Apple Orchard | Pick up apple baskets at every stop down the line | Apple basket |
+| 🌽 Corn Maze Run | Corn Fields | Race the rails around the corn maze | Maze sign |
+| 🐝 Bee Line | Honey Farm | Follow the bees from hive to hive | Honey jars |
+| 🎠 Fair Express | Harvest Fair | Give everyone a ride around the fair | Carousel |
+
+- The racing stories follow the same rules: gentle, kind, original characters only.
+- A race the player doesn't win is still part of the story. The results lines and cutscenes never treat 2nd or 3rd place as bad (see [Results screen](#results-screen)).
+
 ## The map
 
 The map is just as much a part of the adventure as the cutscenes.
 
 ### Layout and camera
 
-- Each adventure's map is a large world, bigger than the screen, with its own layout (see [The six adventures](#the-six-adventures)).
+- Each adventure's map is a large world, bigger than the screen, with its own layout (see [The six story adventures](#the-six-story-adventures) and [The six racing adventures](#the-six-racing-adventures)).
 - The **camera** frames the player icon's stop and the next stop. When the map opens, the camera starts on the player icon.
 - The player can drag or swipe to look back over the part they've already traveled, but never past the fog.
 
 ### Stops
 
-- Each stop shows its icon, its name, its map chip (e.g. `Doubles`) so a grown-up can see what it practices, and its stars. Bonus stops also show a bonus badge and their time chip (`10s`, `6s` or `3s`). Quest 4's chip says `Random`.
-- **Completed stops** show stars and a **rewatch** button (▶) that replays that chapter's cutscene.
+- Each stop shows its icon, its name, its map chip (e.g. `Doubles`) so a grown-up can see what it practices, and its stars (in a racing adventure, its best trophy). Bonus stops also show a bonus badge and their time chip (`10s`, `6s` or `3s`). Quest 4's chip says `Random`.
+- **Completed stops** show stars (or their best trophy) and a **rewatch** button (▶) that replays that chapter's cutscene.
 - The **current stop** (the first one not yet passed) pulses, and the player icon sits on it.
 - The **next stop** is visible behind a light mist and is locked.
 - **Fog** hides everything past the next stop, including the final goal. The fog hides how much further the adventurer has to go. The final stop only appears once it is the next stop.
 - The first stop also has a rewatch button for the opening cutscene. Once the adventure is finished, the final stop has one for the ending.
-- The stop's spoken label names the fact set and its state, e.g. "Level 4, Coral Reef. Doubles Plus One. 2 stars." A bonus stop also names its quest and time, e.g. "Bonus quest, Seahorse Race, stop 2. 6 seconds per card. Plus 1 and Plus 2. 1 star."
+- The stop's spoken label names the fact set and its state, e.g. "Level 4, Coral Reef. Doubles Plus One. 2 stars." A bonus stop also names its quest and time, e.g. "Bonus quest, Seahorse Race, stop 2. 6 seconds per card. Plus 1 and Plus 2. 1 star." A race stop names its trophy and row time instead, e.g. "Level 4, Lily Lagoon. Doubles Plus One. Silver trophy." or "Bonus quest, Fish Race, stop 3. 3 seconds per row. Plus 1 and Plus 2. Gold trophy."
 
 ### Bonus branches
 
@@ -381,8 +558,9 @@ This takes about 3–5 seconds. Tapping skips to the end. With reduced motion, t
 ## Picking an adventure
 
 - The **adventure picker** opens in two places: step 3 of [New Game](#new-game), and the guide button on the map. The map button switches adventures inside the loaded save. The picker is never available during a round or cutscene.
-- The picker shows one large tile per adventure: its colors, guide, title, a small progress path (e.g. 3 of 9 stops lit) and a bonus count (e.g. "Bonus: 2 of 12"). The current adventure is marked with a check. Tiles are much larger than 64px and work by touch or keyboard.
-- A finished adventure's tile shows a **trophy** and a **rewatch ending** button. "Finished" means all nine levels are passed. Quests are not needed.
+- The picker shows one large tile per adventure: its colors, guide, title, a small progress path (e.g. 3 of 9 stops lit) and a bonus count (e.g. "Bonus: 2 of 12"). A racing tile also shows the vehicle, and a gold trophy count (e.g. "Gold: 5 of 21"). The current adventure is marked with a check. Tiles are much larger than 64px and work by touch or keyboard.
+- The twelve tiles are in **two groups**, each with a heading: **Story adventures** (the six flash-card adventures) and then **Racing adventures**. Each heading has a small icon: a flash card or a checkered flag. Tab and the arrow keys move through both groups in order.
+- A finished adventure's tile shows a **finished badge** and a **rewatch ending** button. The badge is a trophy for a story adventure and a checkered flag for a racing adventure, so it isn't mixed up with race trophies. "Finished" means all nine levels are passed. Quests are not needed.
 - Tapping a tile switches to that adventure right away. The guide says hello with a typed line and a sound, and the map changes to that adventure.
 - If the adventure has never been started in this save, its **opening cutscene** plays first.
 - In New Game, no adventure is marked and the picker can't be closed without choosing. Back returns to the name step.
@@ -401,7 +579,7 @@ This takes about 3–5 seconds. Tapping skips to the end. With reduced motion, t
 
 - A cutscene plays automatically only the first time. Once a cutscene has been seen it is **unlocked** and can always be rewatched, from its map stop or (for the ending) the picker. Unlocks are kept until the adventure is reset.
 - Quest cutscenes use the adventure's guide, scenes and props like the main story. They tell a small story of their own and don't move the main story forward.
-- After the ending, the adventure is **finished**: the trophy appears on the picker, and every level can still be replayed.
+- After the ending, the adventure is **finished**: the finished badge appears on the picker, and every level can still be replayed.
 
 ### What a panel looks like
 
@@ -445,6 +623,8 @@ All text the guide or a story character says is revealed **one letter at a time*
 
 ## Round flow
 
+This is the flash-card round, played in the six story adventures. Racing adventures play [races](#races) instead.
+
 1. **Level intro:** the guide gives a one-line story intro for this chapter, then explains the level's strategy with an **animated visual** (see [Strategy visuals](#strategy-visuals)). A **Start** button is available right away. On a level's first play the demo plays through once. On replays, tapping Start skips it.
 2. **Countdown:** "Ready… Set… Go!", where the adventure picks the last word (e.g. "Swim!", "Blast off!", "Build!").
 3. **Card:** the problem shows on a flash card. On a **bonus stop**, a draining timer bar below it (decorated by the adventure) runs out over the stop's time (10, 6 or 3 seconds) and turns green → yellow → red. Story levels have no bar.
@@ -457,6 +637,110 @@ All text the guide or a story character says is revealed **one letter at a time*
 7. **Timed out** (bonus stops only): like incorrect, with a distinct "time's up" sound, then a miss hint.
 8. The timer pauses while feedback, a hint or the [pause menu](#pause) is on screen.
 9. The **pause button** and **quick mute button** stay in a corner throughout, away from the number pad.
+
+## Races
+
+Every level and quest stop in a racing adventure is a **race**. It is a vertical, arcade-style race seen from above and behind. The player's vehicle sits near the bottom of the screen with the equation on it. Rows of three answers come down the road toward it, and the player steers into the lane with the correct answer. Nothing is fired or shot: the player only steers.
+
+### The race screen
+
+- **The road** fills the screen and scrolls down to show forward motion. It has **3 lanes** of equal width, with scenery along both sides (cactus, riverbanks, pine trees and so on).
+- **The vehicle** sits in one lane near the bottom. The **equation** for the current row is written large on it, e.g. `7 + 8`, in the same big font as a flash card. It must be easy to read at a glance on a tablet.
+- **The answer row:** three answer markers come down the road together, one in each lane, each showing one number. One of them is the correct answer.
+- **Rivals** race in the lanes beside and ahead of the player (see [Place and rivals](#place-and-rivals)). They never block an answer marker and never overlap the vehicle's equation.
+- **The place badge** (e.g. "1st") and a **speedometer** sit in a top corner. The rows-left count (e.g. "Row 7 of 20") sits next to them.
+- The **pause button** and **quick mute button** stay in the other top corner, away from the steering area.
+
+### Race flow
+
+1. **Level intro:** the same as on flash cards. The guide gives the chapter's story line and shows the strategy demo, with **Start** available right away.
+2. **Starting line:** the vehicle and the three rivals line up, and the countdown plays: "Ready… Set… Go!", where the last word is the adventure's go word (e.g. "Vroom!", "Shred!", "All aboard!"). The player starts in **1st place**.
+3. **A row comes down:** the equation for the row appears on the vehicle, and the row of three answers appears at the top of the road. It moves down at the stop's [row speed](#row-speed).
+4. **Steer:** the player moves the vehicle left or right between lanes as many times as they like while the row comes down.
+5. **The row reaches the vehicle:** whichever lane the vehicle is in when the row reaches it is the player's answer. It can't be changed after that. The car always meets one of the three answers, so a row can never be skipped or time out.
+6. **Correct:** the vehicle drives through the marker with the adventure's burst, a short speed boost (speed lines and a whoosh), the shared correct chime, and a typed encouraging phrase.
+7. **Miss:** the vehicle bumps gently through the marker and slows down. The shared "oops" sound plays, and one rival passes the player (see [Place and rivals](#place-and-rivals)). The **correct answer flashes on the vehicle** for about 1 second as the full fact, e.g. `7 + 8 = 15`. The race does **not** stop for a strategy hint. Hints come on the [results screen](#results-screen).
+8. **Gap:** after each row there is a short gap of about 1 second (the correct burst or the answer flash plays here). Then the next row's equation appears on the vehicle and its row starts at the top. Only **one answer row** is on the road at a time.
+9. After row 20, the vehicle crosses the **finish line**, the rivals cross in place order, and the results screen opens with the podium.
+
+### Steering
+
+All of these work while a row is coming down, and any mix of them can be used:
+
+- **Tap** the left or right half of the road to move one lane that way.
+- **On-screen arrow buttons:** a big left button and a big right button at the bottom corners, each at least 64px (larger on tablets), drawn as SVG icons.
+- **Swipe** left or right anywhere on the road to move one lane.
+- **Drag** the vehicle to a lane. It snaps to the nearest lane when let go.
+- **Keyboard:** Left/Right arrows or A/D move one lane.
+
+Lane changes:
+
+- A lane change takes about 0.15 seconds, with a small tilt and a soft whoosh. Steering past the edge lane does nothing, with a tiny bump wiggle.
+- Steering is ignored during the gap and the answer flash, so a late tap can't move the vehicle into the next row early.
+
+### Answer rows
+
+- A race is **20 rows**, with facts drawn exactly as a flash-card round draws its 20 cards, including the small-set repeat rule and the extra-practice weights (see [Levels](#levels)).
+- **The correct answer** goes in a random lane. It is never in the same lane 3 rows in a row, so a player can't win by staying still.
+- **The two wrong answers** are random whole numbers from **2 to 20**. They are never the correct answer, and never the same as each other.
+- The numbers are drawn large on the markers, and each marker sits in the middle of its lane.
+
+### Row speed
+
+The **row time** is how long a row takes to come down from the top of the road to the vehicle.
+
+| Stop | Row time |
+|------|----------|
+| Levels 1–9 | **12 seconds**, slow and steady (the race version of an untimed level) |
+| Bonus stop 1 | 10 seconds |
+| Bonus stop 2 | 6 seconds |
+| Bonus stop 3 | 3 seconds |
+
+- The row time stays the same for the whole race. Misses slow the player's vehicle and change its place, but they don't change how fast rows come.
+- The road and scenery scroll faster on faster stops, so speed can be felt as well as seen.
+- The row time doesn't change for the screen size. A row covers the same road in the same time on every screen.
+
+### Place and rivals
+
+The player's **place** depends only on how many rows they have missed:
+
+| Misses | Place |
+|--------|-------|
+| 0 | 1st |
+| 1 | 2nd |
+| 2 | 3rd |
+| 3 or more | 4th |
+
+- The race starts with the player in 1st, just ahead of the three rivals.
+- Each miss **slows the vehicle**: the speedometer needle drops a notch, the speed lines shrink, and the next rival in line drives past with a wave and a friendly line (e.g. "Zoom! Catch you later!"). The place badge changes with a small flip.
+- Places are never won back within a race. Correct answers keep the vehicle's speed where it is and play the speed boost.
+- Once the player is in 4th, more misses don't drop the place any further. The rivals just pull a little further ahead.
+- The race always runs to the finish line, even in 4th place. Nothing ends early.
+- Rivals are drawn in code in the adventure's style, each with their own vehicle and colors (see [The six racing adventures](#the-six-racing-adventures)).
+
+### Trophies
+
+| Place | Trophy | Misses | Same as |
+|-------|--------|--------|---------|
+| 1st | **Gold** trophy | 0 | 20/20 |
+| 2nd | **Silver** trophy | 1 | 19/20 |
+| 3rd | **Bronze** trophy | 2 | 18/20 |
+| 4th | No trophy | 3 or more | not passed |
+
+- **Any trophy passes the stop.** The next level (or quest stop) unlocks, and the story moves on. **Without a trophy the next stop stays locked**, and the player races again.
+- The **best trophy** is kept for each level and quest stop, per adventure. A worse result never replaces a better one.
+- Racing adventures show trophies everywhere a story adventure shows stars: map stops, the results screen and spoken labels. They have no stars.
+- Personal bests are ranked by place (fewest misses). Because place comes from misses alone, a race's best is its best trophy.
+
+### Streaks in a race
+
+The streak celebrations at 3, 5 and 10 correct in a row still play, without stopping the race. Each one is a bigger **boost**: a glowing trail, then flames or sparkles in the adventure's style, then a short rainbow trail, each with its streak sound.
+
+### Race accessibility
+
+- When a row appears, screen readers hear the equation and the three answers from left to right, e.g. "7 plus 8. Left 15, middle 12, right 9." A lane change is spoken as the lane and its answer, e.g. "Middle, 12".
+- The vehicle's lane is shown by its position and by a highlight under the lane, never by color alone.
+- **Reduced motion:** the rows still move down, since that is how the race is played, but the road stripes and scenery stop scrolling. Lane changes slide without the tilt. Rivals fade from place to place instead of driving past. Boost trails become a still glow.
 
 ## Strategy visuals
 
@@ -490,15 +774,18 @@ After an incorrect answer or a timeout:
 - The hint shows a small version of that strategy's animation, plus a typed line with the steps.
 - A **Got it** button continues. The hint also **advances automatically after about 6 seconds**.
 - The timer stays paused during the hint, and the hint's time does not count toward answer speed.
+- **In a race** there is no miss hint during play. Only the correct answer flashes on the vehicle (see [Race flow](#race-flow)). The same hints are on the race's [results screen](#results-screen), one for each missed fact.
 
 ## Encouragement and rewards
 
 - **Guide reactions:** the guide reacts to every answer (happy, oops, cheer).
-- **Encouraging phrases** rotate so they don't repeat. There is a shared set, and each adventure adds a few of its own (e.g. "Fin-tastic!", "Stellar!", "Dino-mite!"). Phrases are typed out quickly.
+- **Encouraging phrases** rotate so they don't repeat. There is a shared set, and each adventure adds a few of its own (e.g. "Fin-tastic!", "Stellar!", "Dino-mite!", "Full speed!", "Snow-tastic!"). Phrases are typed out quickly. In a race they appear in a small bubble above the vehicle, away from the answer row.
 - **Streak celebrations** at 3, 5 and 10 correct in a row, each bigger than the last: a special sound, an animation and a streak counter.
 - **Wording:** short and clear, at a 2nd grade reading level, with big fonts and icons alongside the text.
 
 ## Stars (per level, per adventure, best result kept)
+
+Stars are for story adventures. Racing adventures give [trophies](#trophies) instead.
 
 | Stars | Score |
 |-------|-------|
@@ -513,6 +800,7 @@ There is no timer setting. The v1 timer toggle is removed.
 - **Story levels** are never timed. There is no timer bar and no time limit, and nothing can time out.
 - **Bonus stops** are always timed: 10, 6 or 3 seconds per card (see [Bonus quests](#bonus-quests)), with the draining timer bar and time-outs.
 - Answer time is measured on every round, for the results screen and the [extra practice](#extra-practice-on-missed-facts) weights.
+- **Races** have no timer bar. The [row speed](#row-speed) sets the pace: a row always reaches the vehicle, so nothing times out. Answer time is not measured in races.
 
 ## Results screen
 
@@ -530,6 +818,20 @@ There is no timer setting. The v1 timer toggle is removed.
   - **Next Level**: when the next level is unlocked and its cutscene has already been seen. On a bonus stop it is **Next Stop**, for the next stop in the same quest.
   - **Map**.
 
+### Race results
+
+After a race, the results screen changes in these ways:
+
+- It opens on the adventure's **podium** scene. The four racers stand in place order, with the player's vehicle on the step it earned (or beside the podium in 4th). The trophy earned rises in with a fanfare: gold, silver or bronze.
+- **Results lines** from the story file depend on the place: one each for 1st, 2nd and 3rd, and a gentle retry line for 4th (see [Format](#format)). 2nd and 3rd are always happy lines, e.g. "Silver! Dot was quick today, but we're on our way, adventurer!" The 4th-place line never sounds like failure, e.g. "The rivals zoomed ahead this time. One more race, adventurer? You can catch them!"
+- The large counts are **Correct** and **Missed**. There is no Timed out count and no average answer speed.
+- In place of stars it shows the **place** and **trophy**, and whether the stop was passed.
+- **New personal best!** shows when the trophy is better than the stop's best.
+- **Missed facts** are listed with their correct answers, as on flash cards. Each one has a **Show me** button that plays that fact's [miss hint](#miss-hints) right there. It is the only place a race shows strategy hints.
+- **Play Again** is shown first and largest in 4th place, when there is no trophy. The other buttons work as above.
+
+## Extra practice on missed facts
+
 ## Extra practice on missed facts
 
 Unchanged from v1. Each save file has its own weights, shared by all of its adventures, since they describe one child's facts and not a story. Bonus stops use and update the same weights.
@@ -537,10 +839,11 @@ Unchanged from v1. Each save file has its own weights, shared by all of its adve
 - Each fact has a weight, and cards are picked at random using those weights.
 - A fact's weight goes up when it is missed or times out, and goes up a little when it's answered correctly but slowly (more than 5 seconds on story levels; on bonus stops, in the last third of the card's time).
 - The weight goes back down after correct, fast answers.
+- **Races** use and update the same weights. Rows are picked by weight like cards. Since races don't measure answer time, a miss raises a fact's weight and a correct answer lowers it, with no "slow" rule.
 
 ## Music
 
-- Each adventure has its own instruments, key and feel (e.g. bubbly marimba undersea, synth arpeggios in space, drums and low brass for dinosaurs, flutes and hand drums in the jungle, celesta and harp for the rainbow, clanky percussion and bass for construction).
+- Each adventure has its own instruments, key and feel (e.g. bubbly marimba undersea, synth arpeggios in space, drums and low brass for dinosaurs, flutes and hand drums in the jungle, celesta and harp for the rainbow, clanky percussion and bass for construction). The racing adventures have their own: surf guitar and handclaps on the speedway, steel drums on the river, sleigh bells and bright synths on the slopes, accordion and whistles for the balloon, funky bass and brass in the park, and banjo and harmonica on the railway.
 - **Tracks per adventure:**
 
 | Track | Where | Feel |
@@ -548,14 +851,15 @@ Unchanged from v1. Each save file has its own weights, shared by all of its adve
 | Map loop | The map | Full, adventurous, the adventure's main theme |
 | Quest loops (4) | During each bonus quest's stops, one per quest | Light like the level loops, but a little faster and brighter. The tempo steps up at each stop (10s → 6s → 3s) |
 | Level loops (9) | During each level's round, one per level | **Light and quiet** so the player can focus: soft pads, a gentle pulse and a sparse motif, about 40% of the map volume. Each level has its own melody and tempo, and tension builds a little through the levels |
+| Race loops (9), racing adventures only | During each level's race, in place of the level loops | **Driving but still light**: a steady beat with a bouncy bass and a short motif, about 50% of the map volume, so the engine and answer sounds stay clear. Each level has its own melody, and tempo builds a little through the levels |
 | Cutscene cues | Cutscenes, chosen per cutscene in the story file | Moods: `mystery`, `happy`, `adventure`, `tense` (mild), `triumph` |
-| Results sting | Results screen | Short, upbeat when passed and warm when not |
+| Results sting | Results screen | Short, upbeat when passed and warm when not. Races have four stings: gold, silver, bronze and a warm 4th-place one |
 
-- **Shared title loop:** the title screen, Load, New Game and settings opened from the title screen play one title theme. It is not tied to an adventure and hints at all six adventures' instruments.
+- **Shared title loop:** the title screen, Load, New Game and settings opened from the title screen play one title theme. It is not tied to an adventure and hints at all twelve adventures' instruments.
 
 - The music fades and crossfades between screens and never cuts off abruptly.
 - Music ducks under sound effects and under the level intro's demo blips.
-- Level intros, the countdown and miss hints keep the level loop playing, quietly.
+- Level intros, the countdown and miss hints keep the level loop playing, quietly. In a race, the race loop starts quietly in the intro and rises to its full level on "Go!".
 - **Source:** tracks are generated in code with the Web Audio API, from note and pattern data per adventure. Audio files are allowed: any track may name an audio file (e.g. `audio/undersea/map.mp3`, stored as `assets/audio/undersea/map.mp3`) to use in its place, with no code changes. If a file is missing or fails to load, the generated track plays.
 - Browsers only allow audio after a tap, so music starts on the player's first tap or key press on the title screen. The desktop app follows the same rule, so both platforms behave the same.
 - The **Music** and **Sound effects** switches in [settings](#settings-screen) turn each kind of sound on or off. The [quick mute button](#quick-mute) silences everything at once.
@@ -572,6 +876,15 @@ As in v1, all effects are generated in code with the Web Audio API: key-press bl
 - A bonus chime when a quest branch appears on the map
 - Soft pause and resume sounds, and a page-turn sound between title, load and settings screens
 
+New in v4, for races:
+
+- A quiet **engine sound** per vehicle (motor hum, boat putter, board swish, balloon burner puff, bike clicks, train chuff) that rises a little on a boost and drops on a miss. It sits under the music
+- A soft **lane-change whoosh**, and a tiny bump on the edge lane
+- A **boost** whoosh on a correct answer, played with the shared correct chime
+- A gentle **bump** on a miss, played with the shared oops sound, then a **pass-by** whoosh as a rival goes past
+- A **finish-line** horn, and **trophy fanfares** for gold, silver and bronze
+- The race countdown uses the existing countdown blips, with the adventure's go word
+
 ## Story files
 
 Stories live outside the code, in one Markdown file per adventure, plus one shared file for the strategy explanations:
@@ -584,6 +897,12 @@ stories/
   jungle.md
   rainbow.md
   construction.md
+  speedway.md        racing adventures
+  river.md
+  slopes.md
+  balloon.md
+  park.md
+  railway.md
   strategies.md      level intro strategy lines and miss-hint templates, shared by all adventures
 ```
 
@@ -668,6 +987,32 @@ unlocks: kelp-flags
 - **Text:** a paragraph with no speaker is the guide speaking. `Name: text` gives another character the line.
 - **Level scenes** and **quest stop scenes** hold one-line `intro`, `pass` and `retry` lines.
 
+#### Racing story files
+
+A racing adventure's file has every scene above, with these changes:
+
+- The front matter adds `kind: racing`.
+- **Level scenes** and **quest stop scenes** hold `intro`, then one results line for each place, `gold`, `silver` and `bronze`, and `retry` for 4th place. They have no `pass` line.
+- A **`# Rivals`** scene names the three rivals and gives each one at least three short **pass-by lines**, said when they pass the player, and at least one **cheer line** for the podium:
+
+```markdown
+# Level 3
+intro: The dunes are bumpy! Hold on tight, adventurer.
+gold: First place over the dunes! Tilly says you're fast!
+silver: Second place! Tilly just beat us. What a race!
+bronze: Third place! We made it over the dunes.
+retry: The sand slowed us down. One more race, adventurer?
+
+# Rivals
+
+## Tilly
+vehicle: dune-buggy
+pass: Slow and steady, here I go!
+pass: Beep beep! Coming through!
+pass: Catch you later, friend!
+cheer: Great race, everyone!
+```
+
 ### Build
 
 - `scripts/build-stories.mjs` reads `stories/*.md` and writes `src/story/stories.gen.js`, a plain JS module the game imports. It uses Node built-ins only.
@@ -679,6 +1024,8 @@ unlocks: kelp-flags
   - a panel has more than 2 bubbles;
   - a cutscene's estimated length (typing + reading hold + beats) is outside 0.5–1.5 minutes (0.5–1 minute for quest cutscenes);
   - a quest is missing its name or icon;
+  - a racing file is missing a `gold`, `silver`, `bronze` or `retry` line, or its `# Rivals` scene doesn't name exactly three rivals, each with at least three pass-by lines and a cheer line;
+  - a rival's `vehicle` is not one the adventure's code defines;
   - a backdrop, pose, prop, action, beat or music id is unknown;
   - a quest's icon has no SVG file in the adventure's icon folder, or the file holds an emoji or other text instead of drawn shapes.
 - A story error fails `npm run build` and `npm test`. In the dev server it shows in the browser and terminal, and the last good stories keep playing.
@@ -686,16 +1033,17 @@ unlocks: kelp-flags
 ## Saving
 
 - Everything is saved in `localStorage` under `mathFacts.v1`, as in v1. In the browser that is the browser's storage for the game's site. In the desktop app it is the app's own storage (see [Desktop app](#desktop-app-linux)). There are no accounts and nothing leaves the device.
-- v3 needs **no change to the record**. It stays at version 4. The desktop app's window size, position and fullscreen state are not part of the record (see [Window](#window)).
-- **Record version 4** holds:
+- v4 moves the record to **version 5**. The desktop app's window size, position and fullscreen state are still not part of the record (see [Window](#window)).
+- **Record version 5** holds:
   - **Device settings:** music on/off, sound effects on/off, and quick mute.
   - **Four save slots.** Each one is either empty or holds:
     - the preset name and avatar, and when the save was created and last played;
     - the adventure played last, and the save's fact weights;
-    - **per adventure:** unlocked levels and quest stops, stars, personal bests and plays for every level and quest stop, unlocked cutscenes (story and quest), whether the opening has been seen, and whether the adventure is finished.
-- The game saves automatically after every round, cutscene, setting change and adventure switch. There is no save button.
-- **Upgrading a version 3 record:** it becomes **save slot 1**, named with the first preset (Captain Comet). Its adventures, weights and chosen adventure carry over. Its quest stops start locked, and each quest's first stop unlocks if its level is already passed. The quest branches appear on the map without a travel animation. Its mute setting becomes quick mute. Music and sound effects start on. The timer setting is dropped. The other three slots start empty.
-- **Upgrading a version 2 record:** it is first upgraded to version 3 as below, then to version 4 as above. Its levels move into the adventure that was selected (or Undersea if none was). Version 2 had 6 levels, so each old level's stars, best and plays carry over to the new level or levels it became:
+    - **per adventure, for all twelve:** unlocked levels and quest stops, personal bests and plays for every level and quest stop, unlocked cutscenes (story and quest), whether the opening has been seen, and whether the adventure is finished. Story adventures keep **stars** for each stop. Racing adventures keep the **best trophy** (gold, silver, bronze or none) and its miss count for each stop.
+- The game saves automatically after every round, race, cutscene, setting change and adventure switch. There is no save button.
+- **Upgrading a version 4 record:** every save slot keeps all it has, and gets the six racing adventures, none started. Nothing else changes, so the progress percentage of an old save drops (e.g. 50% of 126 stops becomes 25% of 252).
+- **Upgrading a version 3 record:** it is upgraded to version 4 as described here, then to version 5 as above. It becomes **save slot 1**, named with the first preset (Captain Comet). Its adventures, weights and chosen adventure carry over. Its quest stops start locked, and each quest's first stop unlocks if its level is already passed. The quest branches appear on the map without a travel animation. Its mute setting becomes quick mute. Music and sound effects start on. The timer setting is dropped. The other three slots start empty.
+- **Upgrading a version 2 record:** it is first upgraded to version 3 as below, then to versions 4 and 5 as above. Its levels move into the adventure that was selected (or Undersea if none was). Version 2 had 6 levels, so each old level's stars, best and plays carry over to the new level or levels it became:
 
   | Version 2 level | New levels |
   |-----------------|------------|
@@ -707,7 +1055,7 @@ unlocks: kelp-flags
   | 6 All Mixed | 9 All Mixed |
 
   Levels unlock in order up to the first new level that isn't passed, and the player icon stands there. Stars and bests on passed levels further along are kept and show once the player reaches them. The opening and the cutscenes for the passed levels before the player icon are marked as unlocked, so they can be rewatched but don't auto-play. If all nine levels are passed, the adventure is marked finished and its ending is unlocked. Weights, mute, timer and the chosen adventure carry over.
-- A **version 1** record keeps its weights, mute setting and theme, as before, and its levels, stars and bests are cleared. It then goes through the same version 3 → 4 upgrade.
+- A **version 1** record keeps its weights, mute setting and theme, as before, and its levels, stars and bests are cleared. It then goes through the same version 3 → 4 → 5 upgrades.
 
 ## Look and feel
 
@@ -724,12 +1072,12 @@ Every graphic in the game is **SVG**. Emoji, symbol characters used as pictures 
 
 There are two kinds of SVG:
 
-- **Drawn in code**, as in v2. This covers the animated scenes and backdrops, the guides and their poses, story and quest props, avatars, strategy visuals, bursts, parades, the fog and the map paths. They stay as inline SVG built by code, because they animate and take the adventure's colors.
+- **Drawn in code**, as in v2. This covers the animated scenes and backdrops, the guides and their poses, story and quest props, avatars, strategy visuals, bursts, parades, the fog and the map paths. In racing adventures it also covers the road scenes, the player's vehicle, the rivals and their vehicles, the answer markers, the finish line, the podium, the speedometer and the boost trails. They stay as inline SVG built by code, because they animate and take the adventure's colors.
 - **Icon files.** Every icon is one SVG file in `assets/icons/`:
   - **Map stop icons:** 9 per adventure.
   - **Quest icons:** 4 per adventure.
   - **Strategy icons:** one for each of the seven tricks.
-  - **UI icons:** rewatch (play), settings (gear), sound on, sound off, music, sound effects, fullscreen, pause, home, back, quit, delete, check, lock, star (filled and empty), trophy, bonus badge, and the correct, oops and time's-up marks.
+  - **UI icons:** rewatch (play), settings (gear), sound on, sound off, music, sound effects, fullscreen, pause, home, back, quit, delete, check, lock, star (filled and empty), trophy, bonus badge, and the correct, oops and time's-up marks. New in v4: race trophies (gold, silver and bronze, as one `trophy-race` icon tinted by `--icon-fill`), a no-trophy mark, a checkered flag (the racing group heading and the finished badge), a flash card (the story group heading), and left and right steering arrows.
 
 ### Assets folder
 
@@ -742,6 +1090,7 @@ assets/
     strategies/    count-on.svg, doubles.svg, make-ten.svg, ...
     undersea/      tide-pool.svg, kelp-forest.svg, ... race-flag.svg, ...
     space/  dinosaurs/  jungle/  rainbow/  construction/
+    speedway/  river/  slopes/  balloon/  park/  railway/
   app-icon.svg     the one source for the desktop app and browser install icons
   audio/           optional music files (see Music)
   fonts/           the self-hosted web font, if one is used
@@ -845,7 +1194,7 @@ The browser version can be installed like an app and played without internet. Br
 
 ### Later: app stores
 
-App stores (Flathub, Microsoft Store, Mac App Store, Google Play and the Apple App Store) are planned but **not part of v3**. The v3 choices keep that door open:
+App stores (Flathub, Microsoft Store, Mac App Store, Google Play and the Apple App Store) are planned but **not part of v4**. The choices made in v3 keep that door open:
 
 - Tauri 2 can also build Windows, macOS, iOS and Android apps from the same `dist/` and `src-tauri/`.
 - Only `src/platform/` knows which platform it is on.
@@ -854,15 +1203,16 @@ App stores (Flathub, Microsoft Store, Mac App Store, Google Play and the Apple A
 
 ## Code layout
 
-- `src/` holds the game: `main.js` (screens and flow), `game/` (facts, levels, quests, rounds, weights, saving and save slots, strategies, pacing), `ui/` (title screen, load and new game screens, settings and pause, map, cutscenes, typewriter, strategy visuals, icons and avatars), `audio/` (sound effects, music), `story/` (story kit, phrases, generated stories), `themes/` (one module and one stylesheet per adventure, plus the registry and scene helpers) and `styles/` (shared stylesheet).
+- `src/` holds the game: `main.js` (screens and flow), `game/` (facts, levels, quests, rounds, weights, saving and save slots, strategies, pacing), `ui/` (title screen, load and new game screens, settings and pause, map, cutscenes, typewriter, strategy visuals, icons and avatars), `audio/` (sound effects, music), `story/` (story kit, phrases, generated stories), `themes/` (one module and one stylesheet per adventure, plus the registry and scene helpers) and `styles/` (shared stylesheet). Races add `game/race.js` (answer rows, wrong answers, lane rules, place and trophy) and `ui/race.js` (the road, vehicle, rivals, steering and race results).
 - `src/platform/` is the only place that knows browser from desktop (see [Platform module](#platform-module)).
 - `assets/` holds every non-code file: icons, the app icon, audio and fonts (see [Assets folder](#assets-folder)).
 - `src-tauri/` holds the desktop app shell (see [Desktop build](#desktop-build)).
 - `stories/` holds the story files, `scripts/` the build steps (stories, icon sprite and service worker), `tests/unit/` the unit tests and `tests/e2e/` the browser smoke tests.
-- Each adventure is a code module (`src/themes/<id>.js`) plus a stylesheet (`src/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path, plus the four quest branches), story and quest props, backdrops, actions and beats, and its music data.
+- Each adventure is a code module (`src/themes/<id>.js`) plus a stylesheet (`src/themes/<id>.css`). On top of the v1 theme fields, it defines the guide's name and extra poses, the player icon, the map layout (stop positions and path, plus the four quest branches), story and quest props, backdrops, actions and beats, and its music data. A racing adventure's module also sets `kind: 'racing'` and defines its vehicle, its three rival vehicles, its answer marker, its road scene, its finish line and podium, its engine sound and its race loops.
 - Story text comes only from `src/story/stories.gen.js`. The code contains no story lines.
 - All art is SVG: scenes, characters and visuals are drawn in code, and icons are SVG files in `assets/icons/` (see [Graphics](#graphics)). Theme modules name their stop icons by id (e.g. `icon: 'kelp-forest'`) and never hold emoji.
 - Adding an adventure means writing its theme module, stylesheet, story file and icon folder, then registering it. Tests check that every adventure provides what the game needs and that every id its story uses exists.
+- **Race tests:** unit tests check the wrong answers (2–20, never the correct answer, never the same as each other), the no-three-in-a-row lane rule, the place and trophy for each miss count, unlocking on any trophy, and the version 4 → 5 save upgrade. A browser smoke test plays a race with the keyboard, steering into each answer, and checks the trophy on the results screen and the map.
 
 ## Tech and hosting
 
@@ -878,7 +1228,7 @@ App stores (Flathub, Microsoft Store, Mac App Store, Google Play and the Apple A
 - Optional audio files live in `assets/audio/` and are copied into the build as they are. There is no `public/` folder.
 - Fonts are system fonts or one self-hosted web font in `assets/fonts/`. Optional audio files are self-hosted. There are no outside requests (no CDNs, analytics or tracking), in the browser or the desktop app.
 
-## Out of scope for v3
+## Out of scope for v4
 
 - Phones
 - Desktop apps for Windows or macOS
@@ -894,4 +1244,9 @@ App stores (Flathub, Microsoft Store, Mac App Store, Google Play and the Apple A
 - Volume sliders (music and effects are on/off only)
 - A hint button during cards
 - Teacher or parent dashboard
-- Adventures beyond the six, unlockable adventures, and custom or user-made adventures
+- Adventures beyond the twelve, unlockable adventures, and custom or user-made adventures
+- Shooting or firing in races, free steering, and more than 3 lanes
+- Lives or fuel in races, and winning back places within a race
+- Strategy hints during a race (they are on the results screen)
+- Racing against other players, and leaderboards
+- A race version of the story adventures, or flash cards in the racing adventures
