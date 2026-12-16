@@ -2,10 +2,9 @@ name: CI / Deploy
 
 # Every push and pull request runs the checks and the build (the build also
 # checks the icons). The desktop app is built by desktop.yml, on version tags.
-# Pushes to master (and manual runs on master) then deploy to GitHub Pages,
-# but only when the repository variable DEPLOY_PAGES is "true"
-# (Settings -> Secrets and variables -> Actions -> Variables). Pages needs a
-# public repo or a paid plan; until then the site is run locally only.
+# Every push to master (and every manual run on master) then deploys the
+# build to GitHub Pages: https://bwheel.github.io/math-facts/
+# (Settings -> Pages -> Source: GitHub Actions).
 on:
   push:
     branches: [master]
@@ -46,14 +45,14 @@ jobs:
         run: npm run build
 
       - name: Upload site
-        if: vars.DEPLOY_PAGES == 'true' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
     needs: build
-    if: vars.DEPLOY_PAGES == 'true' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -11,6 +11,8 @@ levels, one addition strategy each: +1, +2, doubles, doubles plus one, sums to
 that level's trick with an animated picture, and after a miss it shows the
 trick for that exact fact.
 
+Play it at <https://bwheel.github.io/math-facts/>.
+
 In a racing adventure each level is a race of 20 rows on a three-lane road: the
 equation rides on the vehicle, three answers come down the road, and the player
 steers into the right one (arrow keys or A/D, tap a side of the road, swipe, or
@@ -180,12 +182,10 @@ GitHub Actions (`.github/workflows/deploy.yml`) runs the lint, type check, tests
 and build on every push and pull request. Dependabot
 (`.github/dependabot.yml`) opens weekly update PRs for npm packages and actions.
 
-The site is run locally for now (`npm run dev`, or `npm run build && npm run
-preview`). The workflow can also deploy `dist/` to GitHub Pages on pushes to
-`master`. That needs a public repo or a paid GitHub plan, then:
-
-1. Settings → Pages → Source: **GitHub Actions**.
-2. Settings → Secrets and variables → Actions → Variables: add `DEPLOY_PAGES` = `true`.
+The site is hosted on GitHub Pages at <https://bwheel.github.io/math-facts/>.
+Every push to `master` (and every manual run of the workflow on `master`)
+builds `dist/` and deploys it, once all the checks pass. Pull requests run the
+checks only. Pages is set to Settings → Pages → Source: **GitHub Actions**.
 
 Asset paths are relative, so the site works at `<user>.github.io/<repo>/`.
 

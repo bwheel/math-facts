@@ -4,9 +4,10 @@ Decisions: Vite bundler, Biome (lint + format), TypeScript `checkJs`, Vitest,
 Playwright for local use only (not in CI), a `src/` + `public/` layout, and
 deploy to GitHub Pages from `master` (`git@github.com:bwheel/math-facts.git`).
 
-**Status (2026-12-10): all nine phases are done.** Two items differ from the
-plan: the Pages deploy is switched off (see Notes), and `public/` is created
-only when the first audio file is added. Follow-ups: turn on TypeScript
+**Status (2026-12-15): all nine phases are done, and the site is live at
+<https://bwheel.github.io/math-facts/>.** Every push to `master` deploys it.
+One item differs from the plan: `public/` is not used; optional audio lives in
+`assets/audio/` and is copied into the build. Follow-ups: turn on TypeScript
 `strict`, and consider converting test assertions to Vitest's `expect`.
 
 ## Target layout (moved with `git mv` to keep history)
@@ -113,9 +114,12 @@ and a CSS import would break it there.
 
 ## Notes
 
-- Hosting (2026-12-10): the repo is private and the plan does not include
-  Pages, so the site is run locally for now. CI still runs every check; the
-  deploy job only runs when the repository variable `DEPLOY_PAGES` is `true`.
+- Hosting: from 2026-12-10 the repo was private and the plan did not include
+  Pages, so the deploy job was gated on a `DEPLOY_PAGES` repository variable
+  and the site ran locally only. On 2026-12-15 the repo was made public, Pages
+  was turned on (Source: GitHub Actions) and the gate was removed: every push
+  to `master` (or manual run on `master`) deploys once the `build` job
+  passes. The repository's website field points to the Pages URL.
 
 - Linter: Biome over ESLint + Prettier: one fast tool with less config.
 - Branch: only `master` exists; push it and make it the default on GitHub.

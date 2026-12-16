@@ -1233,8 +1233,8 @@ App stores (Flathub, Microsoft Store, Mac App Store, Google Play and the Apple A
   - **Tauri CLI** (`@tauri-apps/cli`): runs and packages the desktop app, and makes the icon PNGs from `assets/app-icon.svg`;
   - **Biome**: lint and formatting; **TypeScript**: type checks the JavaScript (`checkJs`, types from JSDoc, no `.ts` files).
 - The desktop app adds a small Rust program (see [Desktop build](#desktop-build)). The game itself stays plain JavaScript.
-- **CI:** GitHub Actions runs the lint, type check, unit tests and build (including the icon checks) on every push and pull request. Version tags also build the Linux desktop packages.
-- **Hosting:** the workflow can deploy `dist/` to **GitHub Pages** on pushes to the default branch. It is off for now (the repository variable `DEPLOY_PAGES` turns it on), and the game runs locally with `npm run dev` or `npm run preview`.
+- **CI:** GitHub Actions runs the lint, type check, unit tests and build (including the icon checks) on every push and pull request, then deploys pushes to `master` (see Hosting). Version tags also build the Linux desktop packages.
+- **Hosting:** **GitHub Pages** at `https://bwheel.github.io/math-facts/`. Every push to `master` builds `dist/` and deploys it once the checks pass; pull requests run the checks only. Locally the game runs with `npm run dev` or `npm run preview`.
 - The build uses relative paths, so the game works at `<user>.github.io/<repo>/`, on a local server, and inside the desktop app. The service worker and manifest use relative paths too.
 - Optional audio files live in `assets/audio/` and are copied into the build as they are. There is no `public/` folder.
 - Fonts are system fonts or one self-hosted web font in `assets/fonts/`. Optional audio files are self-hosted. There are no outside requests (no CDNs, analytics or tracking), in the browser or the desktop app.
