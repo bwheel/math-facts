@@ -1,0 +1,39 @@
+/* River Run: green banks and a wide blue river with reeds and boats. A racing adventure. */
+
+[data-theme="river"] {
+  --bg: linear-gradient(180deg, #8fd8f8 0%, #bfeafc 30%, #9fd67a 46%, #6fbf5a 52%, #3aa6d9 52.4%, #2f8fd0 75%, #1f6aa8 100%);
+  --shade: 10, 50, 80;
+  --accent: #2f8fd0;
+  --tint: #e2f4fc;
+  --tint-line: #9cd3ec;
+  --placeholder: #8fc4dc;
+  --map-line: rgba(255, 255, 255, 0.85);
+  --stop1: radial-gradient(circle at 35% 30%, #e0d0c0, #8a5a34);
+  --stop2: radial-gradient(circle at 35% 30%, #c8f0ff, #2f8fd0);
+  --stop3: radial-gradient(circle at 35% 30%, #fff6c0, #ffd23f);
+  --stop4: radial-gradient(circle at 35% 30%, #d0f5d0, #5cbf78);
+  --stop5: radial-gradient(circle at 35% 30%, #f0dcc0, #a8743a);
+  --stop6: radial-gradient(circle at 35% 30%, #eef2f6, #8a96a8);
+  --stop7: radial-gradient(circle at 35% 30%, #d8f6ff, #4cc4ea);
+  --stop8: radial-gradient(circle at 35% 30%, #ffe0c8, #c4644a);
+  --stop9: radial-gradient(circle at 35% 30%, #ffe6b0, #ff8a1f);
+}
+
+/* Scene */
+
+.rv-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  bottom: 0;
+  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 34px);
+}
+
+.rv-reed {
+  opacity: 0.9;
+}
+
+.rv-boat {
+  z-index: 1;
+}

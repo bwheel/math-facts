@@ -308,7 +308,7 @@ main {
 }
 
 /* Quick mute sits on the map and the round screens only. */
-body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"]) .mute-btn {
+body:not([data-screen="map"]):not([data-screen="intro"]):not([data-screen="game"]):not([data-screen="race"]) .mute-btn {
   display: none;
 }
 

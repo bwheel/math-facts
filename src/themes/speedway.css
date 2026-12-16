@@ -1,0 +1,51 @@
+/* Desert Speedway: a hot orange sky over red mesas, cacti and dust. A racing adventure. */
+
+[data-theme="speedway"] {
+  --bg: linear-gradient(180deg, #ff9a5a 0%, #ffc078 28%, #ffe0a8 55%, #e9b26a 55.4%, #d9944f 78%, #b9743a 100%);
+  --shade: 90, 40, 10;
+  --accent: #d9663f;
+  --tint: #fff0dc;
+  --tint-line: #f2c08a;
+  --placeholder: #d9a06a;
+  --map-line: rgba(255, 255, 255, 0.85);
+  --stop1: radial-gradient(circle at 35% 30%, #ffe6c8, #d9663f);
+  --stop2: radial-gradient(circle at 35% 30%, #d6f5d0, #5cbf78);
+  --stop3: radial-gradient(circle at 35% 30%, #fff1c8, #e9b26a);
+  --stop4: radial-gradient(circle at 35% 30%, #ffd0c0, #c9562f);
+  --stop5: radial-gradient(circle at 35% 30%, #c8f0ff, #4cc4ea);
+  --stop6: radial-gradient(circle at 35% 30%, #f6e6d0, #b99470);
+  --stop7: radial-gradient(circle at 35% 30%, #c8d2ff, #2b3a6b);
+  --stop8: radial-gradient(circle at 35% 30%, #ffd8c8, #a8432a);
+  --stop9: radial-gradient(circle at 35% 30%, #fff1b8, #ff8a1f);
+}
+
+/* Scene */
+
+.sw-sun {
+  position: absolute;
+  top: 8%;
+  right: 12%;
+  width: min(160px, 26vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c9 0 45%, #ffd166 60%, rgba(255, 209, 102, 0) 72%);
+}
+
+.sw-mesas {
+  left: 0;
+  right: 0;
+  bottom: 44%;
+  height: min(200px, 26vh);
+  opacity: 0.9;
+}
+
+.sw-cacti {
+  left: 4%;
+  bottom: 36%;
+  width: min(480px, 80vw);
+  height: min(120px, 18vh);
+}
+
+.sw-car {
+  z-index: 1;
+}

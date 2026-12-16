@@ -39,16 +39,40 @@
 //                  chords, melody }, levelBpm, files: { trackId: 'audio/…' } }
 //                (see src/audio/music.js; a named file plays instead of the
 //                generated track when it loads)
+//
+// A racing adventure (its levels are races, src/ui/race.js) also sets
+// kind: 'racing' and race: {
+//   vehicle      SVG body (100×100) of the player's vehicle, with no rider
+//   vehicles     { id: SVG body }: the three rivals' vehicles, each with its
+//                rider (a story file's # Rivals names them by id)
+//   marker       SVG body (100×100) each answer is drawn on
+//   road         { surface, edge, line, side, lineStyle?, scenery: [SVG bodies] }
+//   finish       the finish line SVG; podium: [gold, silver, bronze] colors
+//   engine       engine sound id (see audio.js ENGINES) }
+// The building blocks are in src/themes/racing-kit.js.
 
+import balloon from './balloon.js';
 import construction from './construction.js';
 import dinosaurs from './dinosaurs.js';
 import jungle from './jungle.js';
+import park from './park.js';
+import railway from './railway.js';
 import rainbow from './rainbow.js';
+import river from './river.js';
+import slopes from './slopes.js';
 import space from './space.js';
+import speedway from './speedway.js';
 import undersea from './undersea.js';
 
-export const THEMES = [undersea, space, dinosaurs, jungle, rainbow, construction];
+/** The six story adventures (flash cards), then the six racing adventures (races). */
+export const STORY_THEMES = [undersea, space, dinosaurs, jungle, rainbow, construction];
+export const RACING_THEMES = [speedway, river, slopes, balloon, park, railway];
+export const THEMES = [...STORY_THEMES, ...RACING_THEMES];
 export const THEME_IDS = THEMES.map((t) => t.id);
+export const RACING_IDS = RACING_THEMES.map((t) => t.id);
+
+/** Whether an adventure's levels are races. */
+export const isRacing = (theme) => theme?.kind === 'racing';
 export const DEFAULT_THEME_ID = 'undersea';
 
 export function getTheme(id) {

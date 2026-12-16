@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Math Facts Adventures</title>
-  <meta name="description" content="Addition math adventures for kids: undersea, outer space, dinosaurs, jungle, rainbow and construction stories, each with its own guide, map and music.">
+  <meta name="description" content="Addition math adventures for kids: six story adventures (undersea, outer space, dinosaurs, jungle, rainbow and construction) and six racing adventures (desert speedway, river run, snowy slopes, balloon flight, park ride and valley railway), each with its own guide, map and music.">
   <meta name="theme-color" content="#1679b8">
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="src/styles/style.css">
@@ -14,6 +14,13 @@
   <link rel="stylesheet" href="src/themes/jungle.css">
   <link rel="stylesheet" href="src/themes/rainbow.css">
   <link rel="stylesheet" href="src/themes/construction.css">
+  <link rel="stylesheet" href="src/styles/race.css">
+  <link rel="stylesheet" href="src/themes/speedway.css">
+  <link rel="stylesheet" href="src/themes/river.css">
+  <link rel="stylesheet" href="src/themes/slopes.css">
+  <link rel="stylesheet" href="src/themes/balloon.css">
+  <link rel="stylesheet" href="src/themes/park.css">
+  <link rel="stylesheet" href="src/themes/railway.css">
   <script type="module" src="src/main.js"></script>
 </head>
 <body data-theme="undersea">
@@ -147,6 +154,21 @@
       <p class="sr-only" id="live" aria-live="assertive"></p>
     </section>
 
+    <!-- Race -->
+    <section id="screen-race" class="screen screen-race" hidden aria-label="Race">
+      <div class="race-road" id="race-road"></div>
+      <div class="race-top">
+        <button id="race-pause" class="icon-btn pause-btn" type="button" aria-label="Pause"></button>
+        <div class="level-tag" id="race-level"></div>
+        <div class="race-hud" id="race-hud"></div>
+      </div>
+      <div class="streak-badge race-streak" id="race-streak" hidden><span class="streak-flame" aria-hidden="true" data-icon="flame"></span><b id="race-streak-count">0</b></div>
+      <button id="steer-left" class="steer-btn steer-left" type="button" aria-label="Steer left"></button>
+      <button id="steer-right" class="steer-btn steer-right" type="button" aria-label="Steer right"></button>
+      <button id="race-turbo" class="steer-btn turbo-btn" type="button" aria-label="Turbo: bring the row down fast"></button>
+      <p class="sr-only" id="race-live" aria-live="assertive"></p>
+    </section>
+
     <!-- Results -->
     <section id="screen-results" class="screen screen-results" hidden aria-labelledby="res-title">
       <div class="results-card">
@@ -159,6 +181,7 @@
         </div>
         <div class="bubble res-line" id="res-line" aria-live="polite"></div>
 
+        <div class="res-podium" id="res-podium" hidden></div>
         <div class="stars-row" id="res-stars"></div>
         <p class="pb-banner" id="res-pb" hidden></p>
 
@@ -175,6 +198,13 @@
         <div class="missed" id="res-missed-wrap">
           <h3>Practice these</h3>
           <ul class="missed-list" id="res-missed"></ul>
+          <div class="res-hint" id="res-hint" hidden>
+            <div class="hint-visual vis" id="res-hint-visual" aria-hidden="true"></div>
+            <div class="hint-say">
+              <span class="hint-face mascot" id="res-hint-mascot" data-mascot></span>
+              <p class="hint-text" id="res-hint-text" aria-live="polite"></p>
+            </div>
+          </div>
         </div>
 
         <div class="actions">

@@ -25,7 +25,8 @@ import {
 } from '../../src/game/strategies.js';
 import { ANIMS, POSES, PROP_ANIMS, storyIds } from '../../src/story/story-kit.js';
 import { THEMES } from '../../src/themes/index.js';
-import { OUT_FILE, buildStories, compileStory, parseStory } from '../../scripts/build-stories.mjs';
+import { OUT_FILE, RACE_LEVEL_KEYS, buildStories, compileStory, parseStory } from '../../scripts/build-stories.mjs';
+import { COUNTER_SHAPES } from '../../src/ui/visuals.js';
 
 const f = makeAdditionFact;
 
@@ -187,7 +188,13 @@ test('quest loops are faster and brighter than level loops, and speed up at each
   }
 });
 
-test('the shared title theme passes its melody through all six lead instruments', () => {
+test("the shared title theme passes its melody through all twelve lead instruments, in the adventures' order", () => {
+  assert.equal(LEADS.length, 12);
+  assert.deepEqual(
+    LEADS,
+    THEMES.map((t) => t.music.lead),
+    'one lead per adventure',
+  );
   const spec = trackSpec(TITLE_MUSIC, 'title');
   const c = compileTrack(spec);
   const insts = new Set(
@@ -319,8 +326,11 @@ test('every adventure has a full story', () => {
       assert.ok(s.scenes[id].panels.length >= 3, `${t.id} ${id}`);
       assert.ok(s.scenes[id].ms >= 30000 && s.scenes[id].ms <= 90000);
     }
+    // Racing adventures have a results line for each place instead of pass.
+    const lineKeys = t.kind === 'racing' ? RACE_LEVEL_KEYS : ['intro', 'pass', 'retry'];
+    assert.equal(s.kind, t.kind === 'racing' ? 'racing' : 'story', `${t.id}: kind`);
     for (const lvl of LEVELS) {
-      for (const key of ['intro', 'pass', 'retry']) assert.ok(s.scenes[`level${lvl.num}`][key], `${t.id} level${lvl.num} ${key}`);
+      for (const key of lineKeys) assert.ok(s.scenes[`level${lvl.num}`][key], `${t.id} level${lvl.num} ${key}`);
       assert.ok(s.scenes[sceneAfter(lvl)].unlocks, `${t.id}: a map prop for every chapter`);
     }
     assert.equal(new Set(LEVELS.map((l) => s.scenes[sceneAfter(l)].unlocks)).size, 9, `${t.id}: a different prop at each stop`);
@@ -337,6 +347,12 @@ const QUEST_NAMES = {
   jungle: ['firefly-jar Firefly Round-Up', 'canoe Raft Run', 'sun-tile Tile Trail', 'drum Drum Circle'], // 🫙 🛶 🔆 🥁
   rainbow: ['carrot Bunny Hop Race', 'bell Crystal Chimes', 'basket Wish Catch', 'paint-palette Cloud Painting'], // 🥕 🔔 🧺 🎨
   construction: ['umbrella Rain Race', 'bricks Brick Tower Challenge', 'elevator Elevator Express', 'light-bulb Festival Lights'], // ☔ 🧱 🛗 💡
+  speedway: ['wrench Pit Stop Dash', 'gecko Gecko Grand Prix', 'shooting-star Starlight Sprint', 'party-popper Victory Lap'],
+  river: ['fish Fish Race', 'frog Frog Relay', 'wave Falls Whoosh', 'lantern-boat Lantern Parade'],
+  slopes: ['skier Slalom Sprint', 'gem Icicle Run', 'penguin Penguin Slide', 'cupcake Cupcake Delivery'],
+  balloon: ['kite Kite Chase', 'feather Goose Glide', 'raindrop Raindrop Race', 'flower Bloom Parade'],
+  park: ['bell Bell Ring Relay', 'acorn Acorn Hunt', 'ice-cream Ice Cream Dash', 'balloon-bunch Party Parade'],
+  railway: ['apple Apple Express', 'maze Maze Run', 'honey Honey Hurry', 'ticket Fair Rides'],
 };
 
 test('every adventure has four bonus quests with their own stories', () => {
@@ -358,7 +374,7 @@ test('every adventure has four bonus quests with their own stories', () => {
     for (const id of questProps) assert.ok(!chapterProps.has(id), `${t.id}: quest prop ${id} is its own`);
     for (const stop of QUEST_STOPS) {
       const lines = s.scenes[`quest${stop.quest}stop${stop.stop}`];
-      for (const key of ['intro', 'pass', 'retry']) assert.ok(lines[key], `${t.id} ${stop.id} ${key}`);
+      for (const key of t.kind === 'racing' ? RACE_LEVEL_KEYS : ['intro', 'pass', 'retry']) assert.ok(lines[key], `${t.id} ${stop.id} ${key}`);
       if (stop.quest !== 4) assert.ok(!lines.intro.includes('{set}'), `${t.id} ${stop.id}`);
     }
   }
@@ -380,8 +396,6 @@ test('every id a story uses exists in its adventure', () => {
     }
   }
 });
-
-const COUNTER_SHAPES = ['bubble', 'star', 'foot', 'leaf', 'heart', 'brick'];
 
 test('every adventure provides its guide, map, props and music', () => {
   for (const t of THEMES) {

@@ -1,0 +1,48 @@
+/* Park Ride: a sunny city park with leafy trees, a winding path and falling leaves. A racing adventure. */
+
+[data-theme="park"] {
+  --bg: linear-gradient(180deg, #7fd0f5 0%, #b9e6fa 38%, #8fd06a 52%, #6fbf5a 70%, #4f9f48 100%);
+  --shade: 20, 70, 40;
+  --accent: #4caf6a;
+  --tint: #e8f8ea;
+  --tint-line: #a6dcae;
+  --placeholder: #9bcca2;
+  --map-line: rgba(255, 255, 255, 0.9);
+  --stop1: radial-gradient(circle at 35% 30%, #d8f2ff, #4cc4ea);
+  --stop2: radial-gradient(circle at 35% 30%, #e0faff, #8be9ff);
+  --stop3: radial-gradient(circle at 35% 30%, #f0dcc0, #c98b4a);
+  --stop4: radial-gradient(circle at 35% 30%, #ffd8d0, #ff6b6b);
+  --stop5: radial-gradient(circle at 35% 30%, #eef2f6, #8a96a8);
+  --stop6: radial-gradient(circle at 35% 30%, #ffe0ec, #ff8fb1);
+  --stop7: radial-gradient(circle at 35% 30%, #fff6c0, #ffd23f);
+  --stop8: radial-gradient(circle at 35% 30%, #e6e8ee, #6b7380);
+  --stop9: radial-gradient(circle at 35% 30%, #ffd8d0, #e8483f);
+}
+
+/* Scene */
+
+.pk-trees {
+  left: 0;
+  right: 0;
+  bottom: 30%;
+  height: min(200px, 28vh);
+}
+
+.pk-path {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 8%;
+  height: 16%;
+  border-radius: 50%;
+  background: #e8d8b8;
+  opacity: 0.8;
+}
+
+.pk-leaf {
+  opacity: 0.9;
+}
+
+.pk-rider {
+  z-index: 1;
+}

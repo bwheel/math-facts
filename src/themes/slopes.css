@@ -1,0 +1,47 @@
+/* Snowy Slopes: a pale winter sky, snowy peaks, pine trees and falling snow. A racing adventure. */
+
+[data-theme="slopes"] {
+  --bg: linear-gradient(180deg, #7fb8e0 0%, #b5d8f2 35%, #e6f2fc 58%, #ffffff 58.4%, #eef6fd 80%, #d6e8f7 100%);
+  --shade: 30, 60, 100;
+  --header-ink: #ffffff;
+  --accent: #3a86d9;
+  --tint: #eaf4fd;
+  --tint-line: #a8cbec;
+  --placeholder: #9fbedb;
+  --map-line: rgba(80, 120, 170, 0.7);
+  --stop1: radial-gradient(circle at 35% 30%, #ffffff, #8a96a8);
+  --stop2: radial-gradient(circle at 35% 30%, #ffffff, #bfe6ff);
+  --stop3: radial-gradient(circle at 35% 30%, #d0f0d8, #3f8f5c);
+  --stop4: radial-gradient(circle at 35% 30%, #e0f6ff, #4cc4ea);
+  --stop5: radial-gradient(circle at 35% 30%, #ffd0d0, #e8483f);
+  --stop6: radial-gradient(circle at 35% 30%, #f0f6ff, #7fb8e0);
+  --stop7: radial-gradient(circle at 35% 30%, #ffe0e6, #ff6b8a);
+  --stop8: radial-gradient(circle at 35% 30%, #e6f6ff, #8be9ff);
+  --stop9: radial-gradient(circle at 35% 30%, #ffe6c8, #a8743a);
+}
+
+/* Scene */
+
+.sl-peaks {
+  left: 0;
+  right: 0;
+  bottom: 40%;
+  height: min(300px, 36vh);
+}
+
+.sl-pines {
+  left: 0;
+  right: 0;
+  bottom: 38%;
+  height: min(120px, 16vh);
+}
+
+.sl-flake {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+}
+
+.sl-rider {
+  z-index: 1;
+}

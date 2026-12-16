@@ -1,0 +1,955 @@
+/* Races (v4): the race screen, the podium on the results screen, race
+   trophies on the map, the picker's two groups and the racing map trails.
+   Each racing adventure's own colors and scene are in src/themes/<id>.css;
+   its road colors come from theme.race.road (set as CSS variables). */
+
+/* ------------------------------------------------------------------ race screen */
+
+.screen-race {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  padding: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.race-road {
+  --road: #5b5d6a;
+  --edge: #e8483f;
+  --line: #ffd23f;
+  --side: #e9b26a;
+  --speed: 1;
+  --scroll: 0px;
+  --track-w: clamp(280px, 88vw, 640px);
+  --marker: min(17vh, calc(var(--track-w) * 0.27));
+  --vehicle: min(22vh, calc(var(--track-w) * 0.3));
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--side);
+}
+
+.race-scenery {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.rs-tile {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1040px;
+  will-change: transform;
+}
+
+.rs-item {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.race-track {
+  position: relative;
+  flex: none;
+  width: var(--track-w);
+  height: 100%;
+  border-left: 10px solid var(--edge);
+  border-right: 10px solid var(--edge);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.12);
+}
+
+.race-surface {
+  position: absolute;
+  inset: 0;
+  background: var(--road);
+}
+
+/* Lane lines: two dashed lines that scroll with the road. */
+.race-lines i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  margin-left: -3px;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 34px, transparent 34px 72px);
+  background-position: 0 var(--scroll);
+  opacity: 0.85;
+}
+
+.race-lines i:first-child { left: 33.333%; }
+.race-lines i:last-child { left: 66.667%; }
+
+.race-road[data-lines="dots"] .race-lines i {
+  width: 10px;
+  margin-left: -5px;
+  background: radial-gradient(circle, var(--line) 4px, transparent 5px) 0 var(--scroll) / 10px 30px repeat-y;
+}
+
+.race-road[data-lines="wave"] .race-lines i {
+  width: 14px;
+  margin-left: -7px;
+  background: radial-gradient(ellipse 7px 14px at 0 50%, transparent 5px, var(--line) 6px 8px, transparent 9px) 0 var(--scroll) / 14px 40px repeat-y;
+}
+
+.race-road[data-lines="wave"] .race-surface {
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 0 4px, transparent 4px 46px) 0 var(--scroll),
+    var(--road);
+}
+
+/* Railway: two rails in each lane, on sleepers that scroll by. */
+.race-road[data-lines="rails"] .race-lines i {
+  width: 8px;
+  margin-left: -4px;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.race-road[data-lines="rails"] .race-surface {
+  background:
+    linear-gradient(to right, transparent 26%, var(--line) 26% 31%, transparent 31% 69%, var(--line) 69% 74%, transparent 74%) 0 0 / 33.333% 100% repeat-x,
+    repeating-linear-gradient(to bottom, #8a5a34 0 12px, transparent 12px 40px) 0 var(--scroll),
+    var(--road);
+}
+
+/* The highlight under the player's lane (never shown by color alone: it is also the vehicle's position). */
+.race-glow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 33.333%;
+  transform: translateX(-50%);
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.06) 70%, transparent);
+  border-left: 3px dashed rgba(255, 255, 255, 0.35);
+  border-right: 3px dashed rgba(255, 255, 255, 0.35);
+  transition: left 0.15s ease-out;
+}
+
+/* Speed lines along the road's sides: they shrink with each miss. */
+.race-speedlines i {
+  position: absolute;
+  top: -20%;
+  width: 4px;
+  height: calc(30px + 90px * var(--speed));
+  border-radius: 4px;
+  background: rgba(255, 255, 255, calc(0.1 + 0.35 * var(--speed)));
+  animation: speedline 0.7s linear infinite;
+}
+
+.race-speedlines i:nth-child(1) { left: 3%; animation-delay: -0.1s; }
+.race-speedlines i:nth-child(2) { left: 8%; animation-delay: -0.45s; }
+.race-speedlines i:nth-child(3) { left: 14%; animation-delay: -0.25s; }
+.race-speedlines i:nth-child(4) { left: 20%; animation-delay: -0.6s; }
+.race-speedlines i:nth-child(5) { right: 3%; animation-delay: -0.3s; }
+.race-speedlines i:nth-child(6) { right: 8%; animation-delay: -0.05s; }
+.race-speedlines i:nth-child(7) { right: 14%; animation-delay: -0.5s; }
+.race-speedlines i:nth-child(8) { right: 20%; animation-delay: -0.2s; }
+
+@keyframes speedline {
+  from { transform: translateY(0); }
+  to { transform: translateY(120vh); }
+}
+
+.race-road.boosting .race-speedlines i {
+  height: 180px;
+  background: rgba(255, 255, 255, 0.75);
+  animation-duration: 0.35s;
+}
+
+/* Reduced motion: the rows still come down, but stripes and scenery stand still. */
+.race-road.still .race-speedlines i,
+.reduced-motion .race-speedlines i {
+  animation: none;
+  top: 10%;
+  opacity: 0.4;
+}
+
+/* The answer row: one marker per lane, the number written large on top. */
+.race-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--marker);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  z-index: 4;
+  will-change: transform;
+}
+
+.rm {
+  position: relative;
+  justify-self: center;
+  width: var(--marker);
+  height: var(--marker);
+}
+
+.rm svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rm b {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  font-size: calc(var(--marker) * 0.38);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.race-row.passed .rm {
+  transition: opacity 0.5s 0.25s;
+  opacity: 0;
+}
+
+.rm.hit {
+  animation: marker-hit 0.5s ease-out forwards;
+}
+
+.rm.bumped {
+  animation: marker-bump 0.5s ease-out;
+}
+
+@keyframes marker-hit {
+  to { transform: scale(1.5); opacity: 0; }
+}
+
+@keyframes marker-bump {
+  25% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+}
+
+/* Paused: the answers and the equation hide until play resumes. */
+.race-road.paused .rm b,
+.race-vehicle.paused .rv-eq {
+  visibility: hidden;
+}
+
+/* The player's vehicle, with the equation written large on it. */
+.race-vehicle {
+  position: absolute;
+  top: 78%;
+  left: 50%;
+  width: var(--vehicle);
+  height: var(--vehicle);
+  transform: translate(-50%, -50%);
+  transition: left 0.15s ease-out;
+  z-index: 5;
+  cursor: grab;
+}
+
+.race-vehicle.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.rv-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.rv-body svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rv-plate {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 58%;
+  transform: translate(-50%, -50%);
+  padding: 2px 14px;
+  border: 4px solid var(--ink);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--ink);
+  font-size: clamp(1.8rem, 6vh, 3.2rem);
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+}
+
+.rv-plate.empty {
+  display: none;
+}
+
+.rv-plate.good {
+  border-color: var(--good);
+}
+
+.rv-plate.flash {
+  background: var(--sun);
+  animation: plate-flash 0.5s ease-out;
+}
+
+@keyframes plate-flash {
+  from { transform: translate(-50%, -50%) scale(1.25); }
+}
+
+.race-vehicle.tilt-left .rv-body { animation: tilt-left 0.2s ease-out; }
+.race-vehicle.tilt-right .rv-body { animation: tilt-right 0.2s ease-out; }
+
+@keyframes tilt-left {
+  50% { transform: rotate(-10deg); }
+}
+
+@keyframes tilt-right {
+  50% { transform: rotate(10deg); }
+}
+
+.race-vehicle.edge .rv-body { animation: edge-wiggle 0.25s; }
+
+@keyframes edge-wiggle {
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.race-vehicle.bump .rv-body { animation: bump 0.5s; }
+
+@keyframes bump {
+  20% { transform: translateY(6px) rotate(-4deg); }
+  45% { transform: translateY(-2px) rotate(3deg); }
+  70% { transform: translateY(3px) rotate(-2deg); }
+}
+
+.race-vehicle.boost .rv-body { animation: boost 0.45s ease-out; }
+
+@keyframes boost {
+  40% { transform: translateY(-14px) scale(1.05); }
+}
+
+/* Streak boosts: 1 a glowing trail, 2 flames, 3 a short rainbow trail. */
+.rv-trail {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 72%;
+  height: 120%;
+  border-radius: 40% 40% 50% 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rv-trail.trail-1 {
+  opacity: 1;
+  background: radial-gradient(ellipse at 50% 10%, rgba(255, 255, 255, 0.95), rgba(255, 241, 160, 0.5) 40%, transparent 70%);
+  animation: trail-fade 1.8s ease-out forwards;
+}
+
+.rv-trail.trail-2 {
+  opacity: 1;
+  background: linear-gradient(to bottom, #fff3a0, #ffb347 30%, #ff6b3a 60%, transparent);
+  clip-path: polygon(10% 0, 90% 0, 100% 40%, 80% 30%, 85% 70%, 62% 50%, 50% 100%, 38% 50%, 15% 70%, 20% 30%, 0 40%);
+  animation: trail-fade 1.8s ease-out forwards, flame-flicker 0.15s steps(2) infinite;
+}
+
+.rv-trail.trail-3 {
+  opacity: 1;
+  left: 15%;
+  right: 15%;
+  height: 160%;
+  border-radius: 20px;
+  background: linear-gradient(to right, #ff6b6b, #ffb347, #ffd23f, #5cbf78, #4cc4ea, #8f6ae0);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  animation: trail-fade 2.4s ease-out forwards;
+}
+
+@keyframes trail-fade {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes flame-flicker {
+  to { transform: scaleX(1.08) translateY(3px); }
+}
+
+.reduced-motion .rv-trail.trail-2 {
+  animation: trail-fade 1.8s ease-out forwards;
+}
+
+/* The guide's phrase, in a small bubble above the vehicle. */
+.race-bubble {
+  position: absolute;
+  z-index: 3;
+  bottom: 100%;
+  left: 50%;
+  padding: 4px 14px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--good);
+  font-size: clamp(1rem, 2.6vh, 1.4rem);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: translate(-50%, 0) scale(0.6);
+  pointer-events: none;
+}
+
+.race-bubble.show {
+  animation: race-bubble 1.6s ease-out forwards;
+}
+
+@keyframes race-bubble {
+  0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+  15%, 75% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -14px) scale(1); }
+}
+
+/* Rivals: behind the player at the bottom, ahead in a strip under the markers. */
+.race-rivals {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.race-rival {
+  position: absolute;
+  width: calc(var(--vehicle) * 0.66);
+  height: calc(var(--vehicle) * 0.66);
+  transform: translateX(-50%);
+  transition: top 1.1s ease-in-out, left 0.35s ease-out, opacity 0.3s, scale 1.1s;
+}
+
+.race-rival svg {
+  width: 100%;
+  height: 100%;
+}
+
+.race-rival.ahead {
+  scale: 0.82;
+}
+
+.race-rival.no-lane-move {
+  transition: none;
+}
+
+.race-rival.fade {
+  opacity: 0;
+}
+
+.race-rival.passing svg {
+  animation: wave-by 0.55s ease-in-out 2 alternate;
+}
+
+@keyframes wave-by {
+  to { transform: rotate(-6deg) translateY(-4px); }
+}
+
+.race-rival.crossing {
+  top: -30% !important;
+  transition: top 1s ease-in;
+}
+
+.reduced-motion .race-rival {
+  transition: opacity 0.3s;
+}
+
+.rr-bubble {
+  position: absolute;
+  left: 60%;
+  top: 0;
+  padding: 3px 10px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.rr-bubble.show {
+  opacity: 1;
+}
+
+.race-finish {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 56px;
+  z-index: 4;
+}
+
+.race-finish svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Top bar: place, speedometer and rows left on the left; pause and mute on the right. */
+.race-top {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: calc(max(12px, env(safe-area-inset-right)) + var(--touch) + 10px);
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.race-top > * {
+  pointer-events: auto;
+}
+
+.race-top .pause-btn {
+  order: 3;
+  margin-left: auto;
+}
+
+.race-top .level-tag {
+  order: 2;
+  max-width: 40vw;
+}
+
+.race-hud {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+}
+
+.race-place {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 4px solid var(--ink);
+  background: #ffd23f;
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+
+.race-place[data-place="2"] { background: #d6dee8; }
+.race-place[data-place="3"] { background: #e8b07a; }
+.race-place[data-place="4"] { background: #fff; }
+
+.race-place.flip {
+  animation: place-flip 0.5s ease-in-out;
+}
+
+@keyframes place-flip {
+  50% { transform: rotateX(90deg); }
+}
+
+.race-speedo {
+  width: 76px;
+  height: 46px;
+}
+
+.race-speedo svg {
+  width: 100%;
+  height: 100%;
+}
+
+.speedo-needle {
+  transform-box: view-box;
+  transform-origin: 50px 54px;
+  transform: rotate(calc((var(--speed) - 0.4) * 266deg - 80deg));
+  transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.race-count {
+  font-size: 1.05rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.race-streak {
+  position: absolute;
+  z-index: 10;
+  left: max(10px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top)) + 90px);
+}
+
+/* Big steering buttons in the bottom corners. */
+.steer-btn {
+  position: absolute;
+  z-index: 10;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: clamp(72px, 12vw, 112px);
+  height: clamp(72px, 12vw, 112px);
+  padding: 14px;
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3);
+  touch-action: manipulation;
+}
+
+.steer-btn svg {
+  width: 100%;
+  height: 100%;
+}
+
+.steer-left { left: max(14px, env(safe-area-inset-left)); }
+.steer-right { right: max(14px, env(safe-area-inset-right)); }
+
+/* Turbo sits above the right steering button, a little smaller. */
+.turbo-btn {
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + clamp(72px, 12vw, 112px) + 16px);
+  width: clamp(64px, 10vw, 96px);
+  height: clamp(64px, 10vw, 96px);
+  margin-right: calc((clamp(72px, 12vw, 112px) - clamp(64px, 10vw, 96px)) / 2);
+  background: var(--sun, #ffd23f);
+}
+
+.turbo-btn.on {
+  background: #ff9f43;
+  box-shadow: 0 0 0 6px rgba(255, 159, 67, 0.45), 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* Turbo: long bright speed lines, the needle shaking at the top, the vehicle buzzing. */
+.race-road.turbo .race-speedlines i {
+  height: 200px;
+  background: rgba(255, 255, 255, 0.6);
+  animation-duration: 0.3s;
+}
+
+.race-hud.turbo .speedo-needle {
+  transform: rotate(92deg);
+  animation: needle-shake 0.12s infinite alternate;
+}
+
+@keyframes needle-shake {
+  to { transform: rotate(84deg); }
+}
+
+.race-vehicle.turbo .rv-body {
+  animation: turbo-buzz 0.1s infinite alternate;
+}
+
+@keyframes turbo-buzz {
+  to { transform: translateY(-3px); }
+}
+
+.reduced-motion .race-hud.turbo .speedo-needle,
+.reduced-motion .race-vehicle.turbo .rv-body {
+  animation: none;
+}
+
+.steer-btn.pressed {
+  animation: key-press 0.15s;
+}
+
+@keyframes key-press {
+  50% { transform: translateY(4px) scale(0.94); }
+}
+
+@media (max-width: 560px) {
+  .race-speedo { display: none; }
+  .race-top .level-tag { display: none; }
+  .race-place { width: 54px; height: 54px; font-size: 1.35rem; }
+}
+
+/* ------------------------------------------------------------------ trophies */
+
+.trophy-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.trophy-badge svg {
+  width: 100%;
+  height: 100%;
+}
+
+.trophy-badge.t-gold { color: #f0a800; filter: drop-shadow(0 2px 0 #9a6a00); }
+.trophy-badge.t-silver { color: #9aa8ba; filter: drop-shadow(0 2px 0 #5f6c7e); }
+.trophy-badge.t-bronze { color: #c87a3e; filter: drop-shadow(0 2px 0 #7e4a22); }
+.trophy-badge.t-none { color: #b9c4d0; }
+
+.stop-trophy .trophy-badge {
+  width: 34px;
+  height: 34px;
+}
+
+/* ------------------------------------------------------------------ race results */
+
+.res-podium {
+  margin: 10px auto 0;
+  width: min(440px, 100%);
+}
+
+/* Short screens: a smaller podium keeps the counts in view above the buttons. */
+@media (max-height: 820px) {
+  .res-podium {
+    width: min(330px, 100%);
+  }
+}
+
+.podium {
+  position: relative;
+  aspect-ratio: 100 / 62;
+}
+
+.pod-steps {
+  position: absolute;
+  left: 12.5%;
+  width: 75%;
+  bottom: 0;
+  height: 48%;
+}
+
+.pod-steps svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pod-racer {
+  position: absolute;
+  width: 19%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.pod-racer svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.pod-racer.p1 { left: 50%; bottom: 44%; }
+.pod-racer.p2 { left: 25.5%; bottom: 32%; }
+.pod-racer.p3 { left: 74.5%; bottom: 23%; }
+.pod-racer.p4 { left: 93%; bottom: 0; width: 14%; }
+
+.pod-name {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  transform: translate(-50%, 50%);
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 0.85rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.pod-racer.you .pod-name {
+  background: var(--sun);
+}
+
+.pod-trophy {
+  position: absolute;
+  left: 50%;
+  bottom: 95%;
+  width: 72%;
+  transform: translateX(-50%);
+  animation: trophy-rise 0.9s 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.pod-trophy .trophy-badge {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+@keyframes trophy-rise {
+  from { transform: translate(-50%, 60%) scale(0.3); opacity: 0; }
+  to { transform: translate(-50%, 0) scale(1); opacity: 1; }
+}
+
+.reduced-motion .pod-trophy {
+  animation: fade-in 0.4s both;
+}
+
+.stars-row.race-trophy {
+  align-items: center;
+  gap: 10px;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.stars-row.race-trophy .trophy-badge {
+  width: 56px;
+  height: 56px;
+}
+
+.mi-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  padding: 4px 12px;
+  min-height: 44px;
+  border: none;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.mi-show svg {
+  width: 18px;
+  height: 18px;
+}
+
+.res-hint {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--tint);
+}
+
+/* ------------------------------------------------------------------ picker groups */
+
+.picker-group {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+.picker-group svg {
+  width: 36px;
+  height: 36px;
+}
+
+/* The vehicle parks in the tile's top corner, clear of the guide and titles. */
+.tile-vehicle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 64px;
+  height: 64px;
+}
+
+.tile-vehicle svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tile-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  font-weight: 800;
+  font-size: 1rem;
+  color: #7a5200;
+  text-shadow: none;
+}
+
+.tile-gold .trophy-badge {
+  width: 20px;
+  height: 20px;
+}
+
+.tile-trophy.tile-flag {
+  background: #fff;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ racing map trails */
+
+/* Desert Speedway: a dark road with a dashed center line. */
+.wm[data-trail="road"] .wm-seg.done {
+  stroke: #4a4c58;
+  stroke-width: 30;
+  stroke-dasharray: none;
+}
+
+.wm[data-trail="road"] .wm-seg.ahead {
+  stroke: #6b6d7a;
+  stroke-width: 26;
+  stroke-dasharray: none;
+  opacity: 0.55;
+}
+
+/* River Run: a blue river. */
+.wm[data-trail="river"] .wm-seg.done {
+  stroke: #4cc4ea;
+  stroke-width: 34;
+  stroke-dasharray: none;
+  opacity: 0.9;
+}
+
+.wm[data-trail="river"] .wm-seg.ahead {
+  stroke: #a8e4f6;
+  stroke-width: 28;
+  stroke-dasharray: none;
+  opacity: 0.6;
+}
+
+/* Snowy Slopes: ski tracks. */
+.wm[data-trail="ski"] .wm-seg.done {
+  stroke: #ffffff;
+  stroke-width: 18;
+  stroke-dasharray: 26 10;
+}
+
+.wm[data-trail="ski"] .wm-seg.ahead {
+  stroke: #ffffff;
+  stroke-width: 12;
+  stroke-dasharray: 8 14;
+  opacity: 0.6;
+}
+
+/* Balloon Flight: wind streams in the sky. */
+.wm[data-trail="wind"] .wm-seg.done {
+  stroke: #ffffff;
+  stroke-width: 14;
+  stroke-dasharray: 40 16 4 16;
+  opacity: 0.9;
+}
+
+.wm[data-trail="wind"] .wm-seg.ahead {
+  stroke: #ffffff;
+  stroke-width: 10;
+  stroke-dasharray: 20 20;
+  opacity: 0.5;
+}
+
+/* Valley Railway: a track with sleepers. */
+.wm[data-trail="rail"] .wm-seg.done {
+  stroke: #6b4428;
+  stroke-width: 30;
+  stroke-dasharray: 8 10;
+}
+
+.wm[data-trail="rail"] .wm-seg.ahead {
+  stroke: #8a6a4a;
+  stroke-width: 24;
+  stroke-dasharray: 6 14;
+  opacity: 0.55;
+}

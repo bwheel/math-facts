@@ -1,6 +1,6 @@
 {
   "name": "math-facts",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "description": "Animated addition-facts adventure game for kids",
   "type": "module",

@@ -1,13 +1,22 @@
 # Math Facts Adventures
 
 An animated math adventure game for kids around age 8 (grade 2) to practice
-addition facts. Pick one of six adventures (Undersea, Outer Space, Dinosaurs,
-Jungle Safari, Magic Rainbow, Construction Site). Each has its own story,
+addition facts. Pick one of twelve adventures: six story adventures played
+with flash cards (Undersea, Outer Space, Dinosaurs, Jungle Safari, Magic
+Rainbow, Construction Site) and six racing adventures (Speedway, River Run,
+Snowy Slopes, Balloon Flight, Park Ride, Valley Railway). Each has its own story,
 guide, map and music. The player reaches the story's goal by passing nine
-flash-card levels, one addition strategy each: +1, +2, doubles, doubles plus
-one, sums to 10, +10, +9, bridging ten, then all mixed. Before each level the guide
-shows that level's trick with an animated picture, and after a miss it shows
-the trick for that exact fact.
+levels, one addition strategy each: +1, +2, doubles, doubles plus one, sums to
+10, +10, +9, bridging ten, then all mixed. Before each level the guide shows
+that level's trick with an animated picture, and after a miss it shows the
+trick for that exact fact.
+
+In a racing adventure each level is a race of 20 rows on a three-lane road: the
+equation rides on the vehicle, three answers come down the road, and the player
+steers into the right one (arrow keys or A/D, tap a side of the road, swipe, or
+drag the vehicle). A player who knows the answer can press turbo (Up, W or
+Space, the turbo button, or a swipe up) and the row rushes down to the vehicle. Each miss lets a rival pass. 0 misses wins gold, 1 silver,
+2 bronze; 3 or more is 4th place, with no trophy, and the next stop stays locked.
 
 It runs in a web browser (where it can be installed and played offline) and as
 a Linux desktop app. Every graphic is SVG: scenes and characters are drawn in
@@ -56,6 +65,12 @@ cutscenes and the ending, plus four bonus quests: `# Quest N` (its `name:` and
 `icon:`), `# Quest N Opening`, `# Quest N Stop 1`–`3` (intro, pass and retry
 lines; quest 4's intros may use `{set}` for the level set drawn that play) and
 `# Quest N Ending` (which `unlocks:` the quest's map prop).
+
+A racing adventure's story says `kind: racing`. Its levels and quest stops have
+`gold:`, `silver:`, `bronze:` and `retry:` lines instead of `pass:`, and it ends with
+a `# Rivals` scene naming three rivals (`## Name`), each with its `vehicle:` (one
+of the adventure's `race.vehicles`), at least three `pass:` lines (said when
+they pass the player) and a `cheer:` line.
 
 The story build fails with a clear message when a scene is missing, a cutscene has the wrong
 number of panels or runs too long or short (story cutscenes 3–5 panels and
@@ -117,7 +132,8 @@ and drive it in Chromium, Firefox and WebKit (close to Safari and to the
 desktop app's WebKitGTK): the title screen and settings, a new game in every
 adventure (slot, name, adventure, opening, map), level 1 untimed with a right
 answer, a wrong answer with its hint, the pause menu and loading the save after
-a reload, a bonus quest's opening and timed round, every icon coming from the
+a reload, a race steered with the keyboard (a right answer with turbo, a miss that lets a
+rival pass, pause hiding the row), a bonus quest's opening and timed round, every icon coming from the
 sprite with no emoji on screen, offline play after one visit, and the
 desktop-only Quit button, Ctrl+Q, Fullscreen switch and F11 (with a stand-in
 for Tauri). Any page or console error fails a test. They are not run in CI.
@@ -227,7 +243,7 @@ saves, window size and fullscreen state are kept.
 
 | Path | What it is |
 |------|------------|
-| `index.html` | All screens (title, load, new game, map, intro, game, results), the cutscene layer, and the dialogs (confirm, adventure picker, settings, pause) |
+| `index.html` | All screens (title, load, new game, map, intro, game, race, results), the cutscene layer, and the dialogs (confirm, adventure picker, settings, pause) |
 | `src/` | The game (below) |
 | `stories/` | The story files (Markdown) |
 | `assets/` | Every non-code file: `icons/` (SVG icons), `app-icon.svg`, and the optional `audio/` and `fonts/` (copied into the build as they are). There is no `public/` folder |
@@ -255,12 +271,14 @@ saves, window size and fullscreen state are kept.
 | `game/levels.js` | Level table (fact set per level; story levels are untimed), slow-answer threshold, pass mark, stars |
 | `game/quests.js` | The four bonus quests: their fact sets, three timed stops (10, 6, 3 s), quest 4's random level set |
 | `game/saves.js` | The twelve preset names (each with an avatar) and the four save slots |
-| `game/round.js` | Deck building (with repeats for small fact sets), scoring, personal bests, unlocking |
+| `game/round.js` | Deck building (with repeats for small fact sets), scoring, personal bests and best trophies, unlocking |
+| `game/race.js` | Race rules: rows and wrong answers, correct lanes, place and trophy from misses, race results, screen-reader lines |
 | `game/weights.js` | Extra-practice weights (per save, shared by its adventures) and weighted picking |
-| `game/storage.js` | `localStorage` record (version 4: device settings and four save slots, each with its adventures) under `mathFacts.v1`, progress percentage, and upgrades from versions 1–3 (an old record becomes slot 1) |
+| `game/storage.js` | `localStorage` record (version 5: device settings and four save slots, each with its adventures; stars per stop in story adventures, the best trophy in racing ones) under `mathFacts.v1`, progress percentage over all 252 stops, and upgrades from versions 1–4 (an old record becomes slot 1; version 4 saves gain the racing adventures) |
 | `game/strategies.js` | Which strategy a level teaches and which one fits a fact; hint numbers |
 | `game/pacing.js` | Typing speeds and reading holds (shared by the game and the story build) |
 | **`ui/`** | **What's on screen** |
+| `ui/race.js` | The race screen: road and scenery, rows, steering, rivals, place and speedometer, finish line, and the results podium |
 | `ui/worldmap.js` | The adventure map: world, path and bonus branches, fog, camera, drag to look back, travel, branch reveal and player icon moves |
 | `ui/menus.js` | Title screen guides, save slot tiles and the name grid |
 | `ui/avatars.js` | The twelve preset avatars (SVG) |
@@ -271,8 +289,8 @@ saves, window size and fullscreen state are kept.
 | **`platform/`** | |
 | `platform/index.js` | The only code that knows browser from desktop: `isDesktop`, `quit()`, `isFullscreen()`, `setFullscreen()`, and the offline service worker registration |
 | **`audio/`** | |
-| `audio/music.js` | Generated music per adventure (map, levels, cutscene moods, results sting) |
-| `audio/audio.js` | Web Audio sound effects; ducks the music under effects |
+| `audio/music.js` | Generated music per adventure (map, levels, race loops, cutscene moods, results and trophy stings) |
+| `audio/audio.js` | Web Audio sound effects and each racing vehicle's engine; ducks the music under effects |
 | **`story/`** | |
 | `story/story-kit.js` | Poses, prop actions and shared beats a story may use |
 | `story/phrases.js` | Shared plus adventure encouragement, rotated without repeats |
@@ -280,10 +298,12 @@ saves, window size and fullscreen state are kept.
 | **`themes/`** | |
 | `themes/<id>.js` | One adventure: guide, map layout and world art, story props, backdrops, actions, beats, music |
 | `themes/<id>.css` | One adventure's colors, scene styling, guide motion and timer decoration |
-| `themes/index.js` | Adventure registry (documents the fields an adventure provides) |
+| `themes/index.js` | Adventure registry: story and racing adventures (documents the fields an adventure provides) |
+| `themes/racing-kit.js` | Shared racing art: road markers, finish line, podium |
 | `themes/scene.js` | Building blocks for animated background scenes and story props |
 | **`styles/`** | |
 | `styles/style.css` | Layout, controls, map, cutscenes, strategy visuals, shared motion, reduced-motion rules |
+| `styles/race.css` | The race screen, trophies, the podium, picker groups and the racing map trails |
 
 ## Music
 
@@ -292,7 +312,7 @@ adventure's `music` field. To use a recorded track instead, add the file
 under `assets/audio/` (e.g. `assets/audio/undersea/map.mp3`) and name it, without
 `assets/`, in that adventure's `music.files`, e.g.
 `files: { map: 'audio/undersea/map.mp3' }`. Track ids are
-`map`, `level1`…`level9`, the quest loops `quest1s1`…`quest4s3` (quest, stop)
+`map`, `level1`…`level9` (`race1`…`race9` in racing adventures, at half volume), the quest loops `quest1s1`…`quest4s3` (quest, stop)
 and the cutscene moods `mystery`, `happy`, `adventure`, `tense` and
 `triumph`. The shared title theme (title, load, new game and settings screens)
 is `TITLE_MUSIC` in `src/audio/music.js`, with its own `files: { title }`. If a
@@ -309,7 +329,8 @@ Adding an operation later: add its facts and fact sets to `OPERATIONS` in
 Adding an adventure: write `src/themes/<id>.js` (see the field list at the top
 of `src/themes/index.js`), `src/themes/<id>.css`, `stories/<id>.md` and its icon
 folder `assets/icons/<id>/` (9 stop icons and 4 quest icons), link the
-stylesheet in `index.html`, add the adventure to `THEMES` in
+stylesheet in `index.html`, add the adventure to `STORY_THEMES` or (with
+`kind: 'racing'` and a `race` field) `RACING_THEMES` in
 `src/themes/index.js`, and run `npm test`. The tests check that every adventure
 provides what the game needs and that every id its story uses exists. Restart
 `npm run dev` after adding an adventure, so the story build sees it.

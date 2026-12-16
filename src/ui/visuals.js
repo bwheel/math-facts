@@ -15,7 +15,20 @@ const SHAPES = {
   leaf: '<path d="M3 21C3 10 10 3 21 3c0 11-7 18-18 18z" fill="var(--cc)"/><path d="M4 20L17 7" stroke="rgba(0,0,0,.25)" stroke-width="1.6"/>',
   heart: '<path d="M12 21s-9-5.6-9-12a5 5 0 019-3 5 5 0 019 3c0 6.4-9 12-9 12z" fill="var(--cc)"/>',
   brick: '<rect x="2" y="5" width="20" height="14" rx="3" fill="var(--cc)"/><path d="M2 12h20M9 5v7M15 12v7" stroke="rgba(0,0,0,.22)" stroke-width="1.6"/>',
+  // Racing adventures.
+  wheel:
+    '<circle cx="12" cy="12" r="10" fill="var(--cc)"/><circle cx="12" cy="12" r="4.5" fill="#fff" opacity=".8"/><circle cx="12" cy="12" r="1.8" fill="rgba(0,0,0,.3)"/>',
+  drop: '<path d="M12 2C9 7 5 11 5 15a7 7 0 0014 0c0-4-4-8-7-13z" fill="var(--cc)"/><path d="M9 15a3 3 0 002 3" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7"/>',
+  snowflake:
+    '<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7" stroke="var(--cc)" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="var(--cc)"/>',
+  seed: '<ellipse cx="12" cy="13" rx="6.5" ry="9" fill="var(--cc)"/><path d="M12 5v16" stroke="rgba(0,0,0,.2)" stroke-width="1.4"/>',
+  ball: '<circle cx="12" cy="12" r="10" fill="var(--cc)"/><path d="M4 8c5 2 11 2 16 0M4 16c5-2 11-2 16 0" stroke="#fff" stroke-width="1.8" fill="none" opacity=".8"/>',
+  apple:
+    '<path d="M12 7c-4-3-10 0-9 6 1 6 5 10 9 8 4 2 8-2 9-8 1-6-5-9-9-6z" fill="var(--cc)"/><path d="M12 7V3" stroke="#6b4428" stroke-width="2"/><path d="M13 4c2-2 5-2 6 0-2 1-4 1-6 0z" fill="#5cbf78"/>',
 };
+
+/** The counter shapes the adventures can pick (theme.counter.shape). */
+export const COUNTER_SHAPES = Object.keys(SHAPES);
 
 function counter(theme, colorIndex) {
   const s = document.createElement('span');

@@ -30,7 +30,7 @@ import { QUESTS, QUEST_SECONDS, QUEST_STOPS, drawRandomLevel, getStop, nextQuest
 import { PRESETS, SLOT_COUNT, getPreset, takenPresets } from '../../src/game/saves.js';
 import { hintStrategy, introDemo } from '../../src/game/strategies.js';
 import { AVATAR_IDS } from '../../src/ui/avatars.js';
-import { DEFAULT_THEME_ID, THEMES, THEME_IDS, getTheme, stopFor } from '../../src/themes/index.js';
+import { DEFAULT_THEME_ID, RACING_IDS, RACING_THEMES, STORY_THEMES, THEMES, THEME_IDS, getTheme, isRacing, stopFor } from '../../src/themes/index.js';
 import { DEFAULT_WEIGHT, MAX_WEIGHT, pickWeighted, updateWeight } from '../../src/game/weights.js';
 
 function seeded(seed = 1) {
@@ -289,7 +289,7 @@ test('each save keeps its adventures apart; weights are per save', () => {
 test('a new record has device settings and four empty slots', () => {
   const rec = defaultRecord();
   assert.equal(rec.version, RECORD_VERSION);
-  assert.equal(RECORD_VERSION, 4);
+  assert.equal(RECORD_VERSION, 5);
   assert.deepEqual(rec.settings, { music: true, effects: true, muted: false });
   assert.equal(rec.slots.length, SLOT_COUNT);
   assert.ok(rec.slots.every((s) => s === null));
@@ -322,20 +322,24 @@ test('twelve preset names, each with an avatar; taken names are the other saves'
   assert.equal(getPreset('cat').name, 'Bubble Cat');
 });
 
-test('progress percentage: stops passed of 126, 1% once any, 100% only when all', () => {
-  assert.equal(TOTAL_STOPS, 126);
+test('progress percentage: stops passed of 252, 1% once any, 100% only when all', () => {
+  assert.equal(TOTAL_STOPS, 252);
   const save = newSave('comet', 'undersea');
   assert.equal(savePercent(save), 0);
   applyResult(save.adventures.undersea, LEVELS[0], roundOf(20));
-  assert.equal(savePercent(save), 1, '1 of 126 rounds to 1');
+  assert.equal(savePercent(save), 1, '1 of 252 rounds to 1');
   for (const id of THEME_IDS) {
-    for (const s of ALL_STOPS) save.adventures[id].levels[s.id] = { stars: 1, best: null, plays: 1 };
+    for (const s of ALL_STOPS)
+      save.adventures[id].levels[s.id] = RACING_IDS.includes(id) ? { trophy: 'bronze', misses: 2, plays: 1 } : { stars: 1, best: null, plays: 1 };
   }
   assert.equal(savePercent(save), 100);
   save.adventures.jungle.levels.q4s3.stars = 0;
-  assert.equal(savePercent(save), 99, '125 of 126 is not 100%');
+  assert.equal(savePercent(save), 99, '251 of 252 is not 100%');
+  save.adventures.jungle.levels.q4s3.stars = 1;
+  save.adventures.railway.levels.add9.trophy = null;
+  assert.equal(savePercent(save), 99, 'a race without a trophy is not passed');
   for (const id of THEME_IDS) save.adventures[id] = defaultAdventure();
-  for (let i = 0; i < 63; i++) save.adventures[THEME_IDS[Math.floor(i / 21)]].levels[ALL_STOPS[i % 21].id] = { stars: 2, best: null, plays: 1 };
+  for (let i = 0; i < 126; i++) save.adventures[THEME_IDS[Math.floor(i / 21)]].levels[ALL_STOPS[i % 21].id] = { stars: 2, best: null, plays: 1 };
   assert.equal(savePercent(save), 50);
 });
 
@@ -766,8 +770,27 @@ test('each theme adds its own phrases to the shared set', () => {
   }
 });
 
-test('six themes ship, undersea is the default', () => {
-  assert.deepEqual(THEME_IDS, ['undersea', 'space', 'dinosaurs', 'jungle', 'rainbow', 'construction']);
+test('twelve adventures ship, six story and six racing; undersea is the default', () => {
+  assert.deepEqual(THEME_IDS, [
+    'undersea',
+    'space',
+    'dinosaurs',
+    'jungle',
+    'rainbow',
+    'construction',
+    'speedway',
+    'river',
+    'slopes',
+    'balloon',
+    'park',
+    'railway',
+  ]);
+  assert.deepEqual(RACING_IDS, ['speedway', 'river', 'slopes', 'balloon', 'park', 'railway']);
+  assert.deepEqual(
+    STORY_THEMES.map((t) => t.kind ?? 'story'),
+    Array(6).fill('story'),
+  );
+  assert.ok(RACING_THEMES.every((t) => t.kind === 'racing' && isRacing(t)));
   assert.equal(DEFAULT_THEME_ID, 'undersea');
   assert.equal(getTheme('nope').id, 'undersea');
   assert.equal(getTheme(null).id, 'undersea');

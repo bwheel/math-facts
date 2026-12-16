@@ -119,6 +119,40 @@ function bubbles(n, at = 0, spread = 0.4) {
 const NOTE = (semis) => 523.25 * 2 ** (semis / 12); // relative to C5
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+// White noise, for whooshes, splashes and engines.
+let noiseBuf = null;
+function noiseBuffer() {
+  if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+
+/**
+ * A burst of filtered noise. `to` sweeps the filter to that frequency.
+ * @param {{ freq: number, to?: number, type?: BiquadFilterType, q?: number, at?: number, dur?: number, vol?: number, attack?: number }} opts
+ */
+function hiss({ freq, to, type = 'bandpass', q = 1, at = 0, dur = 0.3, vol = 0.2, attack = 0.02 }) {
+  const t0 = ctx.currentTime + at;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer();
+  src.loop = true;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t0);
+  if (to) f.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f).connect(g).connect(master);
+  src.start(t0, Math.random());
+  src.stop(t0 + dur + 0.05);
+}
+
 // Theme sound flavors. Each adds a flourish of n little sounds spread over
 // `spread` seconds, and its own key-press blip. The correct, oops and
 // time's-up sounds never change, so they stay easy to tell apart.
@@ -193,6 +227,78 @@ const FLAVORS = {
       tone({ freq: 2200, type: 'square', dur: 0.015, vol: 0.02 });
     },
   },
+  // Racing adventures.
+  revs: {
+    flourish(n, at = 0, spread = 0.4) {
+      for (let i = 0; i < Math.min(n, 5); i++) {
+        const t = at + (i * spread) / Math.min(n, 5);
+        tone({ freq: rnd(90, 120), to: rnd(220, 320), type: 'sawtooth', at: t, dur: 0.16, vol: 0.05 });
+        hiss({ freq: 900, at: t, dur: 0.12, vol: 0.05 });
+      }
+    },
+    blip() {
+      tone({ freq: rnd(160, 200), to: rnd(260, 320), type: 'sawtooth', dur: 0.07, vol: 0.06 });
+    },
+  },
+  splashes: {
+    flourish(n, at = 0, spread = 0.4) {
+      for (let i = 0; i < n; i++) {
+        const t = at + Math.random() * spread;
+        hiss({ freq: rnd(1500, 3000), to: 600, at: t, dur: 0.18, vol: 0.05 });
+        if (i % 3 === 0) tone({ freq: rnd(500, 800), to: rnd(1200, 1600), at: t, dur: 0.06, vol: 0.06 });
+      }
+    },
+    blip() {
+      const f = rnd(600, 800);
+      tone({ freq: f, to: f * 1.9, dur: 0.07, vol: 0.14 });
+    },
+  },
+  swishes: {
+    flourish(n, at = 0, spread = 0.4) {
+      for (let i = 0; i < Math.min(n, 6); i++) {
+        hiss({ freq: 3000, to: 900, at: at + (i * spread) / Math.min(n, 6), dur: 0.2, vol: 0.05, q: 2 });
+      }
+      bell(NOTE(24), at, 0.5, 0.04);
+    },
+    blip() {
+      hiss({ freq: 4000, to: 2000, dur: 0.06, vol: 0.06, q: 3 });
+      tone({ freq: rnd(1500, 1700), dur: 0.04, vol: 0.04 });
+    },
+  },
+  puffs: {
+    flourish(n, at = 0, spread = 0.4) {
+      for (let i = 0; i < Math.min(n, 5); i++) {
+        hiss({ freq: 500, to: 250, type: 'lowpass', at: at + (i * spread) / Math.min(n, 5), dur: 0.25, vol: 0.12 });
+      }
+      tone({ freq: NOTE(12), to: NOTE(19), type: 'triangle', at, dur: 0.3, vol: 0.06 });
+    },
+    blip() {
+      hiss({ freq: 700, to: 300, type: 'lowpass', dur: 0.09, vol: 0.12 });
+      tone({ freq: rnd(400, 480), type: 'triangle', dur: 0.06, vol: 0.08 });
+    },
+  },
+  rings: {
+    flourish(n, at = 0, spread = 0.4) {
+      for (let i = 0; i < Math.min(n, 6); i++) {
+        const t = at + (i * spread) / Math.min(n, 6);
+        bell(2100, t, 0.3, 0.06);
+        bell(2600, t + 0.06, 0.3, 0.05);
+      }
+    },
+    blip() {
+      bell(rnd(1900, 2200), 0, 0.15, 0.06);
+    },
+  },
+  chuffs: {
+    flourish(n, at = 0, spread = 0.4) {
+      for (let i = 0; i < Math.min(n, 6); i++) hiss({ freq: 900, to: 500, at: at + (i * spread) / Math.min(n, 6), dur: 0.14, vol: 0.12 });
+      tone({ freq: NOTE(7), type: 'triangle', at: at + spread, dur: 0.35, vol: 0.06 });
+      tone({ freq: NOTE(11), type: 'triangle', at: at + spread, dur: 0.35, vol: 0.05 });
+    },
+    blip() {
+      hiss({ freq: 1100, to: 600, dur: 0.07, vol: 0.1 });
+    },
+  },
 };
 
 let flavor = FLAVORS.bubbles;
@@ -218,6 +324,83 @@ function play(fn, { ducks = true } = {}) {
 }
 
 export const sfx = {
+  // ---- races
+  /** A soft whoosh when the vehicle changes lane. */
+  lane(dir = 1) {
+    play(() => hiss({ freq: dir > 0 ? 1200 : 1600, to: dir > 0 ? 2400 : 900, dur: 0.16, vol: 0.06, q: 1.5 }), { ducks: false });
+  },
+  /** A tiny bump: steering past the edge lane. */
+  edge() {
+    play(() => tone({ freq: 140, to: 90, type: 'triangle', dur: 0.08, vol: 0.12 }), { ducks: false });
+  },
+  /** The speed boost on a correct row, with the shared correct chime. */
+  boost(level = 0) {
+    play(() => {
+      hiss({ freq: 600, to: 3200, dur: 0.4 + level * 0.1, vol: 0.08 + level * 0.02, q: 0.8 });
+      tone({ freq: 220, to: 440 + level * 110, type: 'sawtooth', dur: 0.3, vol: 0.03 });
+    });
+  },
+  /** Turbo: a rising rush of air and a quick rev. */
+  turbo() {
+    play(
+      () => {
+        hiss({ freq: 300, to: 2600, dur: 0.5, vol: 0.09, q: 0.7 });
+        tone({ freq: 160, to: 520, type: 'sawtooth', dur: 0.35, vol: 0.035 });
+      },
+      { ducks: false },
+    );
+  },
+  /** A gentle bump on a miss, with the shared oops sound. */
+  bump() {
+    play(() => {
+      tone({ freq: 110, to: 60, dur: 0.18, vol: 0.3 });
+      hiss({ freq: 400, to: 200, type: 'lowpass', dur: 0.15, vol: 0.08 });
+    });
+  },
+  /** A rival whooshing past the player. */
+  passBy() {
+    play(
+      () => {
+        hiss({ freq: 800, to: 2600, dur: 0.35, vol: 0.06, q: 1.2 });
+        hiss({ freq: 2600, to: 700, at: 0.35, dur: 0.4, vol: 0.06, q: 1.2 });
+        tone({ freq: 330, to: 260, type: 'sawtooth', dur: 0.7, vol: 0.02 });
+      },
+      { ducks: false },
+    );
+  },
+  /** The finish-line horn. */
+  finish() {
+    play(() => {
+      tone({ freq: NOTE(-5), type: 'sawtooth', dur: 0.25, vol: 0.06 });
+      tone({ freq: NOTE(-1), type: 'sawtooth', dur: 0.25, vol: 0.05 });
+      tone({ freq: NOTE(-5), type: 'sawtooth', at: 0.32, dur: 0.6, vol: 0.06 });
+      tone({ freq: NOTE(-1), type: 'sawtooth', at: 0.32, dur: 0.6, vol: 0.05 });
+      tone({ freq: NOTE(2), type: 'sawtooth', at: 0.32, dur: 0.6, vol: 0.04 });
+    });
+  },
+  /**
+   * The trophy fanfare as the trophy rises: gold, silver or bronze. 4th place
+   * gets the gentle results sound.
+   * @param {'gold' | 'silver' | 'bronze' | null} trophy
+   */
+  trophy(trophy) {
+    play(() => {
+      if (!trophy) {
+        bell(NOTE(0), 0, 0.6, 0.16);
+        bell(NOTE(4), 0.18, 0.6, 0.16);
+        bell(NOTE(7), 0.36, 0.9, 0.16);
+        return;
+      }
+      const runs = { gold: [0, 4, 7, 12, 16, 19, 24], silver: [0, 4, 7, 12, 16], bronze: [0, 4, 7, 12] };
+      const seq = runs[trophy];
+      seq.forEach((s, i) => tone({ freq: NOTE(s), type: 'triangle', at: i * 0.09, dur: 0.25, vol: 0.18 }));
+      const end = seq.length * 0.09;
+      const chord = trophy === 'gold' ? [12, 16, 19, 24] : trophy === 'silver' ? [7, 12, 16] : [0, 4, 7];
+      chord.forEach((s) => bell(NOTE(s), end, 1.4, 0.1));
+      if (trophy === 'gold') [0, 4, 7].forEach((s) => tone({ freq: NOTE(s), type: 'sawtooth', at: end, dur: 1.2, vol: 0.04 }));
+      flourish(trophy === 'gold' ? 14 : trophy === 'silver' ? 10 : 6, end, 1);
+    });
+  },
   blip() {
     play(() => flavor.blip());
   },
@@ -374,3 +557,144 @@ export const sfx = {
     play(() => [0, 4, 7, 12].forEach((s, i) => bell(NOTE(s + 12), i * 0.05, 0.5, 0.08)));
   },
 };
+
+// ---------------------------------------------------------------- engines
+
+/**
+ * The race vehicles' engine sounds: a quiet loop under the music. Each is a
+ * source (an oscillator or noise) through a filter, with its volume pulsed by
+ * a slow LFO (the putt-putt, the chuff-chuff). `speed` scales the pitch and
+ * the pulse: it rises a little on a boost and drops on a miss.
+ */
+export const ENGINES = {
+  motor: { wave: 'sawtooth', freq: 62, filter: 'lowpass', cutoff: 420, q: 4, pulse: 28, depth: 0.5, vol: 0.05 },
+  putter: { wave: 'square', freq: 48, filter: 'lowpass', cutoff: 320, q: 2, pulse: 7, depth: 0.9, vol: 0.05 },
+  swish: { wave: 'noise', freq: 1, filter: 'bandpass', cutoff: 1400, q: 0.8, pulse: 0.8, depth: 0.7, vol: 0.05 },
+  burner: { wave: 'noise', freq: 1, filter: 'lowpass', cutoff: 520, q: 1, pulse: 0.45, depth: 0.95, vol: 0.07 },
+  clicks: { wave: 'square', freq: 11, filter: 'highpass', cutoff: 2400, q: 1, pulse: 2, depth: 0.3, vol: 0.05 },
+  chuff: { wave: 'noise', freq: 1, filter: 'bandpass', cutoff: 900, q: 1.2, pulse: 3, depth: 0.95, vol: 0.08 },
+};
+
+let engineNow = null; // { spec, src, filter, lfo, out, speed, held }
+
+function engineTarget() {
+  if (!engineNow) return 0;
+  return effectsOn() && !engineNow.held ? engineNow.spec.vol : 0;
+}
+
+function setEngineGain(seconds = 0.25) {
+  if (!engineNow) return;
+  const t = ctx.currentTime;
+  const g = engineNow.out.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(Math.max(0.0001, g.value), t);
+  g.linearRampToValueAtTime(Math.max(0.0001, engineTarget()), t + seconds);
+}
+
+/** How much higher the engine runs in turbo. */
+const ENGINE_TURBO = 1.6;
+
+function setEngineSpeed(cruise, seconds = 0.4) {
+  if (!engineNow) return;
+  const { spec, src, lfo, filter } = engineNow;
+  const speed = cruise * (engineNow.turbo ? ENGINE_TURBO : 1);
+  const t = ctx.currentTime;
+  if (spec.wave === 'noise') src.playbackRate.setTargetAtTime(0.7 + speed * 0.3, t, seconds / 3);
+  else src.frequency.setTargetAtTime(spec.freq * speed, t, seconds / 3);
+  lfo.frequency.setTargetAtTime(spec.pulse * speed, t, seconds / 3);
+  filter.frequency.setTargetAtTime(spec.cutoff * (0.8 + speed * 0.2), t, seconds / 3);
+}
+
+export const engine = {
+  /** Starts an engine sound ('motor', 'putter', 'swish', 'burner', 'clicks' or 'chuff'). */
+  start(id) {
+    this.stop(0.05);
+    if (!ensureCtx()) return;
+    const spec = ENGINES[id] ?? ENGINES.motor;
+    try {
+      let src;
+      if (spec.wave === 'noise') {
+        src = ctx.createBufferSource();
+        src.buffer = noiseBuffer();
+        src.loop = true;
+      } else {
+        src = ctx.createOscillator();
+        src.type = /** @type {OscillatorType} */ (spec.wave);
+        src.frequency.value = spec.freq;
+      }
+      const filter = ctx.createBiquadFilter();
+      filter.type = /** @type {BiquadFilterType} */ (spec.filter);
+      filter.frequency.value = spec.cutoff;
+      filter.Q.value = spec.q;
+      // The pulse: an LFO swings the volume between (1 - depth) and 1.
+      const amp = ctx.createGain();
+      amp.gain.value = 1 - spec.depth / 2;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = spec.pulse;
+      const lfoDepth = ctx.createGain();
+      lfoDepth.gain.value = spec.depth / 2;
+      lfo.connect(lfoDepth).connect(amp.gain);
+      const out = ctx.createGain();
+      out.gain.value = 0.0001;
+      src.connect(filter).connect(amp).connect(out).connect(master);
+      src.start();
+      lfo.start();
+      engineNow = { spec, src, filter, lfo, out, speed: 1, held: false, turbo: false };
+      setEngineGain(0.6);
+    } catch {
+      engineNow = null;
+    }
+  },
+  /** A correct row: the engine rises a little, then settles back to its speed. */
+  boost() {
+    if (!engineNow) return;
+    setEngineSpeed(engineNow.speed * 1.25, 0.15);
+    setTimeout(() => engineNow && setEngineSpeed(engineNow.speed, 0.6), 450);
+  },
+  /** Sets the cruising speed (1 is full; each miss drops it a notch). */
+  speed(value) {
+    if (!engineNow) return;
+    engineNow.speed = value;
+    setEngineSpeed(value, 0.6);
+  },
+  /** Turbo: the engine runs higher until the row is done. */
+  turbo(on) {
+    if (!engineNow) return;
+    engineNow.turbo = on;
+    setEngineSpeed(engineNow.speed, on ? 0.25 : 0.6);
+  },
+  /** Silences the engine while paused (or brings it back). */
+  hold(on) {
+    if (!engineNow) return;
+    engineNow.held = on;
+    setEngineGain(0.15);
+  },
+  /** Fades the engine out and stops it. */
+  stop(fade = 0.5) {
+    const e = engineNow;
+    engineNow = null;
+    if (!e) return;
+    const t = ctx.currentTime;
+    e.out.gain.cancelScheduledValues(t);
+    e.out.gain.setValueAtTime(Math.max(0.0001, e.out.gain.value), t);
+    e.out.gain.linearRampToValueAtTime(0.0001, t + fade);
+    setTimeout(
+      () => {
+        try {
+          e.src.stop();
+          e.lfo.stop();
+        } catch {
+          /* already stopped */
+        }
+        e.out.disconnect();
+      },
+      fade * 1000 + 100,
+    );
+  },
+  /** Whether an engine is running (for tests and the race screen). */
+  get running() {
+    return !!engineNow;
+  },
+};
+
+onSoundChange(() => setEngineGain(0.15));

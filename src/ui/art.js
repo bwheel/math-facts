@@ -52,7 +52,22 @@ export const icons = {
   fullscreen: icon('ui/fullscreen'),
   fullscreenOff: icon('ui/fullscreen-off'),
   quit: icon('ui/quit'),
+  trophyRace: icon('ui/trophy-race'),
+  noTrophy: icon('ui/no-trophy'),
+  checkeredFlag: icon('ui/checkered-flag'),
+  flashCard: icon('ui/flash-card'),
+  steerLeft: icon('ui/steer-left'),
+  turbo: icon('ui/turbo'),
+  steerRight: icon('ui/steer-right'),
 };
+
+/**
+ * A race trophy badge: gold, silver or bronze, or the empty no-trophy mark.
+ * @param {string | null | undefined} trophy
+ */
+export function trophyHTML(trophy) {
+  return `<span class="trophy-badge t-${trophy ?? 'none'}">${trophy ? icons.trophyRace : icons.noTrophy}</span>`;
+}
 
 /**
  * The mascot face kit. Every mascot uses these parts so the shared mood CSS

@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 /** Matches a whole class name, so 'correct' does not match 'incorrect'. */
 const cls = (name) => new RegExp(`(^|\\s)${name}(\\s|$)`);
 
-const ADVENTURES = ['undersea', 'space', 'dinosaurs', 'jungle', 'rainbow', 'construction'];
+const ADVENTURES = ['undersea', 'space', 'dinosaurs', 'jungle', 'rainbow', 'construction', 'speedway', 'river', 'slopes', 'balloon', 'park', 'railway'];
 
 /** Fails the test on any uncaught error or console error. */
 function watchErrors(page) {
@@ -47,7 +47,7 @@ test('the title screen comes first; Load waits for a saved game', async ({ page 
   const errors = watchErrors(page);
   await page.goto('./');
   await expect(page.locator('#title-heading')).toHaveText(/Math Facts\s+Adventures/);
-  await expect(page.locator('.title-guide')).toHaveCount(6);
+  await expect(page.locator('.title-guide')).toHaveCount(12);
   await expect(page.locator('#title-load')).toBeDisabled();
   await expect(page.locator('#title-load')).toContainText('No saved games yet');
   // Arrow keys move between the buttons.
@@ -131,6 +131,89 @@ test('level 1 plays untimed: right answer, wrong answer with a hint, pause, prog
   await tile.locator('.slot-pick').click();
   await expect(page.locator('#screen-map')).toBeVisible();
   await expect(page.locator('#cutscene')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+/** The race's current row once it is on the road: the equation's answer and the three lane answers. */
+async function currentRow(page) {
+  await expect(page.locator('.race-row .rm')).toHaveCount(3);
+  await expect(page.locator('.race-row')).not.toHaveClass(cls('passed'));
+  const eq = (await page.locator('.rv-eq').textContent()) ?? '';
+  const [a, b] = eq.split('+').map((n) => Number(n.trim()));
+  const answers = (await page.locator('.race-row .rm b').allTextContents()).map(Number);
+  return { answer: a + b, answers, lane: answers.indexOf(a + b) };
+}
+
+/** Steers from lane `from` to lane `to` with the keyboard (arrows or A/D). */
+async function steerTo(page, from, to) {
+  for (let l = from; l < to; l++) await page.keyboard.press(l % 2 ? 'd' : 'ArrowRight');
+  for (let l = from; l > to; l--) await page.keyboard.press(l % 2 ? 'a' : 'ArrowLeft');
+}
+
+test('a race: steer into the right answer, turbo, miss one and drop a place, pause hides the row', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = watchErrors(page);
+  await newGame(page, 'speedway');
+  await expect(page.locator('#picker')).toBeHidden();
+
+  // The picker groups the twelve adventures.
+  await page.locator('#adventure-btn').click();
+  await expect(page.locator('#picker .picker-group')).toHaveText(['Story adventures', 'Racing adventures']);
+  await expect(page.locator('#picker .adv-racing')).toHaveCount(6);
+  await expect(page.locator('#picker .adv-racing .tile-gold').first()).toContainText('Gold: 0 of 21');
+  await page.keyboard.press('Escape');
+
+  // Level 1: the same intro as flash cards, then the race screen.
+  await page.locator('.wm-stop-btn:not([disabled])').first().click();
+  await expect(page.locator('#screen-intro')).toBeVisible();
+  await page.locator('#intro-start').click();
+  await expect(page.locator('#screen-race')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.race-place')).toHaveText('1st');
+  await expect(page.locator('.race-rival')).toHaveCount(3);
+  await expect(page.locator('#mute-btn')).toBeVisible();
+
+  // Row 1: steer into the correct answer, then turbo (Up arrow): the row rushes
+  // down in well under its 12 seconds.
+  let at = 1; // the vehicle starts in the middle lane
+  let row = await currentRow(page);
+  expect(row.answers).toHaveLength(3);
+  expect(row.lane).toBeGreaterThanOrEqual(0);
+  await steerTo(page, at, row.lane);
+  at = row.lane;
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator('#race-turbo')).toHaveClass(cls('on'));
+  await expect(page.locator(`.race-row .rm[data-lane="${row.lane}"]`)).toHaveClass(cls('hit'), { timeout: 8_000 });
+  await expect(page.locator('.race-place')).toHaveText('1st');
+  await expect(page.locator('.race-count')).toContainText('Row 1 of 20');
+
+  // Row 2: steer into a wrong answer. The fact flashes on the vehicle and a rival passes.
+  row = await currentRow(page);
+  await expect(page.locator('.race-count')).toContainText('Row 2 of 20');
+  const lane = [0, 1, 2].find((l) => l !== row.lane) ?? 0;
+  await steerTo(page, at, lane);
+  await expect(page.locator('#race-turbo')).not.toHaveClass(cls('on'), { timeout: 5_000 }); // each row starts at its own speed
+  await page.locator('#race-turbo').click();
+  await expect(page.locator(`.race-row .rm[data-lane="${lane}"]`)).toHaveClass(cls('bumped'), { timeout: 8_000 });
+  await expect(page.locator('#race-turbo')).not.toHaveClass(cls('on')); // a miss ends turbo
+  await expect(page.locator('.rv-eq')).toContainText(`= ${row.answer}`);
+  await expect(page.locator('.race-place')).toHaveText('2nd');
+  await expect(page.locator('.race-rival.ahead')).toHaveCount(1);
+
+  // Escape pauses: the answers and the equation hide until play resumes.
+  await currentRow(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  await expect(page.locator('.race-row .rm b').first()).toBeHidden();
+  await expect(page.locator('.rv-eq')).toBeHidden();
+  await page.locator('#pause-resume').click();
+  await expect(page.locator('#countdown')).toBeVisible();
+  await expect(page.locator('.rv-eq')).toBeVisible({ timeout: 5_000 });
+
+  // Back to map drops the race: not scored, no trophy.
+  await page.locator('#race-pause').click();
+  await page.locator('#pause-map').click();
+  await expect(page.locator('#screen-map')).toBeVisible();
+  await expect(page.locator('.wm-stop .stop-trophy').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 

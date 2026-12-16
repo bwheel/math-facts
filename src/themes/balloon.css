@@ -1,0 +1,52 @@
+/* Balloon Flight: a big sunny sky, puffy clouds and farm fields far below. A racing adventure. */
+
+[data-theme="balloon"] {
+  --bg: linear-gradient(180deg, #4a9ae0 0%, #7fc0f0 35%, #bfe4fa 70%, #9fd67a 70.4%, #7cb85a 100%);
+  --shade: 20, 60, 110;
+  --accent: #e8483f;
+  --tint: #e6f2fd;
+  --tint-line: #a8cdf0;
+  --placeholder: #9fc4e6;
+  --map-line: rgba(255, 255, 255, 0.9);
+  --stop1: radial-gradient(circle at 35% 30%, #fff6c0, #e8d86a);
+  --stop2: radial-gradient(circle at 35% 30%, #ffe6d0, #e3a06a);
+  --stop3: radial-gradient(circle at 35% 30%, #fff6b0, #ffd23f);
+  --stop4: radial-gradient(circle at 35% 30%, #e6fbff, #8be9ff);
+  --stop5: radial-gradient(circle at 35% 30%, #ffd8d0, #e8483f);
+  --stop6: radial-gradient(circle at 35% 30%, #d0f0d8, #3f8f5c);
+  --stop7: radial-gradient(circle at 35% 30%, #f0f4f8, #8a96a8);
+  --stop8: radial-gradient(circle at 35% 30%, #d0d8ff, #2b3a6b);
+  --stop9: radial-gradient(circle at 35% 30%, #f6e6c8, #c8a878);
+}
+
+/* Scene */
+
+.bl-sun {
+  position: absolute;
+  top: 6%;
+  left: 10%;
+  width: min(140px, 24vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff9d6 0 48%, #ffe27a 62%, rgba(255, 226, 122, 0) 72%);
+}
+
+.bl-fields {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32%;
+}
+
+.bl-cloud {
+  opacity: 0.85;
+}
+
+.bl-cloud .sc-inner svg {
+  animation-duration: 5s;
+}
+
+.bl-sparkle {
+  background: #fff;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}

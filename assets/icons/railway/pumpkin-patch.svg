@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <ellipse cx="32" cy="40" rx="24" ry="18" style="fill:var(--icon-fill,#ff8a1f)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 22q-8 18 0 36M32 22q8 18 0 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 22q-2-8 6-12" fill="none" stroke="#3f8f3c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2 60h60" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

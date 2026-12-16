@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M8 26L32 8l24 18z" style="fill:var(--icon-fill,#e8483f)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M12 26v24M24 26v24M40 26v24M52 26v24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 50h56v8H4z" fill="#fff" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M28 34v8l8-2v-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="26" cy="42" r="2.5" fill="currentColor"/>
+  <circle cx="34" cy="40" r="2.5" fill="currentColor"/>
+</svg>

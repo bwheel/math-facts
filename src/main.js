@@ -1,8 +1,8 @@
-import { icons, stopIcon } from './ui/art.js';
-import { setSoundFlavor, setSoundSettings, sfx, unlockAudio } from './audio/audio.js';
+import { icons, stopIcon, trophyHTML } from './ui/art.js';
+import { engine, setSoundFlavor, setSoundSettings, sfx, unlockAudio } from './audio/audio.js';
 import { playCutscene, POSE_CLASSES } from './ui/cutscene.js';
 import { LEVELS, PASS_CORRECT, nextLevel, slowAfterMs } from './game/levels.js';
-import { holdMusic, playMusic, playSting, playTitleMusic } from './audio/music.js';
+import { holdMusic, playMusic, playSting, playTitleMusic, setMusicLevel } from './audio/music.js';
 import { CPS } from './game/pacing.js';
 import { STREAK_MILESTONES, createPhrasePicker, phrasesFor } from './story/phrases.js';
 import { applyResult, buildDeck, summarize } from './game/round.js';
@@ -13,6 +13,7 @@ import {
   branchReady,
   defaultAdventure,
   firstUnpassed,
+  goldCount,
   isPassed,
   loadRecord,
   newSave,
@@ -26,7 +27,9 @@ import { QUESTS, QUEST_STOPS, drawRandomLevel, getStop, nextQuestStop, questRoun
 import { getPreset, takenPresets } from './game/saves.js';
 import { STORIES, STRATEGY_TEXT } from './story/stories.gen.js';
 import { fillTemplate, hintPlan, hintStrategy, introDemo, introTrick } from './game/strategies.js';
-import { DEFAULT_THEME_ID, THEMES, getTheme, stopFor } from './themes/index.js';
+import { DEFAULT_THEME_ID, RACING_THEMES, STORY_THEMES, THEMES, getTheme, isRacing, stopFor } from './themes/index.js';
+import { PLACE_NAMES, TROPHY_NAMES, buildRows, raceWeight, rowSeconds, summarizeRace } from './game/race.js';
+import { createRace, podiumHTML, speedFor } from './ui/race.js';
 import { showText, typeLines } from './ui/typewriter.js';
 import { isDesktop, isFullscreen, quit, registerOffline, setFullscreen } from './platform/index.js';
 import { playHintVisual, playIntroVisual } from './ui/visuals.js';
@@ -66,6 +69,7 @@ const screens = {
   map: $('screen-map'),
   intro: $('screen-intro'),
   game: $('screen-game'),
+  race: $('screen-race'),
   results: $('screen-results'),
 };
 const MENU_SCREENS = new Set(['title', 'load', 'new']);
@@ -165,13 +169,16 @@ function stopInfo(s) {
   return { icon: stopIcon(theme.id, m.icon), name: m.name, title: `Level ${s.num}, ${m.name}`, short: String(s.num) };
 }
 
-/** The story lines (intro, pass, retry) of a stop. */
+/** The story lines of a stop: intro, pass and retry (flash cards), or intro, gold, silver, bronze and retry (races). */
 function stopLines(s) {
   return story.scenes[s.kind === 'quest' ? `quest${s.quest}stop${s.stop}` : `level${s.num}`];
 }
 
 /** The music track of a stop. */
-const trackOf = (s) => (s.kind === 'quest' ? `quest${s.quest}s${s.stop}` : `level${s.num}`);
+const trackOf = (s) => (s.kind === 'quest' ? `quest${s.quest}s${s.stop}` : `${isRacing(theme) ? 'race' : 'level'}${s.num}`);
+
+/** How quiet a race loop starts in the intro, before it rises on "Go!". */
+const RACE_INTRO_LEVEL = 0.45;
 
 // ---------------------------------------------------------------- guide poses
 
@@ -223,6 +230,7 @@ function confirmDialog(text, okLabel = 'Yes', cancelLabel = 'No') {
 
 function show(name) {
   stopTyping();
+  if (name !== 'results' && currentScreen === 'results') closeResHint();
   const wasMenu = MENU_SCREENS.has(currentScreen);
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   currentScreen = name;
@@ -498,7 +506,11 @@ resetBtn.addEventListener('click', async () => {
   const from = settingsFrom;
   settingsEl.returnValue = 'reset';
   settingsEl.close();
-  const ok = await confirmDialog(`Reset the ${theme.name} adventure for ${cur.name}? Its levels, bonus stops, stars and story start over.`, 'Reset', 'Cancel');
+  const ok = await confirmDialog(
+    `Reset the ${theme.name} adventure for ${cur.name}? Its levels, bonus stops, ${isRacing(theme) ? 'trophies' : 'stars'} and story start over.`,
+    'Reset',
+    'Cancel',
+  );
   if (!ok) {
     openSettings(from);
     return;
@@ -518,7 +530,9 @@ $('pause-settings').innerHTML = `${icons.gear}<span>Settings</span>`;
 $('pause-map').innerHTML = `${icons.map}<span>Back to map</span>`;
 
 function canPause() {
-  return (currentScreen === 'intro' && intro.state) || (currentScreen === 'game' && game.phase !== 'idle' && game.phase !== 'done');
+  return (
+    (currentScreen === 'intro' && intro.state) || ((currentScreen === 'game' || currentScreen === 'race') && game.phase !== 'idle' && game.phase !== 'done')
+  );
 }
 
 /** Everything in the round stops: timers, typing, demos, the card's timer. */
@@ -532,6 +546,10 @@ function openPause(fresh = true) {
     for (const t of typers) t.pause();
     intro.state?.demo?.pause();
     hint?.visual.pause();
+    if (game.race) {
+      raceUI.pause();
+      engine.hold(true);
+    }
     holdMusic(true);
     sfx.pause();
   }
@@ -553,6 +571,7 @@ function resumeRound() {
   intro.state?.demo?.resume();
   hint?.visual.resume();
   if (game.phase === 'answering' && currentScreen === 'game') timer.resume();
+  if (game.race && currentScreen === 'race') resumeRace();
   sfx.resume();
 }
 
@@ -573,8 +592,10 @@ pauseEl.addEventListener('close', () => {
 
 $('intro-pause').innerHTML = icons.pause;
 $('game-pause').innerHTML = icons.pause;
+$('race-pause').innerHTML = icons.pause;
 $('intro-pause').addEventListener('click', () => openPause());
 $('game-pause').addEventListener('click', () => openPause());
+$('race-pause').addEventListener('click', () => openPause());
 
 function showModal(d) {
   if (typeof d.showModal === 'function') d.showModal();
@@ -827,7 +848,10 @@ function levelTag(el, round) {
   const info = stopInfo(round);
   if (round.kind === 'quest') {
     el.innerHTML = `<span class="lt-icon">${info.icon}</span><span class="lt-bonus">${icons.bolt}</span><span class="lt-name">${info.name}</span><span class="lt-num">${round.stop}/3</span><span class="lt-chip">${round.chip}</span><span class="lt-time">${icons.clock}${round.seconds}s</span>`;
-    el.setAttribute('aria-label', `Bonus quest, ${info.name}, stop ${round.stop}. ${round.name}. ${round.seconds} seconds per card.`);
+    el.setAttribute(
+      'aria-label',
+      `Bonus quest, ${info.name}, stop ${round.stop}. ${round.name}. ${round.seconds} seconds per ${isRacing(theme) ? 'row' : 'card'}.`,
+    );
   } else {
     el.innerHTML = `<span class="lt-icon">${info.icon}</span><span class="lt-num">${round.num}</span><span class="lt-name">${info.name}</span>`;
     el.setAttribute('aria-label', `Level ${round.num}, ${info.name}`);
@@ -850,7 +874,8 @@ function showIntro(s) {
   const a = adv();
   a.icon = round.id;
   show('intro');
-  playMusic(theme, trackOf(round));
+  // A race loop starts quietly in the intro and rises on "Go!".
+  playMusic(theme, trackOf(round), { level: isRacing(theme) ? RACE_INTRO_LEVEL : 1 });
   levelTag(intro.level, round);
   intro.title.textContent = `${stopInfo(round).title}: ${round.name}`;
   setMood(intro.mascot, 'happy');
@@ -1025,6 +1050,10 @@ function stopRound() {
   cancelPending();
   timer.cancel();
   closeHint();
+  if (game.race) {
+    raceUI.stop();
+    engine.stop(0.3);
+  }
   intro.state?.demo?.cancel();
   intro.state = null;
   els.countdown.hidden = true;
@@ -1033,6 +1062,7 @@ function stopRound() {
 }
 
 async function startRound(round) {
+  if (isRacing(theme)) return startRace(round);
   stopRound();
   const runId = runCounter;
   game = {
@@ -1068,16 +1098,21 @@ async function startRound(round) {
   showCard();
 }
 
-async function countdown(runId) {
-  const words = ['Ready…', 'Set…', theme.goWord];
+/**
+ * "Ready… Set… Go!" with the adventure's go word. After a race is paused it
+ * is a short "Ready… Go!". onGo runs as the last word shows.
+ */
+async function countdown(runId, { words = ['Ready…', 'Set…', theme.goWord], onGo = null } = {}) {
   els.countdown.hidden = false;
   for (let i = 0; i < words.length; i++) {
     if (runId !== runCounter) return;
+    const last = i === words.length - 1;
     els.countdownWord.textContent = words[i];
-    els.countdown.dataset.step = String(i);
+    els.countdown.dataset.step = String(last ? 2 : i);
     replay(els.countdownWord, 'pop');
-    sfx.countdown(i);
-    await wait(i < 2 ? 800 : 700);
+    sfx.countdown(last ? 2 : i);
+    if (last) onGo?.();
+    await wait(last ? 700 : 800);
   }
   if (runId === runCounter) els.countdown.hidden = true;
 }
@@ -1323,6 +1358,176 @@ function parade(n) {
   }
 }
 
+// ---------------------------------------------------------------- races
+
+const raceEls = {
+  level: $('race-level'),
+  live: $('race-live'),
+  streak: $('race-streak'),
+  streakCount: $('race-streak-count'),
+  left: $('steer-left'),
+  right: $('steer-right'),
+  turbo: $('race-turbo'),
+};
+raceEls.left.innerHTML = icons.steerLeft;
+raceEls.right.innerHTML = icons.steerRight;
+raceEls.turbo.innerHTML = icons.turbo;
+
+const raceUI = createRace(
+  { road: $('race-road'), hud: $('race-hud') },
+  {
+    onLane: (_lane, dir) => sfx.lane(dir),
+    onEdge: () => sfx.edge(),
+    speak: (text) => {
+      raceEls.live.textContent = text;
+    },
+    onRowEnd: (result, _index, misses) => raceRowDone(result, misses),
+    onPass: () => sfx.passBy(),
+    onFinishLine: () => sfx.finish(),
+    onFinish: () => finishRace(),
+    onTurbo: (on) => {
+      engine.turbo(on);
+      raceEls.turbo.classList.toggle('on', on);
+      if (on) sfx.turbo();
+    },
+  },
+);
+
+/** A race: the rows (built like a round's cards), the rivals, the engine and the countdown. */
+async function startRace(round) {
+  stopRound();
+  const runId = runCounter;
+  const rows = buildRows(buildDeck(round, cur.weights));
+  game = { race: true, round, rows, results: [], streak: 0, phase: 'countdown', timed: false, standings: [] };
+  const rivals = (story.rivals ?? []).map((r) => ({ name: r.name, art: theme.race.vehicles[r.vehicle], pass: r.pass, cheer: r.cheer }));
+
+  show('race');
+  playMusic(theme, trackOf(round), { level: RACE_INTRO_LEVEL });
+  levelTag(raceEls.level, round);
+  updateRaceStreak();
+  raceUI.bubble.classList.remove('show');
+  raceUI.setup({ theme, rows, rivals, rowMs: rowSeconds(round) * 1000, reducedMotion });
+  engine.start(theme.race.engine);
+
+  // The race loop rises to its full level on "Go!".
+  await countdown(runId, { onGo: () => setMusicLevel(1, 0.5) });
+  if (runId !== runCounter) return;
+  game.phase = 'racing';
+  raceUI.start();
+}
+
+/** After the pause menu: a short "Ready… Go!" before the road moves again. */
+async function resumeRace() {
+  engine.hold(false);
+  if (game.phase === 'resuming') return; // its "Ready… Go!" is still playing
+  if (game.phase !== 'racing') {
+    raceUI.resume(); // the starting countdown carries on by itself
+    return;
+  }
+  game.phase = 'resuming';
+  const runId = runCounter;
+  await countdown(runId, { words: ['Ready…', 'Go!'] });
+  if (runId !== runCounter || game.phase !== 'resuming') return;
+  game.phase = 'racing';
+  raceUI.resume();
+}
+
+function steerRace(dir) {
+  if (paused || game.phase !== 'racing') return;
+  raceUI.steer(dir);
+  replay(dir < 0 ? raceEls.left : raceEls.right, 'pressed');
+}
+
+/** Turbo: the row rushes down to the vehicle (once per row). */
+function turboRace() {
+  if (paused || game.phase !== 'racing') return;
+  if (raceUI.turbo()) replay(raceEls.turbo, 'pressed');
+}
+
+raceEls.left.addEventListener('click', () => steerRace(-1));
+raceEls.right.addEventListener('click', () => steerRace(1));
+// On pointerdown, so a quick tap never waits for the click.
+raceEls.turbo.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  turboRace();
+});
+raceEls.turbo.addEventListener('click', (e) => {
+  if (e.detail === 0) turboRace(); // keyboard activation of the focused button
+});
+
+/** A row reached the vehicle: weights, sounds, the guide's phrase and streaks. */
+function raceRowDone(result, misses) {
+  game.results.push(result);
+  const fact = result.fact;
+  // Races don't measure answer time: a miss raises the weight, a correct answer lowers it.
+  const w = raceWeight(cur.weights[fact.key], result.outcome);
+  if (w === DEFAULT_WEIGHT) delete cur.weights[fact.key];
+  else cur.weights[fact.key] = w;
+  save();
+
+  if (result.outcome === 'correct') {
+    game.streak += 1;
+    sfx.correct();
+    sfx.boost(0);
+    engine.boost();
+    burst(raceUI.marker(result.lane), { count: 16 });
+    raceSay(nextPhrase('correct'));
+    const level = { 3: 1, 5: 2, 10: 3 }[game.streak];
+    if (level) {
+      raceUI.streak(level);
+      later(() => sfx.streak(game.streak), 180);
+      burst(raceUI.vehicle, { count: 10 + level * 8, kind: 'sparkle', spread: 120 + level * 40 });
+    }
+  } else {
+    game.streak = 0;
+    sfx.incorrect();
+    sfx.bump();
+    engine.speed(speedFor(misses));
+    raceEls.live.textContent = `Not quite. ${fact.a} plus ${fact.b} is ${fact.answer}. ${raceUI.placeSpeech()}.`;
+  }
+  updateRaceStreak();
+}
+
+function raceSay(text) {
+  const b = raceUI.bubble;
+  replay(b, 'show');
+  type([{ el: b, text }], { cps: CPS.phrase });
+}
+
+function updateRaceStreak() {
+  const n = game.streak ?? 0;
+  raceEls.streak.hidden = n < 3;
+  raceEls.streakCount.textContent = String(n);
+  if (n >= 3) replay(raceEls.streak, 'pop');
+}
+
+/** Past the finish line: the podium and results. */
+function finishRace() {
+  if (game.phase === 'done' || !game.race) return;
+  game.phase = 'done';
+  engine.stop(1.2);
+  const round = game.round;
+  const summary = summarizeRace(game.results);
+  game.standings = raceUI.standings();
+  const info = applyResult(adv(), round, summary);
+  save();
+  renderResults(round, summary, info);
+  show('results');
+  type([{ el: res.line, text: stopLines(round)[summary.trophy ?? 'retry'] }]);
+
+  setMood(res.mascot, summary.passed ? 'cheer' : 'happy');
+  playSting(theme, summary.trophy ?? 'fourth');
+  later(() => sfx.trophy(summary.trophy), 450);
+  if (summary.passed && !reducedMotion) {
+    later(() => burst(res.podium.querySelector('.pod-trophy'), { count: 14 + (4 - summary.place) * 10, kind: 'sparkle', spread: 220 }), 900);
+    if (summary.trophy === 'gold') parade(10);
+  }
+  let focus = res.again;
+  if (info.firstPass) focus = res.story;
+  else if (summary.passed) focus = res.next.hidden ? res.map : res.next;
+  focus.focus({ preventScroll: true });
+}
+
 // ---------------------------------------------------------------- results
 
 const res = {
@@ -1331,6 +1536,7 @@ const res = {
   title: $('res-title'),
   line: $('res-line'),
   stars: $('res-stars'),
+  podium: $('res-podium'),
   pb: $('res-pb'),
   correct: $('res-correct'),
   timeout: $('res-timeout'),
@@ -1340,6 +1546,10 @@ const res = {
   best: $('res-best'),
   missedWrap: $('res-missed-wrap'),
   missed: $('res-missed'),
+  hint: $('res-hint'),
+  hintVisual: $('res-hint-visual'),
+  hintText: $('res-hint-text'),
+  hintMascot: $('res-hint-mascot'),
   story: $('btn-story'),
   again: $('btn-again'),
   next: $('btn-next'),
@@ -1377,22 +1587,37 @@ function finishRound() {
 }
 
 function renderResults(round, summary, info) {
+  const race = summary.race === true;
   const titles = ['Good try!', 'You passed!', 'Amazing!', 'Perfect!'];
+  const raceTitles = ['1st place!', '2nd place!', '3rd place!', 'Good race!'];
   const here = stopInfo(round);
+  closeResHint();
   res.level.innerHTML = round.kind === 'quest' ? `${here.icon} Bonus · ${here.name} · Stop ${round.stop}` : `${here.icon} Level ${round.num} · ${here.name}`;
-  res.title.textContent = titles[summary.stars];
+  res.title.textContent = race ? raceTitles[summary.place - 1] : titles[summary.stars];
   showText(res.line, '');
 
-  res.stars.innerHTML = starsHTML(summary.stars);
-  res.stars.setAttribute('aria-label', `${summary.stars} of 3 stars`);
+  // A race shows its podium, place and trophy in place of stars.
+  res.podium.hidden = !race;
+  res.stars.classList.toggle('race-trophy', race);
   res.stars.setAttribute('role', 'img');
-  [.../** @type {HTMLCollectionOf<HTMLElement>} */ (res.stars.children)].forEach((s, i) => (s.style.animationDelay = `${200 + i * 250}ms`));
+  if (race) {
+    res.podium.innerHTML = podiumHTML(theme, game.standings, trophyHTML(summary.trophy), summary.trophy);
+    const name = summary.trophy ? `${TROPHY_NAMES[summary.trophy]} trophy` : 'No trophy this time';
+    res.stars.innerHTML = `${trophyHTML(summary.trophy)}<span class="res-trophy-name">${name}</span>`;
+    res.stars.setAttribute('aria-label', `${PLACE_NAMES[summary.place - 1]} place. ${name}. ${summary.passed ? 'Passed.' : 'Not passed yet.'}`);
+  } else {
+    res.podium.innerHTML = '';
+    res.stars.innerHTML = starsHTML(summary.stars);
+    res.stars.setAttribute('aria-label', `${summary.stars} of 3 stars`);
+    [.../** @type {HTMLCollectionOf<HTMLElement>} */ (res.stars.children)].forEach((s, i) => (s.style.animationDelay = `${200 + i * 250}ms`));
+  }
 
   res.correct.textContent = summary.correct;
   res.timeout.textContent = summary.timedOut;
   // Timed out only counts on bonus stops: story levels have no timer.
   /** @type {HTMLElement} */ (res.timeout.closest('.count')).hidden = !game.timed;
   res.wrong.textContent = summary.incorrect;
+  /** @type {HTMLElement} */ (res.wrong.nextElementSibling).textContent = race ? 'Missed' : 'Incorrect';
 
   res.pb.hidden = !info.newBest;
   res.pb.innerHTML = `${icons.trophy}<span>New personal best!</span>`;
@@ -1403,6 +1628,8 @@ function renderResults(round, summary, info) {
     lines.push(`${icons.unlock}<span>${u.icon} ${info.unlocked.kind === 'quest' ? `Stop ${info.unlocked.stop}` : u.name} unlocked!</span>`);
   } else if (summary.passed && !info.next) {
     lines.push(round.kind === 'quest' ? `${icons.trophy}<span>You finished ${here.name}!</span>` : `${icons.flag}<span>You reached ${here.name}!</span>`);
+  } else if (!summary.passed && race) {
+    lines.push(`${icons.flag}<span>Finish in the top 3 to win a trophy. ${theme.keepGoing}</span>`);
   } else if (!summary.passed) {
     lines.push(`${icons.flag}<span>Get ${PASS_CORRECT} ${icons.check} to pass. ${theme.keepGoing}</span>`);
   }
@@ -1422,7 +1649,10 @@ function renderResults(round, summary, info) {
   }
 
   const best = info.best;
-  if (best && !info.newBest) {
+  if (race) {
+    res.best.innerHTML = `${trophyHTML(info.trophy)}<span>Best: ${TROPHY_NAMES[info.trophy] ?? ''} trophy</span>`;
+    res.best.hidden = !info.trophy || info.newBest;
+  } else if (best && !info.newBest) {
     res.best.innerHTML = `${icons.trophy}<span>Best: ${best.correct} ${icons.check}${best.avgMs != null ? ` · ${fmtSeconds(best.avgMs)}s` : ''}</span>`;
     res.best.hidden = false;
   } else {
@@ -1434,9 +1664,11 @@ function renderResults(round, summary, info) {
       (r) => `<li class="missed-item ${r.outcome}">
         <span class="mi-icon">${r.outcome === 'timeout' ? icons.clock : icons.cross}</span>
         <span class="mi-fact">${r.fact.a} ${r.fact.symbol} ${r.fact.b} = <b>${r.fact.answer}</b></span>
+        ${race ? `<button type="button" class="mi-show" data-i="${summary.missed.indexOf(r)}" aria-label="Show me ${r.fact.a} plus ${r.fact.b}">${icons.play}<span>Show me</span></button>` : ''}
       </li>`,
     )
     .join('');
+  game.missed = summary.missed;
   res.missedWrap.hidden = summary.missed.length === 0;
 
   // Continue the story: only after a stop is passed for the first time.
@@ -1465,6 +1697,36 @@ function renderResults(round, summary, info) {
 
 res.story.addEventListener('click', () => showMap());
 res.map.addEventListener('click', () => showMap());
+
+// Show me: a race's miss hints play on the results screen.
+/** @type {{ typer: any, visual: any } | null} */
+let resHint = null;
+res.missed.addEventListener('click', (e) => {
+  const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.mi-show'));
+  const r = btn && game.missed?.[Number(btn.dataset.i)];
+  if (r) showResHint(r.fact);
+});
+
+function showResHint(fact) {
+  closeResHint();
+  const plan = hintPlan(fact, hintStrategy(fact, game.round));
+  const text = fillTemplate(STRATEGY_TEXT[plan.strategy][plan.variant], plan);
+  res.hint.hidden = false;
+  setMood(res.hintMascot, 'thinking');
+  const typer = type([{ el: res.hintText, text }], { cps: CPS.hint });
+  const visual = playHintVisual(res.hintVisual, plan, { theme });
+  resHint = { typer, visual };
+  res.hint.scrollIntoView?.({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+}
+
+function closeResHint() {
+  if (!resHint) return;
+  resHint.typer.finish();
+  resHint.visual.cancel();
+  resHint = null;
+  res.hint.hidden = true;
+  res.hintVisual.innerHTML = '';
+}
 
 // ---------------------------------------------------------------- number pad & keyboard
 
@@ -1498,10 +1760,21 @@ const anyDialogOpen = () => [confirmEl, picker, settingsEl, pauseEl].some((d) =>
 document.addEventListener('keydown', (e) => {
   if (anyDialogOpen() || paused || e.ctrlKey || e.metaKey || e.altKey) return;
   if (document.body.classList.contains('in-cutscene')) return;
-  if ((currentScreen === 'intro' || currentScreen === 'game') && e.key === 'Escape') {
+  if ((currentScreen === 'intro' || currentScreen === 'game' || currentScreen === 'race') && e.key === 'Escape') {
     e.preventDefault();
     if (canPause()) openPause();
-    else if (currentScreen === 'game') showMap();
+    else if (currentScreen === 'game' || currentScreen === 'race') showMap();
+    return;
+  }
+  if (currentScreen === 'race') {
+    const dir = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }[e.key];
+    if (dir) {
+      e.preventDefault();
+      steerRace(dir);
+    } else if (['ArrowUp', 'w', 'W', ' '].includes(e.key)) {
+      e.preventDefault();
+      if (!e.repeat) turboRace();
+    }
     return;
   }
   if (currentScreen === 'load' || currentScreen === 'new') {
@@ -1539,6 +1812,8 @@ document.addEventListener('keydown', unlock, { capture: true });
 const adventureBtn = $('adventure-btn');
 const picker = /** @type {HTMLDialogElement} */ ($('picker'));
 const pickerGrid = $('picker-grid');
+// Tab and the arrow keys move through both groups of tiles in order.
+arrowNav(pickerGrid, '.adv-pick, .tile-rewatch');
 const pickerBack = $('picker-back');
 const pickerClose = $('picker-close');
 const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -1554,6 +1829,7 @@ function applyTheme(next) {
   theme = next;
   story = STORIES[theme.id];
   document.body.dataset.theme = theme.id;
+  document.body.dataset.kind = theme.kind ?? 'story';
   document.title = `${story.title} · Math Facts Adventures`;
   themeMeta?.setAttribute('content', theme.themeColor);
   document.querySelectorAll('[data-mascot]').forEach((el) => {
@@ -1590,26 +1866,41 @@ function openPicker(mode = 'map') {
   } else {
     $('picker-title').textContent = 'Pick an adventure!';
   }
-  pickerGrid.innerHTML = THEMES.map((t) => {
+  const total = LEVELS.length + QUEST_STOPS.length;
+  const tile = (t) => {
     const a = isNew ? defaultAdventure() : cur.adventures[t.id];
     const s = STORIES[t.id];
     const passed = LEVELS.filter((l) => isPassed(a, l)).length;
     const bonus = bonusPassed(a);
     const current = !isNew && t.id === theme.id;
-    return `<div class="adv-tile" data-theme="${t.id}">
+    const racing = isRacing(t);
+    const gold = racing ? goldCount(a) : 0;
+    // The finished badge: a trophy for a story adventure, a checkered flag
+    // for a racing one (so it isn't mixed up with race trophies).
+    const badge = racing ? icons.checkeredFlag : icons.trophy;
+    return `<div class="adv-tile${racing ? ' adv-racing' : ''}" data-theme="${t.id}">
       <button type="submit" class="adv-pick" value="${t.id}" aria-pressed="${current}"
-        aria-label="${t.name}: ${s.title}. ${passed} of ${LEVELS.length} stops. Bonus: ${bonus} of ${QUEST_STOPS.length}.${a.finished ? ' Finished!' : ''}${current ? ' Playing now.' : ''}">
+        aria-label="${t.name}: ${s.title}. ${passed} of ${LEVELS.length} stops. Bonus: ${bonus} of ${QUEST_STOPS.length}.${racing ? ` Gold trophies: ${gold} of ${total}.` : ''}${a.finished ? ' Finished!' : ''}${current ? ' Playing now.' : ''}">
         <span class="tile-mascot mascot idle" aria-hidden="true">${t.mascot()}</span>
+        ${racing ? `<span class="tile-vehicle" aria-hidden="true"><svg viewBox="0 0 100 100">${t.race.vehicle}</svg></span>` : ''}
         <span class="tile-name" aria-hidden="true">${t.name}</span>
         <span class="tile-title" aria-hidden="true">${s.title}</span>
         <span class="tile-path" aria-hidden="true">${progressPath(a)}</span>
         <span class="tile-bonus" aria-hidden="true">${icons.bolt}Bonus: ${bonus} of ${QUEST_STOPS.length}</span>
+        ${racing ? `<span class="tile-gold" aria-hidden="true">${trophyHTML('gold')}Gold: ${gold} of ${total}</span>` : ''}
         <span class="tile-check" aria-hidden="true">${icons.check}</span>
-        ${a.finished ? `<span class="tile-trophy" aria-hidden="true">${icons.trophy}</span>` : ''}
+        ${a.finished ? `<span class="tile-trophy${racing ? ' tile-flag' : ''}" aria-hidden="true">${badge}</span>` : ''}
       </button>
       ${a.finished ? `<button type="submit" class="tile-rewatch" value="ending:${t.id}" aria-label="Watch the ${t.name} ending again">${icons.play}<span>Ending</span></button>` : ''}
     </div>`;
-  }).join('');
+  };
+  // Two groups, each with a heading: the flash-card adventures, then the races.
+  /** @type {[string, string, any[]][]} */
+  const groups = [
+    ['Story adventures', icons.flashCard, STORY_THEMES],
+    ['Racing adventures', icons.checkeredFlag, RACING_THEMES],
+  ];
+  pickerGrid.innerHTML = groups.map(([title, ic, list]) => `<h3 class="picker-group">${ic}<span>${title}</span></h3>${list.map(tile).join('')}`).join('');
   picker.returnValue = '';
   showModal(picker);
   const focus = /** @type {HTMLElement | null} */ (pickerGrid.querySelector(isNew ? '.adv-pick' : '[aria-pressed="true"]'));

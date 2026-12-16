@@ -1,0 +1,47 @@
+/* Valley Railway: green hills, farm fields and a railway track along the valley. A racing adventure. */
+
+[data-theme="railway"] {
+  --bg: linear-gradient(180deg, #8fd0f0 0%, #c4e8f8 40%, #9fd67a 58%, #7cb85a 78%, #5a9a48 100%);
+  --shade: 30, 60, 30;
+  --accent: #3a8f5c;
+  --tint: #ecf7e6;
+  --tint-line: #b0d8a0;
+  --placeholder: #a6c89a;
+  --map-line: rgba(255, 255, 255, 0.85);
+  --stop1: radial-gradient(circle at 35% 30%, #ffd8c8, #c4644a);
+  --stop2: radial-gradient(circle at 35% 30%, #ffd0d0, #e8483f);
+  --stop3: radial-gradient(circle at 35% 30%, #f6f2e8, #b5a888);
+  --stop4: radial-gradient(circle at 35% 30%, #fff6c0, #ffd23f);
+  --stop5: radial-gradient(circle at 35% 30%, #e6eaf0, #8a96a8);
+  --stop6: radial-gradient(circle at 35% 30%, #fff0c0, #ffb347);
+  --stop7: radial-gradient(circle at 35% 30%, #f0dcc0, #a8743a);
+  --stop8: radial-gradient(circle at 35% 30%, #ffe0c0, #ff8a1f);
+  --stop9: radial-gradient(circle at 35% 30%, #e6d8ff, #8f6ae0);
+}
+
+/* Scene */
+
+.rw-hills {
+  left: 0;
+  right: 0;
+  bottom: 22%;
+  height: min(200px, 30vh);
+}
+
+.rw-track {
+  left: 0;
+  right: 0;
+  top: calc(70% + 70px);
+  height: 14px;
+  background:
+    linear-gradient(#6b7380 0 3px, transparent 3px 11px, #6b7380 11px 14px),
+    repeating-linear-gradient(90deg, #8a5a34 0 8px, transparent 8px 24px);
+}
+
+.rw-cloud {
+  opacity: 0.85;
+}
+
+.rw-train {
+  z-index: 1;
+}

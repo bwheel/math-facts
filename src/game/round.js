@@ -3,6 +3,7 @@
 import { factsFor } from './facts.js';
 import { CARDS_PER_ROUND, PASS_CORRECT, nextLevel, starsFor } from './levels.js';
 import { nextQuestStop, questOpenedBy, stopsOf } from './quests.js';
+import { betterTrophy, stopScore } from './race.js';
 import { DEFAULT_WEIGHT, pickWeighted } from './weights.js';
 
 /**
@@ -93,21 +94,34 @@ export function isBetter(candidate, best) {
 }
 
 /**
- * Records a finished round (a level or a quest stop) into one adventure's
- * progress (mutates it).
+ * Records a finished round or race (a level or a quest stop) into one
+ * adventure's progress (mutates it). A story adventure keeps the best stars
+ * and personal best; a racing adventure keeps the best trophy and its miss
+ * count (summary.race, see summarizeRace in race.js).
  */
 export function applyResult(progress, level, summary) {
-  progress.levels[level.id] ??= { stars: 0, best: null, plays: 0 };
+  const race = summary.race === true;
+  progress.levels[level.id] ??= race ? { trophy: null, misses: null, plays: 0 } : { stars: 0, best: null, plays: 0 };
   const rec = progress.levels[level.id];
   rec.plays += 1;
 
-  const prevStars = rec.stars;
-  rec.stars = Math.max(rec.stars, summary.stars);
-
-  const prevBest = rec.best;
-  const candidate = { correct: summary.correct, avgMs: summary.avgMs };
-  const newBest = isBetter(candidate, prevBest);
-  if (newBest) rec.best = candidate;
+  const wasPassed = stopScore(rec) > 0;
+  const prevStars = rec.stars ?? 0;
+  const prevBest = rec.best ?? null;
+  const prevTrophy = rec.trophy ?? null;
+  let newBest;
+  if (race) {
+    // A race's best is its best trophy: place comes from misses alone.
+    newBest = betterTrophy(summary.trophy, rec.trophy);
+    if (newBest || (summary.trophy === rec.trophy && (rec.misses == null || summary.misses < rec.misses))) {
+      rec.trophy = summary.trophy;
+      rec.misses = summary.misses;
+    }
+  } else {
+    rec.stars = Math.max(rec.stars, summary.stars);
+    newBest = isBetter({ correct: summary.correct, avgMs: summary.avgMs }, prevBest);
+    if (newBest) rec.best = { correct: summary.correct, avgMs: summary.avgMs };
+  }
 
   const unlock = (stop) => {
     if (progress.unlocked.includes(stop.id)) return false;
@@ -125,12 +139,12 @@ export function applyResult(progress, level, summary) {
     // one not passed yet (an upgraded record can have stars further along).
     for (let n = next; n; n = nextLevel(n.id)) {
       if (unlock(n)) unlocked ??= n;
-      if (!((progress.levels[n.id]?.stars ?? 0) > 0)) break;
+      if (!(stopScore(progress.levels[n.id]) > 0)) break;
     }
     const q = questOpenedBy(level.id);
     if (q && unlock(stopsOf(q.num)[0])) quest = q;
   }
 
-  const firstPass = summary.passed && prevStars === 0;
-  return { prevStars, prevBest, newBest, best: rec.best, unlocked, quest, next, firstPass };
+  const firstPass = summary.passed && !wasPassed;
+  return { prevStars, prevBest, prevTrophy, newBest, best: rec.best ?? null, trophy: rec.trophy ?? null, unlocked, quest, next, firstPass };
 }

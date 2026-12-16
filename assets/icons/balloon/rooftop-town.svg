@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M4 60V36l10-10 10 10v24zM24 60V28l10-10 10 10v32zM44 60V38l8-8 8 8v22z" style="fill:var(--icon-fill,#e8483f)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="10" y="42" width="6" height="6" fill="#fff3a0" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="30" y="34" width="6" height="6" fill="#fff3a0" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="49" y="44" width="6" height="6" fill="#fff3a0" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M38 20V12h4v12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

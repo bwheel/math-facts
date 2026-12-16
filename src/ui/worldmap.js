@@ -7,10 +7,11 @@
 // Map nodes are stop ids: add1…add9 on the main path, q1s1…q4s3 on the
 // branches. A path segment is named by the stop it leads to.
 
-import { icons, stopIcon } from './art.js';
+import { icons, stopIcon, trophyHTML } from './art.js';
 import { sfx } from '../audio/audio.js';
 import { LEVELS } from '../game/levels.js';
 import { QUESTS, branchIndex, getStop } from '../game/quests.js';
+import { TROPHY_NAMES } from '../game/race.js';
 import { isPassed } from '../game/storage.js';
 import { propSVG } from '../themes/scene.js';
 import { stopFor } from '../themes/index.js';
@@ -338,8 +339,13 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
     const stop = getStop(id);
     const [x, y] = stopPos(map, id);
     const passed = isPassed(adv, stop);
+    // A racing adventure shows the stop's best trophy where a story adventure shows stars.
+    const racing = ctx.theme.kind === 'racing';
     const stars = adv.levels[id]?.stars ?? 0;
-    const starText = `${stars} ${stars === 1 ? 'star' : 'stars'}`;
+    const trophy = adv.levels[id]?.trophy ?? null;
+    const starText = racing ? (trophy ? `${TROPHY_NAMES[trophy]} trophy` : 'No trophy yet') : `${stars} ${stars === 1 ? 'star' : 'stars'}`;
+    const score = racing ? `<span class="stop-trophy">${trophyHTML(trophy)}</span>` : `<span class="stop-stars">${starsHTML(stars)}</span>`;
+    const per = racing ? 'row' : 'card';
     const side = labelSide(map, id);
     const li = document.createElement('li');
     li.dataset.id = id;
@@ -365,7 +371,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
       label = locked ? `Level ${stop.num}, ${name}. Locked.` : `Level ${stop.num}, ${name}. ${stop.name}. ${starText}.`;
       circle = `<span class="stop-icon">${stopIcon(ctx.theme.id, icon)}</span><span class="stop-num">${stop.num}</span>`;
       info = `<span class="stop-name">${name}</span>
-        ${locked ? '' : `<span class="stop-stars">${starsHTML(stars)}</span>`}
+        ${locked ? '' : score}
         <span class="stop-meta"><span class="chip">${stop.chip}</span></span>`;
     } else {
       const { name, icon } = questInfo(stop.quest);
@@ -378,10 +384,10 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
       }
       const setName = stop.set ? stop.name : 'A random fact set';
       const where = `Bonus quest, ${name}, stop ${stop.stop}.`;
-      label = locked ? `${where} Locked.` : `${where} ${stop.seconds} seconds per card. ${setName}. ${starText}.`;
+      label = locked ? `${where} Locked.` : `${where} ${stop.seconds} seconds per ${per}. ${setName}. ${starText}.`;
       circle = `<span class="stop-icon">${icon}</span><span class="stop-num">${stop.stop}</span><span class="stop-bonus">${icons.bolt}</span>`;
       info = `<span class="stop-name">${name}</span>
-        ${locked ? '' : `<span class="stop-stars">${starsHTML(stars)}</span>`}
+        ${locked ? '' : score}
         <span class="stop-meta"><span class="chip chip-bonus">${icons.bolt}Bonus</span><span class="chip chip-time">${icons.clock}${stop.seconds}s</span><span class="chip">${stop.chip}</span></span>`;
     }
 

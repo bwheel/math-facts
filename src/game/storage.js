@@ -6,17 +6,21 @@ import { allFacts } from './facts.js';
 import { FIRST_LEVEL_ID, LEVELS, LEVEL_GROUPS, getLevel } from './levels.js';
 import { QUESTS, QUEST_STOPS, branchIndex, getStop, stopsOf } from './quests.js';
 import { PRESETS, SLOT_COUNT, getPreset } from './saves.js';
-import { DEFAULT_THEME_ID, THEME_IDS } from '../themes/index.js';
+import { TROPHIES, stopScore } from './race.js';
+import { DEFAULT_THEME_ID, RACING_IDS, THEME_IDS } from '../themes/index.js';
 
 export const STORAGE_KEY = 'mathFacts.v1';
 
-// Version 4 holds device settings and four save slots, each with its own
+// Version 5 holds device settings and four save slots, each with its own
 // adventures (progress per adventure, quest stops included) and weights.
-// Version 3 was one anonymous record with progress per adventure; it becomes
-// save slot 1. Version 2 had one shared set of six levels (moved into the
-// adventure that was picked, then upgraded like version 3). Version 1 levels
-// practiced different facts, so their unlocks, stars and bests are dropped.
-export const RECORD_VERSION = 4;
+// Story adventures keep stars per stop, racing adventures the best trophy.
+// Version 4 had the same slots with only the six story adventures; its saves
+// get the racing adventures, none started. Version 3 was one anonymous record
+// with progress per adventure; it becomes save slot 1. Version 2 had one
+// shared set of six levels (moved into the adventure that was picked, then
+// upgraded like version 3). Version 1 levels practiced different facts, so
+// their unlocks, stars and bests are dropped.
+export const RECORD_VERSION = 5;
 
 /** Story cutscene ids, in story order: the opening, one after each level, the ending. */
 export const SCENE_IDS = ['opening', ...LEVELS.slice(0, -1).map((l) => `after${l.num}`), 'ending'];
@@ -29,7 +33,7 @@ const ALL_SCENE_IDS = [...SCENE_IDS, ...QUEST_SCENE_IDS];
 /** Every stop a save can pass in one adventure: 9 levels and 12 quest stops. */
 export const ALL_STOPS = [...LEVELS, ...QUEST_STOPS];
 
-/** Stops in a whole save: 21 per adventure, 126 in all. */
+/** Stops in a whole save: 21 per adventure, 252 in all. */
 export const TOTAL_STOPS = THEME_IDS.length * ALL_STOPS.length;
 
 /** The cutscene that plays after a level is passed for the first time. */
@@ -40,7 +44,9 @@ export function sceneAfter(level) {
 export function defaultAdventure() {
   return {
     unlocked: [FIRST_LEVEL_ID], // levels and quest stops
-    levels: {}, // stop id (level or quest stop) -> { stars, best: { correct, avgMs } | null, plays }
+    // stop id (level or quest stop) -> story adventures: { stars, best: { correct, avgMs } | null, plays };
+    // racing adventures: { trophy: 'gold' | 'silver' | 'bronze' | null, misses, plays }
+    levels: {},
     seen: [], // unlocked cutscenes (story and quest)
     openingSeen: false,
     finished: false,
@@ -77,9 +83,14 @@ export function newSave(presetId, adventureId, now = Date.now()) {
   };
 }
 
-/** Whether a level or quest stop has been passed in an adventure. */
+/** Whether a level or quest stop has been passed in an adventure: stars, or any trophy. */
 export function isPassed(adv, stop) {
-  return (adv.levels[stop.id]?.stars ?? 0) > 0;
+  return stopScore(adv.levels[stop.id]) > 0;
+}
+
+/** How many stops an adventure has won gold on (racing adventures). */
+export function goldCount(adv) {
+  return ALL_STOPS.filter((s) => adv.levels[s.id]?.trophy === 'gold').length;
 }
 
 /** Index of the first level not yet passed (LEVELS.length when all are). */
@@ -124,8 +135,8 @@ export function bonusPassed(adv) {
 }
 
 /**
- * A save's progress percentage: stops passed across all six adventures, of
- * 126. 1% once any stop is passed, 100% only when every stop is.
+ * A save's progress percentage: stops passed across all twelve adventures,
+ * of 252. 1% once any stop is passed, 100% only when every stop is.
  */
 export function savePercent(save) {
   const n = THEME_IDS.reduce((sum, id) => sum + stopsPassed(save.adventures[id]), 0);
@@ -136,11 +147,19 @@ export function savePercent(save) {
 
 // ---------------------------------------------------------------- sanitizing
 
-function sanitizeLevels(raw) {
+function sanitizeLevels(raw, racing = false) {
   const levels = {};
   if (!raw || typeof raw !== 'object') return levels;
   for (const [id, rec] of Object.entries(raw)) {
     if (!getStop(id) || !rec || typeof rec !== 'object') continue;
+    const plays = Number.isInteger(rec.plays) ? rec.plays : 0;
+    if (racing) {
+      const trophy = TROPHIES.includes(rec.trophy) ? rec.trophy : null;
+      const misses = Number.isInteger(rec.misses) ? Math.min(20, Math.max(0, rec.misses)) : null;
+      // A trophy's miss count is the one that earned it.
+      levels[id] = { trophy, misses: trophy ? TROPHIES.indexOf(trophy) : misses, plays };
+      continue;
+    }
     const stars = Number.isInteger(rec.stars) ? Math.min(3, Math.max(0, rec.stars)) : 0;
     let best = null;
     if (rec.best && Number.isFinite(rec.best.correct)) {
@@ -149,7 +168,7 @@ function sanitizeLevels(raw) {
         avgMs: Number.isFinite(rec.best.avgMs) ? rec.best.avgMs : null,
       };
     }
-    levels[id] = { stars, best, plays: Number.isInteger(rec.plays) ? rec.plays : 0 };
+    levels[id] = { stars, best, plays };
   }
   return levels;
 }
@@ -190,10 +209,10 @@ function reachable(adv, id) {
   return b.shown && stop.index <= b.at;
 }
 
-function sanitizeAdventure(raw) {
+function sanitizeAdventure(raw, racing = false) {
   const adv = defaultAdventure();
   if (!raw || typeof raw !== 'object') return adv;
-  adv.levels = sanitizeLevels(raw.levels);
+  adv.levels = sanitizeLevels(raw.levels, racing);
   adv.unlocked = sanitizeUnlocked(raw.unlocked, adv);
   if (Array.isArray(raw.seen)) adv.seen = ALL_SCENE_IDS.filter((id) => raw.seen.includes(id));
   adv.openingSeen = raw.openingSeen === true || adv.seen.includes('opening');
@@ -232,7 +251,8 @@ function sanitizeSave(raw) {
   save.played = Number.isFinite(raw.played) ? raw.played : created;
   save.weights = sanitizeWeights(raw.weights);
   const advs = raw.adventures && typeof raw.adventures === 'object' ? raw.adventures : {};
-  for (const id of THEME_IDS) save.adventures[id] = sanitizeAdventure(advs[id]);
+  // A version 4 save has no racing adventures yet: they start fresh.
+  for (const id of THEME_IDS) save.adventures[id] = sanitizeAdventure(advs[id], RACING_IDS.includes(id));
   return save;
 }
 
@@ -313,7 +333,7 @@ function fromV3(v3) {
   const save = newSave(PRESETS[0].id, v3.adventure ?? DEFAULT_THEME_ID);
   save.weights = sanitizeWeights(v3.weights);
   for (const id of THEME_IDS) {
-    const adv = sanitizeAdventure(v3.adventures[id]);
+    const adv = sanitizeAdventure(v3.adventures[id], RACING_IDS.includes(id));
     adv.branches = QUESTS.map((q) => ({ shown: branchReady(adv, q), at: 0 }));
     save.adventures[id] = adv;
   }
@@ -323,13 +343,16 @@ function fromV3(v3) {
 
 function sanitize(raw) {
   if (!raw || typeof raw !== 'object') return defaultRecord();
-  if (raw.version === RECORD_VERSION) {
+  // Version 4 has the same shape: each save keeps all it has and gets the
+  // racing adventures, none started.
+  if (raw.version === RECORD_VERSION || raw.version === 4) {
     const rec = defaultRecord();
     rec.settings = sanitizeSettings(raw.settings);
     const slots = Array.isArray(raw.slots) ? raw.slots : [];
     rec.slots = rec.slots.map((_, i) => sanitizeSave(slots[i]));
     return rec;
   }
+  // Versions 1–3 become version 4 (fromV3), with the racing adventures added.
   if ([1, 2, 3].includes(raw.version)) return fromV3(asV3(raw));
   return defaultRecord();
 }

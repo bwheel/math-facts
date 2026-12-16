@@ -8,7 +8,9 @@
 //
 // The build fails with a clear message when a story breaks the rules in
 // docs/SPEC.md (missing scenes, panel counts, reading limits, length, unknown
-// ids, a quest without a name or icon, a quest icon with no SVG file).
+// ids, a quest without a name or icon, a quest icon with no SVG file, and for
+// racing adventures: a missing place line, or rivals that aren't three with
+// their pass-by and cheer lines and a vehicle the adventure's code defines).
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -52,13 +54,23 @@ const SCENE_ORDER = [
   ...LEVELS.flatMap((l, i) => [`level${l.num}`, i === LEVELS.length - 1 ? 'ending' : `after${l.num}`]),
   ...QUESTS.flatMap((q) => [`quest${q.num}`, `quest${q.num}opening`, ...STOPS.map((s) => `quest${q.num}stop${s}`), `quest${q.num}ending`]),
 ];
-const SCENE_NAMES = `Opening, Level 1–${LEVELS.length}, After 1–${LEVELS.length - 1}, Ending, Quest 1–${QUESTS.length}, Quest N Opening, Quest N Stop 1–${STOPS.length} or Quest N Ending`;
+const SCENE_NAMES = `Opening, Level 1–${LEVELS.length}, After 1–${LEVELS.length - 1}, Ending, Quest 1–${QUESTS.length}, Quest N Opening, Quest N Stop 1–${STOPS.length}, Quest N Ending or Rivals`;
+
+/** A racing adventure's file also names its three rivals. */
+export const RIVALS_SCENE = 'rivals';
+export const RIVAL_COUNT = 3;
+export const MIN_PASS_LINES = 3;
 
 const PANEL_KEYS = ['backdrop', 'pose', 'props', 'action', 'beat'];
 const CUTSCENE_KEYS = ['music', 'unlocks'];
 const LEVEL_KEYS = ['intro', 'pass', 'retry'];
+/** Level and quest stop lines in a racing adventure: a results line for each place. */
+export const RACE_LEVEL_KEYS = ['intro', 'gold', 'silver', 'bronze', 'retry'];
 const QUEST_KEYS = ['name', 'icon'];
+const RIVAL_KEYS = ['vehicle', 'pass', 'cheer'];
 const META_KEYS = ['adventure', 'title', 'guide', 'goal', 'hello'];
+const OPTIONAL_META = ['kind'];
+const ALL_LEVEL_KEYS = [...new Set([...LEVEL_KEYS, ...RACE_LEVEL_KEYS])];
 
 /** Quest 4's stop intros may name the fact set that was drawn. */
 const SET_PLACEHOLDER = '{set}';
@@ -66,7 +78,7 @@ const RANDOM_QUEST = QUESTS.find((q) => !q.set)?.num;
 
 function sceneId(heading) {
   const h = heading.trim().toLowerCase().replace(/\s+/g, ' ');
-  if (h === 'opening' || h === 'ending') return h;
+  if (h === 'opening' || h === 'ending' || h === RIVALS_SCENE) return h;
   let m = /^(level|after) (\d+)$/.exec(h);
   let id = m ? `${m[1]}${Number(m[2])}` : null;
   m = /^quest (\d+)(?: (opening|ending|stop (\d+)))?$/.exec(h);
@@ -104,7 +116,7 @@ export function parseStory(text, file) {
         if (lines[i].trim()) err(i + 1, `bad front matter line: "${lines[i]}"`);
         continue;
       }
-      if (!META_KEYS.includes(m[1])) err(i + 1, `unknown front matter key "${m[1]}"`);
+      if (!META_KEYS.includes(m[1]) && !OPTIONAL_META.includes(m[1])) err(i + 1, `unknown front matter key "${m[1]}"`);
       meta[m[1]] = m[2].trim();
     }
     i++;
@@ -140,10 +152,17 @@ export function parseStory(text, file) {
         scene = null;
       } else {
         if (scenes[id]) err(n, `scene "${line.slice(2)}" appears twice`);
-        scene = scenes[id] = { id, line: n, settings: {}, panels: [] };
+        scene = scenes[id] = { id, line: n, settings: {}, panels: [], rivals: [] };
       }
       panel = null;
       inSettings = false;
+      continue;
+    }
+    if (line.startsWith('## ') && scene?.id === RIVALS_SCENE) {
+      // "## Tilly": one rival, then their vehicle, pass-by and cheer lines.
+      flush();
+      scene.rivals.push({ name: line.slice(3).trim(), line: n, entries: [] });
+      panel = null;
       continue;
     }
     if (line.startsWith('## ')) {
@@ -168,10 +187,17 @@ export function parseStory(text, file) {
       continue;
     }
     const set = SETTING.exec(line);
+    if (scene.id === RIVALS_SCENE) {
+      const rival = scene.rivals[scene.rivals.length - 1];
+      if (!rival) err(n, 'name a rival first, e.g. "## Tilly"');
+      else if (!set || !RIVAL_KEYS.includes(set[1])) err(n, `expected ${RIVAL_KEYS.map((k) => `"${k}:"`).join(', ')} under a rival: "${line}"`);
+      else rival.entries.push({ key: set[1], value: set[2].trim(), line: n });
+      continue;
+    }
     if (set && !para && (panel ? inSettings : true)) {
       const [, key, value] = set;
       const target = panel ? panel.settings : scene.settings;
-      const allowed = panel ? PANEL_KEYS : [...CUTSCENE_KEYS, ...LEVEL_KEYS, ...QUEST_KEYS];
+      const allowed = panel ? PANEL_KEYS : [...CUTSCENE_KEYS, ...ALL_LEVEL_KEYS, ...QUEST_KEYS];
       if (!allowed.includes(key)) err(n, `unknown setting "${key}"`);
       target[key] = { value: value.trim(), line: n };
       continue;
@@ -212,12 +238,18 @@ export function compileStory(parsed, theme, file) {
   const { meta, scenes } = parsed;
   const at = (line) => `${file}:${line}`;
 
+  const racing = theme.kind === 'racing';
+  const levelKeys = racing ? RACE_LEVEL_KEYS : LEVEL_KEYS;
   if (meta.adventure !== theme.id) errors.push(`${file}: "adventure: ${meta.adventure}" should be "${theme.id}"`);
   for (const key of META_KEYS) if (!meta[key]) errors.push(`${file}: front matter is missing "${key}"`);
+  if (racing && meta.kind !== 'racing') errors.push(`${file}: a racing adventure's front matter needs "kind: racing"`);
+  if (!racing && meta.kind) errors.push(`${file}: "kind: ${meta.kind}" is only for racing adventures (${theme.id} is a story adventure)`);
   if (meta.guide && meta.guide !== theme.guide.name) errors.push(`${file}: guide "${meta.guide}" should be "${theme.guide.name}" (the theme's guide)`);
   if (meta.hello) checkBubble(meta.hello, `${file}: hello`, errors);
 
-  const story = { title: meta.title, guide: meta.guide, goal: meta.goal, hello: meta.hello, scenes: {} };
+  const story = { kind: racing ? 'racing' : 'story', title: meta.title, guide: meta.guide, goal: meta.goal, hello: meta.hello, scenes: {} };
+  if (racing) story.rivals = compileRivals(scenes[RIVALS_SCENE], theme, file, errors);
+  else if (scenes[RIVALS_SCENE]) errors.push(`${at(scenes[RIVALS_SCENE].line)}: only racing adventures have a "# Rivals" scene`);
 
   for (const id of SCENE_ORDER) {
     const sc = scenes[id];
@@ -242,7 +274,7 @@ export function compileStory(parsed, theme, file) {
         else if (!existsSync(iconPath(id))) errors.push(`${where} has no file: ${file}`);
         else for (const e of checkIcon(readFileSync(iconPath(id), 'utf8'))) errors.push(`${where}: ${file} ${e}`);
       }
-      misplaced(LEVEL_KEYS, 'a Level or Quest Stop scene');
+      misplaced(ALL_LEVEL_KEYS, 'a Level or Quest Stop scene');
       misplaced(CUTSCENE_KEYS, 'a cutscene');
       story.scenes[id] = { name: s.name, icon: s.icon };
       continue;
@@ -251,19 +283,27 @@ export function compileStory(parsed, theme, file) {
     if (LEVEL_SCENES.includes(id) || STOP_SCENES.includes(id)) {
       if (sc.panels.length) errors.push(`${at(sc.line)}: ${LEVEL_SCENES.includes(id) ? 'level' : 'quest stop'} scenes have no panels`);
       const setOk = id.startsWith(`quest${RANDOM_QUEST}stop`);
-      for (const key of LEVEL_KEYS) {
-        if (!s[key]) errors.push(`${at(sc.line)}: "${id}" needs a "${key}:" line`);
+      for (const key of levelKeys) {
+        if (!s[key])
+          errors.push(
+            `${at(sc.line)}: "${id}" needs a "${key}:" line${racing && key !== 'intro' ? ' (racing stops have gold, silver, bronze and retry lines)' : ''}`,
+          );
         else checkBubble(s[key], `${at(sc.settings[key].line)}: ${key}`, errors, { set: setOk && key === 'intro' });
+      }
+      for (const key of ALL_LEVEL_KEYS) {
+        if (s[key] && !levelKeys.includes(key)) {
+          errors.push(`${at(sc.settings[key].line)}: "${key}:" is for ${racing ? 'story' : 'racing'} adventures (use ${levelKeys.join(', ')})`);
+        }
       }
       misplaced(CUTSCENE_KEYS, 'a cutscene');
       misplaced(QUEST_KEYS, `a "# Quest N" scene`);
-      story.scenes[id] = { intro: s.intro, pass: s.pass, retry: s.retry };
+      story.scenes[id] = Object.fromEntries(levelKeys.map((k) => [k, s[k]]));
       continue;
     }
 
     // Cutscene.
     const quest = QUEST_CUTSCENES.includes(id);
-    misplaced(LEVEL_KEYS, 'a Level or Quest Stop scene');
+    misplaced(ALL_LEVEL_KEYS, 'a Level or Quest Stop scene');
     misplaced(QUEST_KEYS, `a "# Quest N" scene`);
     if (!s.music) errors.push(`${at(sc.line)}: "${id}" needs a "music:" mood`);
     else if (!ids.music.has(s.music)) errors.push(`${at(sc.settings.music.line)}: unknown music "${s.music}" (use ${[...ids.music].join(', ')})`);
@@ -335,9 +375,46 @@ export function compileStory(parsed, theme, file) {
   }
 
   for (const id of Object.keys(scenes)) {
-    if (!SCENE_ORDER.includes(id)) errors.push(`${file}: unexpected scene "${id}"`);
+    if (!SCENE_ORDER.includes(id) && id !== RIVALS_SCENE) errors.push(`${file}: unexpected scene "${id}"`);
   }
   return { story, errors };
+}
+
+/**
+ * A racing story's "# Rivals" scene: exactly three rivals, each on a vehicle
+ * the adventure's code defines (theme.race.vehicles), with at least three
+ * pass-by lines and a cheer line.
+ */
+function compileRivals(sc, theme, file, errors) {
+  const at = (line) => `${file}:${line}`;
+  if (!sc) {
+    errors.push(`${file}: missing scene "Rivals" (a racing adventure names its ${RIVAL_COUNT} rivals)`);
+    return [];
+  }
+  if (sc.panels.length) errors.push(`${at(sc.line)}: "Rivals" has no panels, only "## Name" sections`);
+  if (Object.keys(sc.settings).length) errors.push(`${at(sc.line)}: "Rivals" settings go under a "## Name"`);
+  if (sc.rivals.length !== RIVAL_COUNT) errors.push(`${at(sc.line)}: "Rivals" names ${sc.rivals.length} rivals (needs exactly ${RIVAL_COUNT})`);
+  const vehicles = Object.keys(theme.race?.vehicles ?? {});
+  const seen = new Set();
+  return sc.rivals.map((r) => {
+    const where = at(r.line);
+    const of = (key) => r.entries.filter((e) => e.key === key);
+    const vehicle = of('vehicle');
+    const pass = of('pass');
+    const cheer = of('cheer');
+    if (!/^[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)?$/.test(r.name)) errors.push(`${where}: rival name "${r.name}" should be a name, e.g. "## Tilly"`);
+    if (vehicle.length !== 1) errors.push(`${where}: ${r.name} needs one "vehicle:" line`);
+    else if (!vehicles.includes(vehicle[0].value)) {
+      errors.push(
+        `${at(vehicle[0].line)}: unknown vehicle "${vehicle[0].value}" for ${r.name} (use ${vehicles.join(', ') || 'a vehicle the adventure defines'})`,
+      );
+    } else if (seen.has(vehicle[0].value)) errors.push(`${at(vehicle[0].line)}: each rival needs a vehicle of their own ("${vehicle[0].value}" is taken)`);
+    else seen.add(vehicle[0].value);
+    if (pass.length < MIN_PASS_LINES) errors.push(`${where}: ${r.name} has ${pass.length} "pass:" lines (needs at least ${MIN_PASS_LINES})`);
+    if (cheer.length < 1) errors.push(`${where}: ${r.name} needs a "cheer:" line`);
+    for (const e of [...pass, ...cheer]) checkBubble(e.value, `${at(e.line)}: ${e.key}`, errors);
+    return { name: r.name, vehicle: vehicle[0]?.value ?? null, pass: pass.map((e) => e.value), cheer: cheer.map((e) => e.value) };
+  });
 }
 
 /** Parses stories/strategies.md: "# <strategy id>" sections of "key: text" lines. */
