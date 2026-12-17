@@ -17,10 +17,17 @@ function watchErrors(page) {
   return errors;
 }
 
+/** Press Play on the title screen's welcome step to reach the menu. */
+async function play(page) {
+  await page.locator('#title-start').click();
+  await expect(page.locator('#title-menu')).toBeVisible();
+}
+
 /** New Game: slot, name, adventure; skip the opening and land on the map. */
 async function newGame(page, id, { slot = 0, preset = 'fox' } = {}) {
   await page.goto('./');
   await expect(page.locator('#screen-title')).toBeVisible();
+  await play(page);
   await page.locator('#title-new').click();
   await page.locator(`#new-slots .slot-pick[data-slot="${slot}"]`).click();
   await page.locator(`#new-names [data-preset="${preset}"]`).click();
@@ -48,6 +55,12 @@ test('the title screen comes first; Load waits for a saved game', async ({ page 
   await page.goto('./');
   await expect(page.locator('#title-heading')).toHaveText(/Math Facts\s+Adventures/);
   await expect(page.locator('.title-guide')).toHaveCount(12);
+  // The welcome step: only Play, with focus; Enter opens the menu.
+  await expect(page.locator('#title-menu')).toBeHidden();
+  await expect(page.locator('#title-start')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#title-start')).toBeHidden();
+  await expect(page.locator('#title-menu')).toBeVisible();
   await expect(page.locator('#title-load')).toBeDisabled();
   await expect(page.locator('#title-load')).toContainText('No saved games yet');
   // Arrow keys move between the buttons.
@@ -61,6 +74,9 @@ test('the title screen comes first; Load waits for a saved game', async ({ page 
   await expect(page.locator('#switch-music')).toHaveAttribute('aria-checked', 'false');
   await page.locator('#settings-back').click();
   await page.reload();
+  // A tap anywhere on the welcome step opens the menu too.
+  await page.locator('#title-heading').click();
+  await expect(page.locator('#title-menu')).toBeVisible();
   await page.locator('#title-settings').click();
   await expect(page.locator('#switch-music')).toHaveAttribute('aria-checked', 'false');
   expect(errors).toEqual([]);
@@ -123,6 +139,7 @@ test('level 1 plays untimed: right answer, wrong answer with a hint, pause, prog
   // Reloading goes to the title; Load opens the save on its map, no opening again.
   await page.reload();
   await expect(page.locator('#screen-title')).toBeVisible();
+  await play(page);
   await page.locator('#title-load').click();
   const tile = page.locator('#load-slots .slot-tile.used');
   await expect(tile).toHaveCount(1);
@@ -248,6 +265,7 @@ test('a skipped cutscene stays stopped: no hidden panels dim the scene later', a
   const errors = watchErrors(page);
   await page.clock.install();
   await page.goto('./');
+  await play(page);
   await page.locator('#title-new').click();
   await page.locator('#new-slots .slot-pick[data-slot="0"]').click();
   await page.locator('#new-names [data-preset="fox"]').click();
@@ -311,6 +329,7 @@ test('a bonus quest: opening cutscene, timed intro, and its own tag', async ({ p
     }
   }, questRecord());
   await page.goto('./');
+  await play(page);
   await page.locator('#title-load').click();
   await page.locator('#load-slots .slot-pick[data-slot="0"]').click();
   await expect(page.locator('#screen-map')).toBeVisible();
@@ -353,6 +372,8 @@ for (const id of ['undersea', 'construction']) {
     // The browser has no Quit button or Fullscreen switch.
     await page.locator('#home-btn').click();
     await expect(page.locator('#screen-title')).toBeVisible();
+    // The welcome step shows once per launch.
+    await expect(page.locator('#title-start')).toBeHidden();
     await expect(page.locator('#title-quit')).toBeHidden();
     await page.locator('#title-settings').click();
     await expect(page.locator('#switch-fullscreen')).toBeHidden();
@@ -377,6 +398,7 @@ test('after one visit online, the game loads and plays offline', async ({ page, 
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#screen-title')).toBeVisible();
+  await play(page);
   await page.locator('#title-new').click();
   await page.locator('#new-slots .slot-pick[data-slot="0"]').click();
   await page.locator('#new-names [data-preset="fox"]').click();
@@ -405,6 +427,7 @@ test('desktop app: Quit, Ctrl+Q, the Fullscreen switch and F11', async ({ page }
   });
   const calls = () => page.evaluate(() => /** @type {any} */ (window).tauriCalls);
   await page.goto('./');
+  await play(page);
   const quitBtn = page.locator('#title-quit');
   await expect(quitBtn).toBeVisible();
   const box = await quitBtn.boundingBox();

@@ -250,7 +250,26 @@ $('title-new').innerHTML = `${icons.plus}<span>New Game</span>`;
 $('title-settings').innerHTML = `${icons.gear}<span>Settings</span>`;
 $('title-quit').innerHTML = `${icons.quit}<span>Quit</span>`;
 $('title-quit').hidden = !isDesktop; // the browser has no Quit button
-arrowNav($('title-menu'), '.menu-btn');
+const titleMenu = $('title-menu');
+arrowNav(titleMenu, '.menu-btn');
+
+// The welcome step: the title scene with only a Play button. Its tap is the
+// gesture browsers need before sound, so the title music starts with the menu.
+const startBtn = $('title-start');
+startBtn.innerHTML = `${icons.play}<span>Play</span>`;
+let welcomed = false;
+
+/** Leaves the welcome step for the title menu. */
+function openTitleMenu() {
+  if (welcomed) return;
+  welcomed = true;
+  startBtn.hidden = true;
+  titleMenu.hidden = false;
+  sfx.page();
+  $('title-new').focus({ preventScroll: true });
+}
+// A tap anywhere on the welcome step counts, not only on the button.
+screens.title.addEventListener('click', () => openTitleMenu());
 
 /** The six guides take turns waving. */
 let waveTimer = 0;
@@ -281,7 +300,7 @@ function showTitle() {
   load.innerHTML = any ? `${icons.book}<span>Load</span>` : `${icons.book}<span>Load</span><small>No saved games yet</small>`;
   load.setAttribute('aria-label', any ? 'Load a saved game' : 'Load. No saved games yet');
   startWaves();
-  $('title-new').focus({ preventScroll: true });
+  (welcomed ? $('title-new') : startBtn).focus({ preventScroll: true });
 }
 
 $('title-new').addEventListener('click', () => showNewGame());

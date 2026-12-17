@@ -60,7 +60,7 @@ The packages are not signed and don't update themselves: the player installs
 a newer one over the old one, and the saves are kept.
 
 **Before a release, check the desktop app by hand:** it installs, music starts
-on the first tap, a level can be played, Quit works, and after a relaunch the
+when Play is pressed, a level can be played, Quit works, and after a relaunch the
 saves, window size and fullscreen state are kept.
 
 ## Later: app stores

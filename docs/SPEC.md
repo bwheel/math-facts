@@ -23,8 +23,9 @@ This spec describes the game as it is now (version 4): what the player sees and 
 
 ## Title screen
 
-- The game **always starts here**. It shows the title, *Math Facts Adventures*, over a gently animated scene where the twelve guides take turns waving. Title music starts on the first tap or key press (see [Music](#music)).
-- It has three big buttons: **New Game**, **Load** and **Settings**.
+- The game **always starts here**. It shows the title, *Math Facts Adventures*, over a gently animated scene where the twelve guides take turns waving.
+- **Welcome step:** at launch the scene shows a single big **Play** button with a soft ripple around it and no menu. It has focus, so Enter or Space presses it, and a tap anywhere on the screen counts too. Pressing it starts the title music (see [Music](#music)) and opens the menu, with focus on New Game. The welcome step shows once per launch: coming back to the title screen later goes straight to the menu.
+- The menu has three big buttons: **New Game**, **Load** and **Settings**.
 - In the desktop app, a fourth button, **Quit**, sits below them. It is smaller than the other three, but still at least 64px. It closes the app straight away with no confirmation, since progress is already saved. In the browser there is no Quit button.
 - When every save slot is empty, **Load** is greyed out and says "No saved games yet".
 - Tab or the arrow keys move between buttons, and Enter picks one.
@@ -515,7 +516,7 @@ After a race, the results screen changes in these ways:
 - Music ducks under sound effects and under the level intro's demo blips.
 - Level intros, the countdown and miss hints keep the level loop playing, quietly. In a race, the race loop starts quietly in the intro and rises to its full level on "Go!".
 - **Source:** tracks are generated in code with the Web Audio API, from note and pattern data per adventure. Audio files are allowed: any track may name an audio file (e.g. `audio/undersea/map.mp3`, stored as `assets/audio/undersea/map.mp3`) to use in its place, with no code changes. If a file is missing or fails to load, the generated track plays.
-- Browsers only allow audio after a tap, so music starts on the player's first tap or key press on the title screen. The desktop app follows the same rule, so both platforms behave the same.
+- Browsers only allow audio after a tap, so music starts when the player presses **Play** on the [title screen's welcome step](#title-screen). The desktop app follows the same rule, so both platforms behave the same.
 - The **Music** and **Sound effects** switches in [settings](#settings-screen) turn each kind of sound on or off. The [quick mute button](#quick-mute) silences everything at once.
 
 ## Sound effects
