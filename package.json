@@ -25,13 +25,13 @@
     "desktop:icons": "tauri icon assets/app-icon.svg"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@playwright/test": "^1.66.0",
-    "@tauri-apps/cli": "^2.13.0",
-    "@types/node": "^24.19.5",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "^1.66.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }
