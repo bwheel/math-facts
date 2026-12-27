@@ -77,7 +77,8 @@ count; unlocking on any trophy); and the save record upgrades.
 (close to Safari and to the desktop app's WebKitGTK): the title screen and
 settings, a new game in every adventure, a flash-card level with a right and a
 wrong answer in addition and in subtraction, an upgraded save, the pause menu and reloading the save, a race steered with the
-keyboard (turbo, a miss that lets a rival pass, pause hiding the row), a
+keyboard (turbo, a miss that lets a rival pass, pause hiding the row), demo
+mode on and off with real saves untouched, a
 subtraction race with every equation fitting its vehicle, a bonus
 quest, icons coming from the sprite with no emoji on screen, offline play
 after one visit, and the desktop-only controls (with a stand-in for Tauri).
@@ -97,6 +98,10 @@ npm run build
 podman run --rm --ipc=host -v "$PWD":/work:Z -w /work mcr.microsoft.com/playwright:v1.66.0-noble \
   bash -c 'npx vite preview --port 4173 --strictPort & sleep 3; npx playwright test --project=webkit'
 ```
+
+To reach any level or result by hand, use [demo mode](SPEC.md#demo-mode): open
+`http://localhost:5173/?demo`. A browser test can start with `page.goto('./?demo')`
+in place of a hand-made record.
 
 ## CI and deploy
 
@@ -156,6 +161,7 @@ the player sees is in [SPEC.md](SPEC.md#install-and-offline).
 | `game/weights.js` | Extra-practice weights (per save, shared by its adventures) and weighted picking |
 | `game/storage.js` | The `localStorage` record (version 6) under `mathFacts.v1`, the progress percentage, and upgrades from versions 1–5 |
 | `game/strategies.js` | Which strategy a level teaches and which one fits a fact; hint numbers |
+| `game/demo.js` | [Demo mode](SPEC.md#demo-mode): switching it on and off, its record, level jumps and made-up round results |
 | `game/pacing.js` | Typing speeds, reading holds and cutscene limits (shared by the game and the story build) |
 | **`ui/`** | **What's on screen** |
 | `ui/race.js` | The race screen: road and scenery, rows, steering, rivals, place and speedometer, finish line, and the results podium |

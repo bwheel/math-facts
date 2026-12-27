@@ -3595,6 +3595,60 @@ body[data-screen="new"] {
   box-shadow: 0 6px 0 rgba(20, 70, 120, 0.3);
 }
 
+/* ------------------------------------------------------------------ demo mode */
+
+.demo-badge {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 60; /* above cutscenes */
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 900;
+}
+/* Clear of the left steering button. */
+body[data-screen="race"] .demo-badge {
+  bottom: 150px;
+}
+.demo-badge[hidden] {
+  display: none;
+}
+
+.demo {
+  width: min(640px, calc(100vw - 24px));
+  padding: 22px;
+  border: none;
+  border-radius: 28px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.demo::backdrop {
+  background: rgba(10, 30, 60, 0.6);
+}
+.demo h3 {
+  margin: 0 0 12px;
+  font-size: 1.4rem;
+}
+.demo p {
+  font-size: 1.2rem;
+}
+.demo-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 12px;
+  margin-bottom: 26px;
+}
+.demo-choices .big-btn {
+  min-width: var(--touch);
+}
+
 /* While paused the card is hidden (and its timer stopped). */
 body.paused .card,
 body.paused .intro-visual {

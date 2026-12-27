@@ -189,6 +189,7 @@ export function playCutscene({ theme, story, sceneId, reduced, sceneEl }) {
     tap();
   }
   function onKey(e) {
+    if (document.querySelector('dialog[open]')) return; // the demo panel can open over a cutscene
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();

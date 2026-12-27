@@ -89,6 +89,18 @@ There are **four save slots**. Each used slot holds one player's game: a name, a
 - **Back to map** drops the round. It isn't scored and doesn't count as a play.
 - Cutscenes have no pause. They keep their Skip button.
 
+## Demo mode
+
+A hidden mode for showing the game and testing it without playing through the levels. It is hidden, not locked: nothing in the game mentions it, but it holds no secrets.
+
+- **Turning it on:** tap the title on the title screen **seven times** quickly and confirm, or open the game's address with **`?demo`** at the end.
+- **Turning it off:** **Exit demo mode** in the demo panel, `?demo=off` in the address, or closing the browser tab. Reloading the page keeps it on.
+- **Real saves are never read or changed.** Demo mode has its own record, with its own settings, kept only for the browser tab (see [Saving](#saving)).
+- It starts with one save (Captain Comet) in which **every stop is passed** and every cutscene unlocked, in all twelve adventures. The other three slots are empty. The save plays like any other.
+- A small **Demo** badge sits in the bottom left corner of every screen while it is on (above the steering button in a race). It opens the **demo panel**, which pauses a round like the pause menu does. Besides Exit, the panel offers:
+  - **on the map, jump to a level:** sets the current adventure to not started, to any level from 1 to 9 (the levels before it passed with the best result, no quest stop played), or to complete. First-pass stories, unlocks and map travel then play as they normally do;
+  - **in a round or race, finish now** with a chosen result: 3, 2 or 1 stars or not passed, or gold, silver, bronze or no trophy. It is scored as if it had been played, with its missed facts on the results screen, but it doesn't change the fact weights.
+
 ## Operations
 
 Every adventure practices **one operation**, from its first level to its last bonus stop. It is fixed: there is no switch, and no adventure mixes the two. All twelve adventures are open from the start, so a player can begin with either operation.
@@ -619,6 +631,7 @@ In races:
     - the preset name and avatar, and when the save was created and last played;
     - the adventure played last, and the save's fact weights;
     - **per adventure, for all twelve:** unlocked levels and quest stops, personal bests and plays for every level and quest stop, unlocked cutscenes (story and quest), whether the opening has been seen, and whether the adventure is finished. Story adventures keep **stars** for each stop. Racing adventures keep the **best trophy** (gold, silver, bronze or none) and its miss count for each stop.
+- [Demo mode](#demo-mode) keeps a separate record of the same shape in `sessionStorage`, under the same key.
 - The game saves automatically after every round, race, cutscene, setting change and adventure switch. There is no save button.
 - **Upgrading a version 5 record:** in every save slot, the six **subtraction** adventures (Outer Space, Dinosaurs, Jungle Safari, River Run, Snowy Slopes and Balloon Flight) are **reset to not started**, since their old progress was earned on addition facts. Their unlocked levels and quest stops, stars, trophies, bests, plays, unlocked cutscenes and finished state are cleared. The six addition adventures, the fact weights, the name and avatar, the adventure played last and the device settings are kept. The save's progress percentage drops if it had passed stops in the reset adventures. The reset happens once, during the upgrade.
 - **Upgrading a version 4 record:** every save slot keeps all it has, and gets the six racing adventures, none started. It is then upgraded from version 5 to version 6 as above.

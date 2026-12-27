@@ -28,6 +28,9 @@
 
   <button id="mute-btn" class="icon-btn mute-btn" type="button" aria-pressed="false" aria-label="Sound is on. Mute all sound"></button>
 
+  <!-- Demo mode only (docs/SPEC.md#demo-mode) -->
+  <button id="demo-badge" class="demo-badge" type="button" aria-label="Demo mode is on. Open the demo panel" hidden>Demo</button>
+
   <main>
     <!-- Title screen -->
     <section id="screen-title" class="screen screen-title menu-screen" hidden aria-labelledby="title-heading">
@@ -278,6 +281,25 @@
         <button class="big-btn btn-psettings" id="pause-settings" value="settings"></button>
         <button class="big-btn btn-pmap" id="pause-map" value="map"></button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog class="demo" id="demo" aria-labelledby="demo-title">
+    <form method="dialog">
+      <div class="picker-head">
+        <h2 id="demo-title">Demo mode</h2>
+        <button class="icon-btn picker-close" id="demo-close" value="" aria-label="Close"></button>
+      </div>
+      <section id="demo-jump" hidden>
+        <h3 id="demo-jump-title"></h3>
+        <div class="demo-choices" id="demo-points"></div>
+      </section>
+      <section id="demo-finish" hidden>
+        <h3 id="demo-finish-title"></h3>
+        <div class="demo-choices" id="demo-results"></div>
+      </section>
+      <p id="demo-tip"></p>
+      <button class="big-btn btn-reset" id="demo-exit" value="exit">Exit demo mode</button>
     </form>
   </dialog>
 

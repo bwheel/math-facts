@@ -7,6 +7,7 @@ import { holdMusic, playMusic, playSting, playTitleMusic, setMusicLevel } from '
 import { CPS } from './game/pacing.js';
 import { STREAK_MILESTONES, createPhrasePicker, phrasesFor } from './story/phrases.js';
 import { applyResult, buildDeck, summarize } from './game/round.js';
+import { DEMO_MISSES, applyDemoQuery, demoAdventure, demoOn, demoResults, demoStorage, startDemo, stopDemo } from './game/demo.js';
 import {
   QUEST_SCENE_IDS,
   SCENE_IDS,
@@ -29,7 +30,7 @@ import { getPreset, takenPresets } from './game/saves.js';
 import { STORIES, STRATEGY_TEXT } from './story/stories.gen.js';
 import { fillTemplate, hintPlan, hintStrategy, introDemo, introTrick } from './game/strategies.js';
 import { DEFAULT_THEME_ID, RACING_THEMES, STORY_THEMES, THEMES, getTheme, isRacing, stopFor } from './themes/index.js';
-import { PLACE_NAMES, TROPHY_NAMES, buildRows, raceWeight, rowSeconds, summarizeRace } from './game/race.js';
+import { PLACE_NAMES, TROPHY_NAMES, buildRows, raceWeight, rowSeconds, summarizeRace, trophyFor } from './game/race.js';
 import { createRace, podiumHTML, speedFor } from './ui/race.js';
 import { showText, typeLines } from './ui/typewriter.js';
 import { isDesktop, isFullscreen, quit, registerOffline, setFullscreen } from './platform/index.js';
@@ -45,8 +46,15 @@ const LAST = LEVELS.length - 1;
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let reducedMotion = motionQuery.matches;
 
+// Demo mode has a record of its own, so the real one is never touched.
+const demoRest = applyDemoQuery(window.location.search);
+if (demoRest !== null) window.history.replaceState(null, '', window.location.pathname + demoRest + window.location.hash);
+const isDemo = demoOn();
+
 // The device's record: settings plus four save slots.
-const record = loadRecord();
+const record = isDemo ? loadRecord(demoStorage()) : loadRecord();
+/** Every save goes through here, so it lands in the record being played. */
+const persist = () => (isDemo ? saveRecord(record, demoStorage()) : saveRecord(record));
 setSoundSettings(record.settings);
 /** The save being played. */
 /** @type {ReturnType<typeof newSave> | null} */
@@ -60,7 +68,7 @@ let nextPhrase = createPhrasePicker(phrasesFor(theme));
 const adv = () => cur.adventures[theme.id];
 const save = () => {
   if (cur) cur.played = Date.now();
-  saveRecord(record);
+  persist();
 };
 
 const screens = {
@@ -204,7 +212,7 @@ function renderMute() {
 muteBtn.addEventListener('click', () => {
   record.settings.muted = !record.settings.muted;
   setSoundSettings(record.settings);
-  saveRecord(record);
+  persist();
   renderMute();
   sfx.pop();
 });
@@ -370,7 +378,7 @@ loadSlots.addEventListener('click', async (e) => {
     const ok = await confirmDialog(`Delete ${s.name}? This can't be undone.`, 'Delete', 'Keep it');
     if (!ok) return;
     record.slots[i] = null;
-    saveRecord(record);
+    persist();
     sfx.pop();
     renderLoad();
     if (!record.slots.some(Boolean)) showTitle();
@@ -388,7 +396,7 @@ function startSave(i) {
   clearInterval(waveTimer);
   cur = record.slots[i];
   cur.played = Date.now();
-  saveRecord(record);
+  persist();
   applyTheme(getTheme(cur.adventure));
   showMap();
 }
@@ -451,7 +459,7 @@ arrowNav(newNames, '.name-tile');
 function createSave(themeId) {
   const s = newSave(newGame.preset, themeId);
   record.slots[newGame.slot] = s;
-  saveRecord(record);
+  persist();
   cur = s;
   applyTheme(getTheme(themeId));
   showMap(); // the opening cutscene plays first
@@ -502,7 +510,7 @@ function openSettings(from) {
 function toggleSetting(key) {
   record.settings[key] = !record.settings[key];
   setSoundSettings(record.settings);
-  saveRecord(record);
+  persist();
   renderSettings();
   sfx.pop();
 }
@@ -555,24 +563,27 @@ function canPause() {
   );
 }
 
-/** Everything in the round stops: timers, typing, demos, the card's timer. */
-function openPause(fresh = true) {
-  if (fresh) {
-    if (paused || !canPause()) return;
-    paused = true;
-    document.body.classList.add('paused');
-    timer.pause();
-    holdPending();
-    for (const t of typers) t.pause();
-    intro.state?.demo?.pause();
-    hint?.visual.pause();
-    if (game.race) {
-      raceUI.pause();
-      engine.hold(true);
-    }
-    holdMusic(true);
-    sfx.pause();
+/** Everything in the round stops: timers, typing, demos, the card's timer. Returns whether there was a round to stop. */
+function holdRound() {
+  if (paused || !canPause()) return false;
+  paused = true;
+  document.body.classList.add('paused');
+  timer.pause();
+  holdPending();
+  for (const t of typers) t.pause();
+  intro.state?.demo?.pause();
+  hint?.visual.pause();
+  if (game.race) {
+    raceUI.pause();
+    engine.hold(true);
   }
+  holdMusic(true);
+  sfx.pause();
+  return true;
+}
+
+function openPause(fresh = true) {
+  if (fresh && !holdRound()) return;
   showModal(pauseEl);
   $('pause-resume').focus();
 }
@@ -617,12 +628,14 @@ $('intro-pause').addEventListener('click', () => openPause());
 $('game-pause').addEventListener('click', () => openPause());
 $('race-pause').addEventListener('click', () => openPause());
 
+const demoEl = /** @type {HTMLDialogElement} */ ($('demo'));
+
 function showModal(d) {
   if (typeof d.showModal === 'function') d.showModal();
   else d.setAttribute('open', '');
 }
 function closeDialogs() {
-  for (const d of [settingsEl, pauseEl, picker]) {
+  for (const d of [settingsEl, pauseEl, picker, demoEl]) {
     if (d.open) {
       d.returnValue = 'reset';
       d.close();
@@ -1795,7 +1808,7 @@ els.pad.addEventListener('click', (e) => {
   flashKey(btn.dataset.key);
 });
 
-const anyDialogOpen = () => [confirmEl, picker, settingsEl, pauseEl].some((d) => d.open);
+const anyDialogOpen = () => [confirmEl, picker, settingsEl, pauseEl, demoEl].some((d) => d.open);
 
 document.addEventListener('keydown', (e) => {
   if (anyDialogOpen() || paused || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -2008,6 +2021,97 @@ adventureBtn.insertAdjacentHTML('beforeend', `<span class="adventure-badge" aria
 adventureBtn.addEventListener('click', () => openPicker('map'));
 pickerClose.innerHTML = icons.cross;
 $('cs-skip').innerHTML = `<span>Skip</span>${icons.skip}`;
+
+// ---------------------------------------------------------------- demo mode
+
+// Hidden from players: seven quick taps on the title, or ?demo in the address.
+const SECRET_TAPS = 7;
+const SECRET_GAP_MS = 700;
+let secretTaps = 0;
+let secretAt = 0;
+$('title-heading').addEventListener('click', async () => {
+  if (isDemo) return;
+  const now = performance.now();
+  secretTaps = now - secretAt < SECRET_GAP_MS ? secretTaps + 1 : 1;
+  secretAt = now;
+  if (secretTaps < SECRET_TAPS) return;
+  secretTaps = 0;
+  const ok = await confirmDialog('Turn on demo mode? Everything is unlocked in a pretend save. Your real saves are not changed.', 'Turn on', 'Cancel');
+  // A reload starts clean, so demo and real progress never mix in memory.
+  if (ok && startDemo()) window.location.reload();
+});
+
+const demoBadge = $('demo-badge');
+demoBadge.hidden = !isDemo;
+/** Whether opening the panel stopped a round, which closing it starts again. */
+let demoHeld = false;
+
+function openDemo() {
+  demoHeld = holdRound();
+  const playing = demoHeld && (currentScreen === 'game' || currentScreen === 'race');
+  const onMap = currentScreen === 'map' && !ui.locked && !worldMap.busy;
+  const racing = isRacing(theme);
+
+  $('demo-jump').hidden = !onMap;
+  $('demo-jump-title').textContent = `Jump to a level in ${theme.name}`;
+  $('demo-finish').hidden = !playing;
+  $('demo-finish-title').textContent = racing ? 'Finish this race now' : 'Finish this round now';
+  if (playing) {
+    $('demo-results').innerHTML = DEMO_MISSES[racing ? 'racing' : 'story']
+      .map((misses, i) => {
+        const trophy = trophyFor(misses);
+        const stars = 3 - i;
+        const name = racing ? (trophy ? TROPHY_NAMES[trophy] : 'No trophy') : stars ? `${stars} star${stars > 1 ? 's' : ''}` : 'Not passed';
+        return `<button class="big-btn" value="finish:${misses}">${racing ? trophyHTML(trophy) : ''}<span>${name}</span></button>`;
+      })
+      .join('');
+  }
+  const tip = $('demo-tip');
+  tip.hidden = onMap || playing;
+  tip.textContent =
+    currentScreen === 'map'
+      ? 'Wait for the story to finish, then open this again to jump to a level.'
+      : 'On a map you can jump to a level here. In a round you can finish it with any result.';
+  demoEl.returnValue = '';
+  showModal(demoEl);
+}
+
+/** Ends the round or race with a chosen number of misses, scored the normal way. */
+function finishNow(misses) {
+  endPause();
+  stopRound();
+  const facts = game.race ? game.rows.map((r) => r.fact) : game.deck;
+  game.results = demoResults(facts, misses);
+  if (game.race) {
+    raceUI.settle(misses);
+    finishRace();
+  } else finishRound();
+}
+
+demoEl.addEventListener('close', () => {
+  const [action, value] = demoEl.returnValue.split(':');
+  if (action === 'reset') return; // closed by a screen change
+  if (action === 'exit') {
+    stopDemo();
+    window.location.reload();
+  } else if (action === 'finish') finishNow(Number(value));
+  else if (action === 'jump') {
+    cur.adventures[theme.id] = demoAdventure(theme.id, value === 'new' || value === 'complete' ? value : Number(value));
+    save();
+    showMap();
+  } else if (demoHeld) resumeRound();
+});
+
+if (isDemo) {
+  demoBadge.addEventListener('click', openDemo);
+  $('demo-close').innerHTML = icons.cross;
+  $('demo-points').innerHTML = ['new', ...LEVELS.map((l) => l.num), 'complete']
+    .map((p) => {
+      const name = p === 'new' ? 'Not started' : p === 'complete' ? 'Complete' : String(p);
+      return `<button class="big-btn" value="jump:${p}"${typeof p === 'number' ? ` aria-label="Level ${p}"` : ''}>${name}</button>`;
+    })
+    .join('');
+}
 
 // ---------------------------------------------------------------- boot
 

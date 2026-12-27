@@ -647,6 +647,13 @@ export function createRace(els, hooks) {
       if (s.phase !== 'idle') s.phase = 'idle';
     },
 
+    /** Ends a stopped race with this many misses (demo mode), so the standings match its result. */
+    settle(misses) {
+      s.misses = misses;
+      s.ahead = s.rivals.slice(0, misses);
+      s.behind = s.rivals.slice(misses);
+    },
+
     /** A spoken summary of the place, for the live region. */
     placeSpeech() {
       return `${PLACE_WORDS[placeFor(s.misses) - 1]} place`;

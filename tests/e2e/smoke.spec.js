@@ -1,7 +1,8 @@
 // Smoke tests: the built game loads on the title screen, a new game starts
 // each adventure, a round plays and pauses, saves load, a bonus quest opens,
 // every icon comes from the SVG sprite, the game plays offline after one
-// visit, and the desktop-only controls work when Tauri is there.
+// visit, the desktop-only controls work when Tauri is there, and demo mode
+// opens everything without touching real saves.
 import { expect, test } from '@playwright/test';
 
 /** Matches a whole class name, so 'correct' does not match 'incorrect'. */
@@ -569,5 +570,114 @@ test('desktop app: Quit, Ctrl+Q, the Fullscreen switch and F11', async ({ page }
   await expect.poll(calls).toContain('close');
   await quitBtn.click();
   await expect.poll(async () => (await calls()).filter((c) => c === 'close').length).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+/** Opens the demo save on its map (demo mode is on). */
+async function demoMap(page) {
+  await play(page);
+  await page.locator('#title-load').click();
+  await expect(page.locator('#load-slots .slot-tile.used')).toContainText('100%');
+  await page.locator('#load-slots .slot-pick[data-slot="0"]').click();
+  await expect(page.locator('#screen-map')).toBeVisible();
+  await expect(page.locator('#cutscene')).toBeHidden();
+}
+
+/** Picks a choice in the demo panel. */
+async function demoPick(page, value) {
+  await page.locator('#demo-badge').click();
+  await page.locator(`#demo button[value="${value}"]`).click();
+}
+
+test('demo mode: seven taps turn it on, Exit turns it off, and real saves are untouched', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript((rec) => {
+    if (!localStorage.getItem('mathFacts.v1')) localStorage.setItem('mathFacts.v1', JSON.stringify(rec));
+  }, questRecord());
+  await page.goto('./');
+  const real = () => page.evaluate(() => localStorage.getItem('mathFacts.v1'));
+  const before = await real();
+  await expect(page.locator('#demo-badge')).toBeHidden();
+  // The first tap also opens the menu; six are not enough.
+  for (let i = 0; i < 6; i++) await page.locator('#title-heading').click();
+  await expect(page.locator('#confirm')).toBeHidden();
+  await page.locator('#title-heading').click();
+  await expect(page.locator('#confirm')).toBeVisible();
+  await page.locator('#confirm-ok').click();
+  await expect(page.locator('#demo-badge')).toBeVisible();
+
+  // It survives a reload, and everything saved in it stays in the tab.
+  await page.reload();
+  await expect(page.locator('#demo-badge')).toBeVisible();
+  await demoMap(page);
+  await expect(page.locator('.wm-stop-btn[disabled]')).toHaveCount(0);
+  await demoPick(page, 'jump:3');
+  await expect(page.locator('.wm-stop-btn:not([disabled])')).toHaveCount(4); // levels 1-3 and quest 1's first stop
+  await page.locator('#mute-btn').click();
+
+  await demoPick(page, 'exit');
+  await expect(page.locator('#screen-title')).toBeVisible();
+  await expect(page.locator('#demo-badge')).toBeHidden();
+  expect(await real()).toBe(before);
+  await play(page);
+  await page.locator('#title-load').click();
+  await expect(page.locator('#load-slots .slot-tile.used')).toContainText('Sunny Owl');
+
+  // The address turns it on and off too, and is tidied.
+  await page.goto('./?demo');
+  await expect(page.locator('#demo-badge')).toBeVisible();
+  expect(new URL(page.url()).search).toBe('');
+  await page.goto('./?demo=off');
+  await expect(page.locator('#demo-badge')).toBeHidden();
+  expect(await real()).toBe(before);
+  expect(errors).toEqual([]);
+});
+
+test('demo mode: finish a level and a race early, with the real results and story', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  await page.goto('./?demo');
+  await demoMap(page);
+  await demoPick(page, 'jump:2');
+  await page.locator('.wm-stop-btn[aria-label^="Level 2,"]').click();
+  await page.locator('#intro-start').click();
+  await expect(page.locator('#screen-game')).toBeVisible({ timeout: 20_000 });
+  // Closing the panel without a choice goes back to the round.
+  await page.locator('#demo-badge').click();
+  await expect(page.locator('#card')).toBeHidden();
+  await page.locator('#demo-close').click();
+  await currentFact(page);
+  await demoPick(page, 'finish:1');
+  await expect(page.locator('#screen-results')).toBeVisible();
+  await expect(page.locator('#res-stars')).toHaveAttribute('aria-label', '2 of 3 stars');
+  await expect(page.locator('#res-missed li')).toHaveCount(1);
+  await expect(page.locator('#res-status')).toContainText('unlocked!');
+  // A first pass: its story plays. The panel opens over a cutscene, and its keys stay in the panel.
+  await page.locator('#btn-story').click();
+  await expect(page.locator('#cutscene')).toBeVisible();
+  await page.locator('#demo-badge').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#demo')).toBeHidden();
+  await expect(page.locator('#cutscene')).toBeVisible();
+  await page.locator('#cs-skip').click();
+  await expect(page.locator('.wm-stop-btn:not([disabled])')).toHaveCount(4, { timeout: 15_000 });
+
+  // A race, finished third.
+  await expect(async () => {
+    await page.locator('#adventure-btn').click({ timeout: 1000 });
+    await expect(page.locator('#picker')).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.locator('#picker .adv-pick[value="speedway"]').click();
+  await expect(page.locator('#map-title')).not.toHaveText('');
+  await page.locator('.wm-stop-btn[aria-label^="Level 9,"]').click();
+  await page.locator('#intro-start').click();
+  await expect(page.locator('#screen-race')).toBeVisible({ timeout: 20_000 });
+  await currentRow(page);
+  const [badge, steer] = [await page.locator('#demo-badge').boundingBox(), await page.locator('#steer-left').boundingBox()];
+  expect((badge?.y ?? 0) + (badge?.height ?? 0)).toBeLessThanOrEqual(steer?.y ?? 0); // steering stays clear
+  await demoPick(page, 'finish:2');
+  await expect(page.locator('#screen-results')).toBeVisible();
+  await expect(page.locator('#res-stars')).toHaveAttribute('aria-label', /^3rd place\. Bronze trophy/);
+  await expect(page.locator('#res-missed li')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
