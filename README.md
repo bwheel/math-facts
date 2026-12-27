@@ -1,13 +1,15 @@
 # Math Facts Adventures
 
 An animated math adventure game for kids around age 8 (grade 2) to practice
-addition facts. Pick one of twelve adventures: six story adventures played
+addition and subtraction facts. Pick one of twelve adventures: six story adventures played
 with flash cards (Undersea, Outer Space, Dinosaurs, Jungle Safari, Magic
 Rainbow, Construction Site) and six racing adventures (Speedway, River Run,
 Snowy Slopes, Balloon Flight, Park Ride, Valley Railway). Each has its own
 story, guide, map and music. The player reaches the story's goal by passing
-nine levels, one addition strategy each: +1, +2, doubles, doubles plus one,
-sums to 10, +10, +9, bridging ten, then all mixed. Before each level the guide
+nine levels. Half of the adventures practice addition and half practice
+subtraction, and each level teaches one strategy, from counting on or back to
+bridging ten, then all mixed
+([the levels](docs/SPEC.md#levels)). Before each level the guide
 shows that level's trick with an animated picture, and after a miss it shows
 the trick for that exact fact.
 

@@ -1,19 +1,19 @@
 # Math Facts Adventures: game spec
 
-An animated math adventure game for kids around **age 8 (grade 2)** to practice addition facts. It runs in a web browser and as a desktop app. Every graphic is SVG, so it looks the same on every screen. It opens on a **title screen** where a player starts a new game or loads one of four **save files**. A new game starts with picking one of twelve **adventures**. Each adventure has its own short story, its own guide character, its own map and its own music. There are two kinds of adventure:
+An animated math adventure game for kids around **age 8 (grade 2)** to practice addition and subtraction facts. It runs in a web browser and as a desktop app. Every graphic is SVG, so it looks the same on every screen. It opens on a **title screen** where a player starts a new game or loads one of four **save files**. A new game starts with picking one of twelve **adventures**. Each adventure has its own short story, its own guide character, its own map and its own music. There are two kinds of adventure:
 
 - **Story adventures** (six: undersea, outer space, dinosaurs and more). Their levels are **flash-card rounds**.
 - **Racing adventures** (six: a race car, a speedboat, a snowboard and more). Their levels are **races**: an arcade-style race where the equation rides on the player's vehicle, rows of answers come down the road, and the player steers left and right into the correct answer (see [Races](#races)).
 
-The player reaches the story's goal by completing its levels. Along the way, timed **bonus quests** branch off the map as mini stories of their own. The math is the same in every adventure.
+The player reaches the story's goal by completing its levels. Along the way, timed **bonus quests** branch off the map as mini stories of their own. Each adventure practices one **operation**: half of the story adventures and half of the racing adventures are **addition**, and the other half are **subtraction** (see [Operations](#operations)).
 
 The guide talks to the player in typed-out text (there is no voice) and calls them **"adventurer"**. Before each level, the guide explains the level and shows a helpful way to think about the problems. Short cutscenes play between levels, with longer ones at the start and end of each adventure.
 
-This spec describes the game as it is now (version 4): what the player sees and the rules the game follows. How it got here is in [HISTORY.md](HISTORY.md). Story writing, adventures, art, development and the desktop app each have their own guide (see the [README](../README.md#docs)).
+This spec describes the game as it is now (version 5): what the player sees and the rules the game follows. How it got here is in [HISTORY.md](HISTORY.md). Story writing, adventures, art, development and the desktop app each have their own guide (see the [README](../README.md#docs)).
 
 ## Scope
 
-- **Addition only.** Subtraction, multiplication and division are planned for later versions. The level system should still be built so new operations can be added later as more level groups.
+- **Addition and subtraction.** Multiplication and division are planned for later versions. The level system should still be built so new operations can be added later as more level groups.
 - It runs from the same code in two ways (see [Platforms](#platforms)):
   - in a **web browser** on a laptop, Chromebook or tablet, where it can also be installed and played offline;
   - as a **desktop app on Linux**.
@@ -37,7 +37,7 @@ There are **four save slots**. Each used slot holds one player's game: a name, a
 ### Load
 
 - The Load screen shows the four slots as large tiles. A used slot shows its **avatar**, its **name**, its **progress percentage** with a small progress bar, and the icon of the adventure played last. An empty slot says "Empty" and can't be picked.
-- Tapping a used slot opens the map of the adventure played last, with the camera on the player icon.
+- Tapping a used slot opens the map of the adventure played last, with the camera on the player icon. If that adventure hasn't been started (see [Saving](#saving)), its opening cutscene plays first.
 - Each used slot has a **delete** button. Its confirmation names the save, e.g. "Delete Captain Comet? This can't be undone."
 - A **Back** button returns to the title screen.
 
@@ -89,18 +89,32 @@ There are **four save slots**. Each used slot holds one player's game: a name, a
 - **Back to map** drops the round. It isn't scored and doesn't count as a play.
 - Cutscenes have no pause. They keep their Skip button.
 
+## Operations
+
+Every adventure practices **one operation**, from its first level to its last bonus stop. It is fixed: there is no switch, and no adventure mixes the two. All twelve adventures are open from the start, so a player can begin with either operation.
+
+| | Addition | Subtraction |
+|---|----------|-------------|
+| **Story adventures** | Undersea, Magic Rainbow, Construction Site | Outer Space, Dinosaurs, Jungle Safari |
+| **Racing adventures** | Speedway, Park Ride, Valley Railway | River Run, Snowy Slopes, Balloon Flight |
+
+Adventures of either operation have the same number of levels, bonus quests and stops, and the same rounds, races, pass rule, times and rewards. Only the facts, fact sets, strategies, and wrong answers in races differ.
+
 ## Facts
 
-- The facts are **1–10 + 1–10**: 100 facts, largest sum 20 (10+10).
-- There are no zeros.
-- Each level draws from its own **fact set**, a part of these 100 facts chosen by addition strategy (see [Levels](#levels)).
-- Order matters: 3+5 and 5+3 count as different facts.
+- **Addition** facts are **1–10 + 1–10**: 100 facts, largest sum 20 (10+10).
+- **Subtraction** facts are the same 100 facts turned around: the sum, take away one of its two numbers. `7 + 8 = 15` gives `15 − 8 = 7`. The **starting number** is 2–20, the **number taken away** is 1–10 and the **answer** is 1–10. That makes 100 facts.
+- There are no zeros, in the problem or the answer, and no answers below zero.
+- Each level draws from its own **fact set**, a part of its operation's 100 facts chosen by strategy (see [Levels](#levels)).
+- Order matters: 3+5 and 5+3 count as different facts, and so do 8−3 and 8−5.
 - A fact appears at most once per round, unless the level's set has fewer than 20 facts (see [Levels](#levels)).
-- Problems are shown horizontally, e.g. `7 + 8 = ?`. In a race the equation is shown on the vehicle as `7 + 8`.
+- Problems are shown horizontally, e.g. `7 + 8 = ?` or `15 − 8 = ?`, with a true minus sign and not a hyphen. In a race the equation is shown on the vehicle as `7 + 8` or `15 − 8`.
 
 ## Levels
 
-There are 9 levels in every adventure, story and racing alike, in the same order and with the same fact sets. A level unlocks when the one before it in **the same adventure** is passed (in a racing adventure, when it has earned a trophy). Each level is one **chapter** of the adventure's story and one stop on its map's main path. The map also has [bonus quest](#bonus-quests) stops on branches off the main path.
+There are 9 levels in every adventure, story and racing alike, in the same order. Adventures with the same [operation](#operations) have the same fact sets. A level unlocks when the one before it in **the same adventure** is passed (in a racing adventure, when it has earned a trophy). Each level is one **chapter** of the adventure's story and one stop on its map's main path. The map also has [bonus quest](#bonus-quests) stops on branches off the main path.
+
+### Addition levels
 
 | Level | Fact set | Which facts | Examples | Facts | Map chip | Strategy the guide teaches |
 |-------|----------|-------------|----------|-------|----------|---------------------------|
@@ -114,8 +128,24 @@ There are 9 levels in every adventure, story and racing alike, in the same order
 | 8 | Bridge Ten | The answer is 11–20 | 7+5, 8+6, 9+4 | 55 | `> 10` | **Make ten**: move some over to fill a ten, then add the rest |
 | 9 | All Mixed | Every fact, 1–10 + 1–10 | any | 100 | `All` | **Pick your trick**: a quick recap of all seven tricks |
 
-- Fact sets overlap where strategies overlap (e.g. 1+1 is in levels 1, 3 and 5, and 9+10 is in levels 4, 6, 7, 8 and 9). Each round draws only from its own level's set. Level 9 is the review level.
-- **Small sets:** six sets have fewer than 20 facts (Doubles has only 10). Their rounds are still 20 cards, so facts repeat: every fact in the set comes up once, and the extra-practice weights pick which facts get a second showing to fill the round (in Doubles, every fact comes up twice). A fact never comes up twice in a row. Sets with 20 or more facts never repeat a fact in a round.
+### Subtraction levels
+
+| Level | Fact set | Which facts | Examples | Facts | Map chip | Strategy the guide teaches |
+|-------|----------|-------------|----------|-------|----------|---------------------------|
+| 1 | Minus 1 and 2 | The number taken away is 1 or 2 | 7−1, 9−2, 12−2 | 20 | `−1 −2` | **Count back**: start at the first number and hop back 1 or 2 |
+| 2 | Close Numbers | The answer is 1 or 2 | 9−8, 11−9, 6−4 | 20 | `Close` | **Count up**: start at the smaller number and hop up to the bigger one. The hops are the answer |
+| 3 | Halves | The number taken away and the answer are the same | 6−3, 12−6, 18−9 | 10 | `Halves` | **Think doubles**: 6 and 6 make 12, so 12 take away 6 is 6 |
+| 4 | Near Doubles | The number taken away and the answer differ by 1 | 13−6, 13−7, 9−4 | 18 | `Near Doubles` | **Think doubles plus one**: 6 + 6 and one more make 13, so 13 take away 6 is 7 |
+| 5 | From 10 or Less | The starting number is 10 or less | 8−3, 10−6, 5−4 | 45 | `≤ 10` | **Ten-frame take away**: fill the frame, take some away, and count what is left |
+| 6 | Tens | The number taken away or the answer is 10 | 14−10, 14−4, 20−10 | 19 | `Tens` | **Tens and ones**: take the ten and the ones are left, or take the ones and the ten is left |
+| 7 | Minus 9 | The number taken away is 9 | 15−9, 12−9, 18−9 | 10 | `−9` | **Take ten, give one back**: −9 is −10, then put one back |
+| 8 | Back Through Ten | The starting number is 11–20 | 13−5, 15−8, 12−4 | 55 | `> 10` | **Stop at ten**: take away enough to reach 10, then take away the rest |
+| 9 | All Mixed | Every subtraction fact | any | 100 | `All` | **Pick your trick**: a quick recap of all eight tricks |
+
+### Level rules
+
+- Fact sets overlap where strategies overlap (e.g. 1+1 is in addition levels 1, 3 and 5, and 18−9 is in subtraction levels 3, 7, 8 and 9). Each round draws only from its own level's set. Level 9 is the review level.
+- **Small sets:** six addition sets and three subtraction sets (Halves, Tens and Minus 9) have fewer than 20 facts. Doubles, Halves and Minus 9 have only 10. Their rounds are still 20 cards, so facts repeat: every fact in the set comes up once, and the extra-practice weights pick which facts get a second showing to fill the round (in a set of 10, every fact comes up twice). A fact never comes up twice in a row. Sets with 20 or more facts never repeat a fact in a round.
 - **No time limit:** story levels are not timed. There is no timer bar and nothing can time out. Answer time is still measured, for the [results screen](#results-screen) and the [extra practice](#extra-practice-on-missed-facts) weights. In a racing adventure's levels, rows come down the road at a slow, steady pace instead (see [Row speed](#row-speed)).
 - A round is **20 cards**. A race is **20 answer rows**, drawn the same way.
 - **To pass, get at least 90% right** (18 of 20 correct). Wrong answers and timeouts both count against the score. In a race this is the same as finishing in 3rd place or better (see [Trophies](#trophies)).
@@ -126,17 +156,30 @@ There are 9 levels in every adventure, story and racing alike, in the same order
 
 Each adventure has four **bonus quests**: side trips that branch off the main path. A quest is a mini story with **three stops**, and every stop is a timed round. The stops get harder along the branch: **10 seconds** per card at the first stop, **6 seconds** at the second and **3 seconds** at the third. Bonus stops are the only timed rounds in the game.
 
-| Quest | Branches off after | Fact set | Facts | Strategies |
-|-------|--------------------|----------|-------|------------|
-| 1 | Level 2 (Plus 2) | Plus 1 and Plus 2 together | 36 | Count on |
-| 2 | Level 4 (Doubles Plus One) | Doubles and Doubles Plus One together | 28 | Doubles, doubles plus one |
-| 3 | Level 7 (Plus 9) | Plus 10 and Plus 9 together | 36 | Add ten, add nine |
-| 4 | Level 9 (All Mixed) | **Random**: each play draws one of the nine level fact sets | 10–100 | That set's strategy |
+The quests branch off after the same levels in every adventure. Their fact sets follow the adventure's [operation](#operations).
+
+**Addition**
+
+| Quest | Branches off after | Fact set | Facts | Map chip | Strategies |
+|-------|--------------------|----------|-------|----------|------------|
+| 1 | Level 2 (Plus 2) | Plus 1 and Plus 2 together | 36 | `+1 +2` | Count on |
+| 2 | Level 4 (Doubles Plus One) | Doubles and Doubles Plus One together | 28 | `Doubles & +1` | Doubles, doubles plus one |
+| 3 | Level 7 (Plus 9) | Plus 10 and Plus 9 together | 36 | `+10 +9` | Add ten, add nine |
+| 4 | Level 9 (All Mixed) | **Random**: each play draws one of the nine addition level sets | 10–100 | `Random` | That set's strategy |
+
+**Subtraction**
+
+| Quest | Branches off after | Fact set | Facts | Map chip | Strategies |
+|-------|--------------------|----------|-------|----------|------------|
+| 1 | Level 2 (Close Numbers) | Minus 1 and 2 and Close Numbers together | 36 | `−1 −2 & Close` | Count back, count up |
+| 2 | Level 4 (Near Doubles) | Halves and Near Doubles together | 28 | `Halves & Near` | Think doubles, think doubles plus one |
+| 3 | Level 7 (Minus 9) | Tens and Minus 9 together | 28 | `Tens & −9` | Tens and ones, take ten give one back |
+| 4 | Level 9 (All Mixed) | **Random**: each play draws one of the nine subtraction level sets | 10–100 | `Random` | That set's strategy |
 
 - **Unlocking:** a quest's first stop unlocks when the level it branches from is passed. Each quest stop unlocks the next one (10s → 6s → 3s). Quests never block the main path, and the story never waits for a quest.
 - **Rounds** work like story levels: 20 cards, pass with 18 of 20, 1–3 stars, personal bests and replays. Wrong answers and time-outs both count against the score. The small-set repeat rule applies.
 - **Quest 4's fact set** is drawn when the stop's intro opens, and it is never the same set twice in a row. The intro names it, e.g. "This time it's Doubles!", and shows its map chip. Bests are kept per stop, whatever set was drawn.
-- **Intro demos:** quests 1–3 show a quick demo of both their strategies (e.g. a 1-hop and a 2-hop count on). Quest 4 shows the drawn set's strategy. Start is available right away, as on story levels.
+- **Intro demos:** quests 1–3 show a quick demo of both their strategies (e.g. a 1-hop and a 2-hop count on, or a count back and a count up). Quest 4 shows the drawn set's strategy. Start is available right away, as on story levels.
 - **Miss hints:** quests 1–3 use whichever of their strategies fits the fact. Quest 4 follows the rule of the level whose set was drawn.
 - **Story:** each quest has an **opening cutscene** and an **ending cutscene** (see [Cutscenes](#cutscenes)), plus intro, pass and retry lines for each stop. Finishing a quest puts its **quest prop** on the map where the branch leaves the main path.
 - Quest stops count toward the save's [progress percentage](#progress-percentage).
@@ -144,7 +187,7 @@ Each adventure has four **bonus quests**: side trips that branch off the main pa
 
 ## Adventures
 
-The player picks an adventure. Each one is a self-contained story with a goal, and finishing all nine levels reaches that goal. There are six **story adventures**, whose levels are flash cards, and six **racing adventures**, whose levels are [races](#races). Each adventure has:
+The player picks an adventure. Each one practices one [operation](#operations) and is a self-contained story with a goal, and finishing all nine levels reaches that goal. There are six **story adventures**, whose levels are flash cards, and six **racing adventures**, whose levels are [races](#races). Each adventure has:
 
 - A **guide**: the adventure's mascot, with a name. The guide does all the talking and calls the player "adventurer".
 - A **player icon** that fits the adventure. It marks where the player is on the map. The player is never drawn as a character.
@@ -221,7 +264,7 @@ This takes about 3–5 seconds. Tapping skips to the end. With reduced motion, t
 ## Picking an adventure
 
 - The **adventure picker** opens in two places: step 3 of [New Game](#new-game), and the guide button on the map. The map button switches adventures inside the loaded save. The picker is never available during a round or cutscene.
-- The picker shows one large tile per adventure: its colors, guide, title, a small progress path (e.g. 3 of 9 stops lit) and a bonus count (e.g. "Bonus: 2 of 12"). A racing tile also shows the vehicle, and a gold trophy count (e.g. "Gold: 5 of 21"). The current adventure is marked with a check. Tiles are much larger than 64px and work by touch or keyboard.
+- The picker shows one large tile per adventure: its colors, guide, title, a small progress path (e.g. 3 of 9 stops lit) and a bonus count (e.g. "Bonus: 2 of 12"). A racing tile also shows the vehicle, and a gold trophy count (e.g. "Gold: 5 of 21"). Every tile has a large **operation badge**, a plus or a minus drawn as an icon, and its spoken label says "Addition" or "Subtraction". The current adventure is marked with a check. Tiles are much larger than 64px and work by touch or keyboard.
 - The twelve tiles are in **two groups**, each with a heading: **Story adventures** (the six flash-card adventures) and then **Racing adventures**. Each heading has a small icon: a flash card or a checkered flag. Tab and the arrow keys move through both groups in order.
 - A finished adventure's tile shows a **finished badge** and a **rewatch ending** button. The badge is a trophy for a story adventure and a checkered flag for a racing adventure, so it isn't mixed up with race trophies. "Finished" means all nine levels are passed. Quests are not needed.
 - Tapping a tile switches to that adventure right away. The guide says hello with a typed line and a sound, and the map changes to that adventure.
@@ -304,7 +347,9 @@ This is the flash-card round, played in the six story adventures. Racing adventu
 
 ## Strategy visuals
 
-Visuals and motion carry the teaching. Text is short and supports the animation. Each level intro animates its strategy on one or two example facts from the level's set. Levels 1 and 2 both use the count-on animation: 1 hop on level 1 and 2 hops on level 2.
+Visuals and motion carry the teaching. Text is short and supports the animation. Each level intro animates its strategy on one or two example facts from the level's set. Addition levels 1 and 2 both use the count-on animation: 1 hop on level 1 and 2 hops on level 2.
+
+**Addition**
 
 | Strategy | Animation |
 |----------|-----------|
@@ -316,6 +361,20 @@ Visuals and motion carry the teaching. Text is short and supports the animation.
 | Add nine | A full ten slides in, then one counter floats away |
 | Make ten | Two ten-frames. Counters hop from the smaller number to fill the first frame to 10, then the leftover counters are added |
 | Pick your trick | Quick cards for all seven tricks flip by, each with its icon |
+
+**Subtraction**
+
+| Strategy | Animation |
+|----------|-----------|
+| Count back | A number line. A marker lands on the starting number, then hops back 1 or 2 spaces with a bounce and a counting blip on each hop. The intro shows one fact of each |
+| Count up | A number line with both numbers marked. A marker hops from the smaller to the bigger, and the hops are counted as the answer |
+| Think doubles | The starting number as two matching rows of counters ("twins"). One row slides away and its twin is left |
+| Think doubles plus one | Twin rows and one extra counter make the starting number. The number taken away slides off, and what is left is the answer |
+| Ten-frame take away | A ten-frame holds the starting number. Counters leave one at a time, and the ones left are counted |
+| Tens and ones | A full ten-frame next to some ones. Either the ten slides away and the ones are left, or the ones slide away and the ten is left. The intro shows one fact of each |
+| Take ten, give one back | A full ten slides away, then one counter floats back |
+| Stop at ten | Two ten-frames, one full and one holding the ones. The ones leave first ("Stop at 10!"), then the rest leave the full frame |
+| Pick your trick | Quick cards for all eight subtraction tricks flip by, each with its icon |
 
 - The visuals use the adventure's colors and burst shapes (e.g. counters are bubbles undersea, stars in space).
 - Visuals are drawn in code (SVG and CSS) and work with reduced motion by showing the steps one after another without movement.
@@ -330,7 +389,17 @@ After an incorrect answer or a timeout:
   - `9 + 6`: plus nine. 10 + 6 = 16, take one away: 15.
   - `8 + 5`: make ten. Move 2 over: 10 + 3 = 13.
   - `6 + 2`: count on. Start at 6, hop, hop: 7, 8.
-- Levels 1–8 use their own level's strategy when it fits the fact. Level 9 picks the best strategy for each fact, in this order: count on (has a 1 or 2) → doubles → doubles plus one → add ten (has a 10) → add nine (has a 9) → ten-frame (sum ≤ 10) → make ten.
+  - `9 − 2`: count back. Start at 9, hop, hop: 8, 7.
+  - `11 − 9`: count up. Start at 9, hop, hop: 10, 11. That's 2 hops.
+  - `12 − 6`: think doubles. 6 + 6 = 12, so 6 is left.
+  - `13 − 6`: think doubles plus one. 6 + 6 = 12, one more is 13, so 7 is left.
+  - `14 − 4`: tens and ones. Take away the 4 ones: 10.
+  - `15 − 9`: take ten, give one back. 15 − 10 = 5, put one back: 6.
+  - `13 − 5`: stop at ten. Take 3 to get to 10, then 2 more: 8.
+- Levels 1–8 use their own level's strategy when it fits the fact. Level 9, and any fact its level's strategy doesn't fit, uses the best strategy for the fact: the first that fits, in this order:
+  - **Addition:** count on (has a 1 or 2) → doubles → doubles plus one → add ten (has a 10) → add nine (has a 9) → ten-frame (sum ≤ 10) → make ten.
+  - **Subtraction:** count back (takes away 1 or 2) → count up (the answer is 1 or 2) → think doubles (halves) → think doubles plus one (near doubles) → tens and ones (takes away 10, or the answer is 10) → take ten, give one back (takes away 9) → ten-frame take away (starts at 10 or less) → stop at ten.
+- Stop at ten fits a fact that starts above 10 when neither the number taken away nor the answer is 10.
 - The hint shows a small version of that strategy's animation, plus a typed line with the steps.
 - A **Got it** button continues. The hint also **advances automatically after about 6 seconds**.
 - The timer stays paused during the hint, and the hint's time does not count toward answer speed.
@@ -361,7 +430,7 @@ After an incorrect answer or a timeout:
 
 ## Extra practice on missed facts
 
-Each save file has its own weights, shared by all of its adventures, since they describe one child's facts and not a story. Bonus stops use and update the same weights.
+Each save file has its own weights, shared by all of its adventures, since they describe one child's facts and not a story. Every addition fact and every subtraction fact has a weight of its own: missing 15 − 8 doesn't change 7 + 8. Bonus stops use and update the same weights.
 
 - Each fact has a weight, and cards are picked at random using those weights.
 - A fact's weight goes up when it is missed or times out, and goes up a little when it's answered correctly but slowly (more than 5 seconds on story levels; on bonus stops, in the last third of the card's time).
@@ -375,7 +444,7 @@ Every level and quest stop in a racing adventure is a **race**. It is a vertical
 ### The race screen
 
 - **The road** fills the screen and scrolls down to show forward motion. It has **3 lanes** of equal width, with scenery along both sides (cactus, riverbanks, pine trees and so on).
-- **The vehicle** sits in one lane near the bottom. The **equation** for the current row is written large on it, e.g. `7 + 8`, in the same big font as a flash card. It must be easy to read at a glance on a tablet.
+- **The vehicle** sits in one lane near the bottom. The **equation** for the current row is written large on it, e.g. `7 + 8` or `15 − 8`, in the same big font as a flash card. It must be easy to read at a glance on a tablet.
 - **The answer row:** three answer markers come down the road together, one in each lane, each showing one number. One of them is the correct answer.
 - **Rivals** race in the lanes beside and ahead of the player (see [Place and rivals](#place-and-rivals)). They never block an answer marker and never overlap the vehicle's equation.
 - **The place badge** (e.g. "1st") and a **speedometer** sit in a top corner. The rows-left count (e.g. "Row 7 of 20") sits next to them.
@@ -424,7 +493,7 @@ Lane changes:
 
 - A race is **20 rows**, with facts drawn exactly as a flash-card round draws its 20 cards, including the small-set repeat rule and the extra-practice weights (see [Levels](#levels)).
 - **The correct answer** goes in a random lane. It is never in the same lane 3 rows in a row, so a player can't win by staying still.
-- **The two wrong answers** are random whole numbers from **2 to 20**. They are never the correct answer, and never the same as each other.
+- **The two wrong answers** are random whole numbers from the range of the operation's answers: **2 to 20** in addition and **1 to 10** in subtraction. They are never the correct answer, and never the same as each other.
 - The numbers are drawn large on the markers, and each marker sits in the middle of its lane.
 
 ### Row speed
@@ -480,7 +549,7 @@ The streak celebrations at 3, 5 and 10 correct in a row still play, without stop
 
 ### Race accessibility
 
-- When a row appears, screen readers hear the equation and the three answers from left to right, e.g. "7 plus 8. Left 15, middle 12, right 9." A lane change is spoken as the lane and its answer, e.g. "Middle, 12".
+- When a row appears, screen readers hear the equation and the three answers from left to right, e.g. "7 plus 8. Left 15, middle 12, right 9." or "15 minus 8. Left 4, middle 7, right 10." A lane change is spoken as the lane and its answer, e.g. "Middle, 12".
 - The vehicle's lane is shown by its position and by a highlight under the lane, never by color alone.
 - **Reduced motion:** the rows still move down, since that is how the race is played, but the road stripes and scenery stop scrolling. Lane changes slide without the tilt. Rivals fade from place to place instead of driving past. Boost trails become a still glow.
 
@@ -543,17 +612,18 @@ In races:
 ## Saving
 
 - Everything is saved in `localStorage` under `mathFacts.v1`. In the browser that is the browser's storage for the game's site. In the desktop app it is the app's own storage (see [Desktop app](#desktop-app-linux)). There are no accounts and nothing leaves the device.
-- The record is **version 5**. The desktop app's window size, position and fullscreen state are not part of the record (see [Window](#window)).
-- **Record version 5** holds:
+- The record is **version 6**. The desktop app's window size, position and fullscreen state are not part of the record (see [Window](#window)).
+- **Record version 6** holds:
   - **Device settings:** music on/off, sound effects on/off, and quick mute.
   - **Four save slots.** Each one is either empty or holds:
     - the preset name and avatar, and when the save was created and last played;
     - the adventure played last, and the save's fact weights;
     - **per adventure, for all twelve:** unlocked levels and quest stops, personal bests and plays for every level and quest stop, unlocked cutscenes (story and quest), whether the opening has been seen, and whether the adventure is finished. Story adventures keep **stars** for each stop. Racing adventures keep the **best trophy** (gold, silver, bronze or none) and its miss count for each stop.
 - The game saves automatically after every round, race, cutscene, setting change and adventure switch. There is no save button.
-- **Upgrading a version 4 record:** every save slot keeps all it has, and gets the six racing adventures, none started. Nothing else changes, so the progress percentage of an old save drops (e.g. 50% of 126 stops becomes 25% of 252).
-- **Upgrading a version 3 record:** it is upgraded to version 4 as described here, then to version 5 as above. It becomes **save slot 1**, named with the first preset (Captain Comet). Its adventures, weights and chosen adventure carry over. Its quest stops start locked, and each quest's first stop unlocks if its level is already passed. The quest branches appear on the map without a travel animation. Its mute setting becomes quick mute. Music and sound effects start on. The timer setting is dropped. The other three slots start empty.
-- **Upgrading a version 2 record:** it is first upgraded to version 3 as below, then to versions 4 and 5 as above. Its levels move into the adventure that was selected (or Undersea if none was). Version 2 had 6 levels, so each old level's stars, best and plays carry over to the new level or levels it became:
+- **Upgrading a version 5 record:** in every save slot, the six **subtraction** adventures (Outer Space, Dinosaurs, Jungle Safari, River Run, Snowy Slopes and Balloon Flight) are **reset to not started**, since their old progress was earned on addition facts. Their unlocked levels and quest stops, stars, trophies, bests, plays, unlocked cutscenes and finished state are cleared. The six addition adventures, the fact weights, the name and avatar, the adventure played last and the device settings are kept. The save's progress percentage drops if it had passed stops in the reset adventures. The reset happens once, during the upgrade.
+- **Upgrading a version 4 record:** every save slot keeps all it has, and gets the six racing adventures, none started. It is then upgraded from version 5 to version 6 as above.
+- **Upgrading a version 3 record:** it is upgraded to version 4 as described here, then to versions 5 and 6 as above. It becomes **save slot 1**, named with the first preset (Captain Comet). Its adventures, weights and chosen adventure carry over. Its quest stops start locked, and each quest's first stop unlocks if its level is already passed. The quest branches appear on the map without a travel animation. Its mute setting becomes quick mute. Music and sound effects start on. The timer setting is dropped. The other three slots start empty.
+- **Upgrading a version 2 record:** it is first upgraded to version 3 as below, then to versions 4, 5 and 6 as above, so levels that land in a subtraction adventure are cleared by the last step. Its levels move into the adventure that was selected (or Undersea if none was). Version 2 had 6 levels, so each old level's stars, best and plays carry over to the new level or levels it became:
 
   | Version 2 level | New levels |
   |-----------------|------------|
@@ -565,7 +635,7 @@ In races:
   | 6 All Mixed | 9 All Mixed |
 
   Levels unlock in order up to the first new level that isn't passed, and the player icon stands there. Stars and bests on passed levels further along are kept and show once the player reaches them. The opening and the cutscenes for the passed levels before the player icon are marked as unlocked, so they can be rewatched but don't auto-play. If all nine levels are passed, the adventure is marked finished and its ending is unlocked. Weights, mute, timer and the chosen adventure carry over.
-- A **version 1** record keeps its weights, mute setting and theme, as before, and its levels, stars and bests are cleared. It then goes through the same version 3 → 4 → 5 upgrades.
+- A **version 1** record keeps its weights, mute setting and theme, as before, and its levels, stars and bests are cleared. It then goes through the same version 3 → 4 → 5 → 6 upgrades.
 
 ## Look and feel
 
@@ -625,7 +695,8 @@ The browser version can be installed like an app and played without internet (a 
 - Code signing and auto-updates for the desktop app
 - Moving saves between the browser and the desktop app
 - An in-game install prompt for the browser version
-- Subtraction, multiplication and division
+- Multiplication and division
+- Mixing addition and subtraction in one adventure, level or round, and switching an adventure's operation
 - Accounts, cloud saves, or moving saves between devices
 - More than four save files, typed save names, and renaming a save
 - A timer on story levels, or a timer setting

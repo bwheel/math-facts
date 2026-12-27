@@ -202,12 +202,14 @@ cheer: Great race, everyone!
 `stories/strategies.md` has one `# id` section per strategy in
 `src/game/strategies.js`, with these keys:
 
-- `name`: the trick's name.
+- `name`: the trick's name. Addition and subtraction tricks have sections of
+  their own, and so does each operation's "Pick your trick".
 - `intro`: what the guide says in the level intro. Count on has `intro1` and
-  `intro2`, for levels 1 and 2.
+  `intro2`, for addition levels 1 and 2.
 - `card`: the short line on its "Pick your trick" card (every strategy but
-  `pickTrick`).
-- `hint` (count on: `hint1`, `hint2`): the miss-hint template. Its
+  the two "Pick your trick" ones).
+- `hint` (count on and count back: `hint1`, `hint2`, for 1 or 2 hops; tens and
+  ones: `hintTen`, `hintOnes`, for which part is taken away): the miss-hint template. Its
   `{placeholders}` are filled with the fact's numbers; each strategy's allowed
   names are in `TEMPLATE_KEYS` in `src/game/strategies.js`.
 
