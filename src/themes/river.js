@@ -165,6 +165,7 @@ function sceneBoat(i) {
 
 export default {
   id: 'river',
+  op: 'sub',
   kind: 'racing',
   name: 'River Run',
   tagline: 'River Boat Race',

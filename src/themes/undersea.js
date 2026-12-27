@@ -327,6 +327,7 @@ function reefWorld() {
 
 export default {
   id: 'undersea',
+  op: 'add',
   name: 'Undersea',
   tagline: 'Undersea Flash Cards',
   themeColor: '#1679b8',

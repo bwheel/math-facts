@@ -3,6 +3,7 @@
 // answers, one per lane, and the player steers into the right one. Place and
 // trophy come from the number of misses alone. No DOM access here.
 
+import { factSpeech, operation } from './facts.js';
 import { CARDS_PER_ROUND } from './levels.js';
 import { updateWeight } from './weights.js';
 
@@ -12,10 +13,6 @@ export const LANE_NAMES = ['Left', 'Middle', 'Right'];
 
 /** Seconds a row takes to come down the road on a level (slow and steady). */
 export const LEVEL_ROW_SECONDS = 12;
-
-/** Wrong answers are whole numbers in this range. */
-export const WRONG_MIN = 2;
-export const WRONG_MAX = 20;
 
 /** The trophies, best first. 1st, 2nd and 3rd place each earn one; 4th none. */
 /** @type {('gold' | 'silver' | 'bronze')[]} */
@@ -69,14 +66,17 @@ export function betterTrophy(a, b) {
 }
 
 /**
- * Two wrong answers: whole numbers from 2 to 20, never the correct answer
- * and never the same as each other.
+ * Two wrong answers: whole numbers from the range of the operation's answers
+ * (2–20 in addition, 1–10 in subtraction), never the correct answer and never
+ * the same as each other.
+ * @param {string} op
  * @param {number} correct
  * @param {() => number} [rng]
  */
-export function wrongAnswers(correct, rng = Math.random) {
+export function wrongAnswers(op, correct, rng = Math.random) {
+  const [min, max] = operation(op).answers;
   const pool = [];
-  for (let n = WRONG_MIN; n <= WRONG_MAX; n++) if (n !== correct) pool.push(n);
+  for (let n = min; n <= max; n++) if (n !== correct) pool.push(n);
   const i = Math.floor(rng() * pool.length);
   const first = pool.splice(i, 1)[0];
   const second = pool[Math.floor(rng() * pool.length)];
@@ -101,7 +101,7 @@ export function correctLanes(count, rng = Math.random) {
 
 /**
  * One answer row.
- * @typedef {{ fact: { key: string, a: number, b: number, symbol: string, answer: number }, lane: number, answers: number[] }} RaceRow
+ * @typedef {{ fact: import('./facts.js').Fact, lane: number, answers: number[] }} RaceRow
  */
 
 /**
@@ -113,7 +113,7 @@ export function correctLanes(count, rng = Math.random) {
 export function buildRows(deck, rng = Math.random) {
   const lanes = correctLanes(deck.length, rng);
   return deck.map((fact, i) => {
-    const wrong = wrongAnswers(fact.answer, rng);
+    const wrong = wrongAnswers(fact.op, fact.answer, rng);
     const answers = [];
     for (let l = 0; l < LANES; l++) answers.push(l === lanes[i] ? fact.answer : wrong.shift());
     return { fact, lane: lanes[i], answers };
@@ -157,5 +157,5 @@ export function raceWeight(weight, outcome) {
 /** "7 plus 8. Left 15, middle 12, right 9.": what a screen reader hears when a row appears. */
 export function rowSpeech(row) {
   const lanes = row.answers.map((n, l) => `${LANE_NAMES[l].toLowerCase()} ${n}`);
-  return `${row.fact.a} plus ${row.fact.b}. ${lanes.join(', ').replace(/^./, (c) => c.toUpperCase())}.`;
+  return `${factSpeech(row.fact)}. ${lanes.join(', ').replace(/^./, (c) => c.toUpperCase())}.`;
 }

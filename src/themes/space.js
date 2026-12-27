@@ -278,6 +278,7 @@ function spaceWorld() {
 
 export default {
   id: 'space',
+  op: 'sub',
   name: 'Outer Space',
   tagline: 'Space Flash Cards',
   themeColor: '#1a1650',

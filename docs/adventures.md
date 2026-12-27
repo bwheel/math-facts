@@ -7,7 +7,7 @@ Read this to add an adventure or rework one. For how adventures play, see
 
 | File | What it holds |
 |------|---------------|
-| `src/themes/<id>.js` | The guide, player icon, map layout and world art, the 9 stops' names and icons, story props, backdrops, actions, beats, burst, parade, phrases, sound flavor and music data. A racing adventure also has its vehicle, rival vehicles, answer marker, road, finish line, podium and engine |
+| `src/themes/<id>.js` | The operation it practices, the guide, player icon, map layout and world art, the 9 stops' names and icons, story props, backdrops, actions, beats, burst, parade, phrases, sound flavor and music data. A racing adventure also has its vehicle, rival vehicles, answer marker, road, finish line, podium and engine |
 | `src/themes/<id>.css` | Colors, scene styling, guide motion and the timer bar decoration (in a racing adventure: the speedometer and place badge) |
 | `stories/<id>.md` | Every line of text: cutscenes, level and quest lines, quest names and icons, and in a racing adventure the rivals ([stories.md](stories.md)) |
 | `assets/icons/<id>/` | 9 stop icons and 4 quest icons ([art.md](art.md)) |
@@ -35,7 +35,8 @@ quest names live in the story file. No other doc lists them, so look there.
    needs and that every id its story uses exists. Restart `npm run dev` so the
    story build sees the new file.
 
-Adding an adventure also changes the stop count behind the progress percentage
+Pick its operation (`op`) so the two stay balanced, and update the table in
+[SPEC.md](SPEC.md#operations). Adding an adventure also changes the stop count behind the progress percentage
 and the title screen's guides, so check [SPEC.md](SPEC.md) where twelve
 adventures or 252 stops are mentioned.
 

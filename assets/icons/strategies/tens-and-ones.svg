@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="8" y="3.0" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="8.8" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="14.6" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="20.4" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="26.2" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="32.0" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="37.8" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="43.6" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="49.4" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="55.2" width="16" height="5.8" style="fill:var(--icon-fill,#3ec46d)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="8" y="3" width="16" height="58" rx="2" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="38" y="47.5" width="13" height="13" rx="2" style="fill:var(--icon-accent,#ffd23f)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="38" y="28.5" width="13" height="13" rx="2" style="fill:var(--icon-accent,#ffd23f)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="38" y="9.5" width="13" height="13" rx="2" style="fill:var(--icon-accent,#ffd23f)" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

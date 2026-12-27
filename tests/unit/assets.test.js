@@ -69,7 +69,7 @@ test('every map stop, quest and strategy has an icon file, and no icon file goes
     }
     assert.equal(new Set(t.stops.map((s) => s.icon)).size, t.stops.length, `${t.id}: each stop has its own icon`);
   }
-  assert.deepEqual(Object.keys(TRICK_ICONS).sort(), [...TRICKS].sort(), 'one icon for each of the seven tricks');
+  assert.deepEqual(Object.keys(TRICK_ICONS).sort(), Object.values(TRICKS).flat().sort(), 'one icon for each trick');
   for (const name of Object.values(TRICK_ICONS)) assert.ok(files.has(`strategies/${name}`), `strategies/${name}`);
   const unused = [...files.keys()].filter((id) => !used.has(id));
   assert.deepEqual(unused, [], 'icon files nothing names');

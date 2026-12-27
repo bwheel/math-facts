@@ -181,6 +181,7 @@ function sceneCar(i) {
 
 export default {
   id: 'speedway',
+  op: 'add',
   kind: 'racing',
   name: 'Speedway',
   tagline: 'Desert Speedway Race',

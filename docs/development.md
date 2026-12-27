@@ -66,7 +66,8 @@ adventure data. The story module is rebuilt first, and a story error fails the
 run. Among other things they check: every adventure provides what the game
 needs and every id its story uses exists; every stop and quest has an icon and
 no icon file goes unused; no emoji in `src/`, `stories/` or `assets/`; the
-race rules (wrong answers 2–20, never the correct answer or each other; no
+fact sets, strategies and hints of each operation; the race rules (wrong
+answers in the operation's range, never the correct answer or each other; no
 correct answer in the same lane three rows running; place and trophy per miss
 count; unlocking on any trophy); and the save record upgrades.
 
@@ -75,8 +76,9 @@ count; unlocking on any trophy); and the save record upgrades.
 `tests/e2e/` builds the game and drives it in Chromium, Firefox and WebKit
 (close to Safari and to the desktop app's WebKitGTK): the title screen and
 settings, a new game in every adventure, a flash-card level with a right and a
-wrong answer, the pause menu and reloading the save, a race steered with the
-keyboard (turbo, a miss that lets a rival pass, pause hiding the row), a bonus
+wrong answer in addition and in subtraction, an upgraded save, the pause menu and reloading the save, a race steered with the
+keyboard (turbo, a miss that lets a rival pass, pause hiding the row), a
+subtraction race with every equation fitting its vehicle, a bonus
 quest, icons coming from the sprite with no emoji on screen, offline play
 after one visit, and the desktop-only controls (with a stand-in for Tauri).
 Any page or console error fails a test. They are not run in CI.
@@ -145,14 +147,14 @@ the player sees is in [SPEC.md](SPEC.md#install-and-offline).
 |------|--------------|
 | `main.js` | Screens and flow: title, load and new game, settings and pause, map and story steps, intro, round, miss hints, results, picker |
 | **`game/`** | **Rules and data, no DOM** |
-| `game/facts.js` | All facts per operation, and the fact set each level draws from |
-| `game/levels.js` | Level table (fact set per level; story levels are untimed), slow-answer threshold, pass mark, stars |
-| `game/quests.js` | The four bonus quests: their fact sets, three timed stops (10, 6, 3 s), quest 4's random level set |
+| `game/facts.js` | Each operation's facts, fact sets, spoken word and answer range |
+| `game/levels.js` | The nine levels, and what they practice in each operation (fact set, name, chip; story levels are untimed), slow-answer threshold, pass mark, stars |
+| `game/quests.js` | The four bonus quests: their fact sets in each operation, three timed stops (10, 6, 3 s), quest 4's random level set |
 | `game/saves.js` | The twelve preset names (each with an avatar) and the four save slots |
 | `game/round.js` | Deck building (with repeats for small fact sets), scoring, personal bests and best trophies, unlocking |
 | `game/race.js` | Race rules: rows and wrong answers, correct lanes, place and trophy from misses, race results, screen-reader lines |
 | `game/weights.js` | Extra-practice weights (per save, shared by its adventures) and weighted picking |
-| `game/storage.js` | The `localStorage` record (version 5) under `mathFacts.v1`, the progress percentage, and upgrades from versions 1–4 |
+| `game/storage.js` | The `localStorage` record (version 6) under `mathFacts.v1`, the progress percentage, and upgrades from versions 1–5 |
 | `game/strategies.js` | Which strategy a level teaches and which one fits a fact; hint numbers |
 | `game/pacing.js` | Typing speeds, reading holds and cutscene limits (shared by the game and the story build) |
 | **`ui/`** | **What's on screen** |
@@ -162,7 +164,7 @@ the player sees is in [SPEC.md](SPEC.md#install-and-offline).
 | `ui/avatars.js` | The twelve preset avatars |
 | `ui/cutscene.js` | The cutscene player: panels, poses, props, typed bubbles, beats, skip |
 | `ui/typewriter.js` | Typewriter text in reading order, with a full copy for screen readers |
-| `ui/visuals.js` | Animated strategy pictures (number line, twins, ten-frames, add ten/nine, make ten, trick cards) |
+| `ui/visuals.js` | Animated strategy pictures for each operation's tricks (number line, twins, ten-frames, trick cards) |
 | `ui/art.js` | `icon()` (draws an icon from the sprite), the UI icon set, and the guide face kit |
 | `platform/index.js` | The only code that knows browser from desktop ([desktop.md](desktop.md#rules-that-must-hold)), and the service worker registration |
 | `audio/music.js` | Generated music per adventure (map, levels, race loops, cutscene moods, results and trophy stings) and the title theme |
@@ -177,11 +179,30 @@ the player sees is in [SPEC.md](SPEC.md#install-and-offline).
 | `styles/style.css` | Layout, controls, map, cutscenes, strategy visuals, shared motion, reduced-motion rules |
 | `styles/race.css` | The race screen, trophies, the podium, picker groups and the racing map trails |
 
-## Adding an operation
+## Operations
 
-Subtraction and the rest are planned. Add the facts and fact sets to
-`OPERATIONS` in `src/game/facts.js` and a new group to `LEVEL_GROUPS` in
-`src/game/levels.js`.
+Each adventure's `op` (`'add'` or `'sub'`, in `src/themes/<id>.js`) picks what
+its nine levels and four quests practice. A stop's place in the adventure (its
+id, order, time and unlocking: `LEVELS`, `QUEST_STOPS`, `getStop`) is the same
+everywhere. What it practices comes from `levelsFor(op)` and `getRound(op, id)`.
+Level ids are `add1`…`add9` in every adventure, because saves hold them.
+
+To add an operation (multiplication, division):
+
+1. `src/game/facts.js`: its facts, fact sets, spoken word and answer range in
+   `OPERATIONS`.
+2. `src/game/levels.js` and `src/game/quests.js`: its nine levels in
+   `LEVEL_GROUPS` and four quests in `QUEST_GROUPS`.
+3. `src/game/strategies.js`: its tricks (`BEST_ORDER`, `TRICKS`, `PICK_TRICK`,
+   `SET_STRATEGY`, `fits`), hint numbers, template keys, intro examples and
+   trick icons.
+4. `stories/strategies.md`: a section per trick ([stories.md](stories.md#strategies-file)).
+   `assets/icons/strategies/`: an icon per trick ([art.md](art.md#icon-files)).
+5. `src/ui/visuals.js`: an animation per trick in `BUILDERS`.
+6. `src/main.js`: its badge in the adventure picker.
+7. Set `op` in the adventures that practice it. If they practiced something
+   else before, bump the record version in `src/game/storage.js` and reset
+   their progress in the upgrade.
 
 ## Follow-ups
 

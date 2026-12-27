@@ -149,6 +149,7 @@ function sceneTrain(i) {
 
 export default {
   id: 'railway',
+  op: 'add',
   kind: 'racing',
   name: 'Valley Railway',
   tagline: 'Farm Valley Train Race',

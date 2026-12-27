@@ -287,6 +287,7 @@ function townWorld() {
 
 export default {
   id: 'construction',
+  op: 'add',
   name: 'Construction Site',
   tagline: 'Builder Flash Cards',
   themeColor: '#2f7fc4',

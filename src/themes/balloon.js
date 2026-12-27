@@ -145,6 +145,7 @@ function sceneFlyer(i) {
 
 export default {
   id: 'balloon',
+  op: 'sub',
   kind: 'racing',
   name: 'Balloon Flight',
   tagline: 'Hot-Air Balloon Race',

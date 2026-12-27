@@ -4,6 +4,7 @@
 // (intro, countdown, sounds, weights, results) is in main.js, which it calls
 // back through `hooks`. See docs/SPEC.md, Races.
 
+import { factText } from '../game/facts.js';
 import { LANES, LANE_NAMES, PLACE_NAMES, PLACE_WORDS, ROWS_PER_RACE, placeFor, rowSpeech } from '../game/race.js';
 import { podiumSVG } from '../themes/racing-kit.js';
 
@@ -291,7 +292,7 @@ export function createRace(els, hooks) {
     setTurbo(false);
     rowEl.className = 'race-row';
     rowEl.innerHTML = row.answers.map((n, l) => `<div class="rm" data-lane="${l}"><svg viewBox="0 0 100 100">${s.marker}</svg><b>${n}</b></div>`).join('');
-    eq.textContent = `${row.fact.a} ${row.fact.symbol} ${row.fact.b}`;
+    eq.textContent = factText(row.fact);
     plate.className = 'rv-plate';
     renderHud();
     measure();
@@ -329,7 +330,7 @@ export function createRace(els, hooks) {
       setTurbo(false);
       s.streak = 0;
       s.misses += 1;
-      eq.textContent = `${row.fact.a} ${row.fact.symbol} ${row.fact.b} = ${row.fact.answer}`;
+      eq.textContent = `${factText(row.fact)} = ${row.fact.answer}`;
       plate.classList.add('flash');
       vehicle.classList.remove('bump', 'boost');
       void vehicle.offsetWidth;

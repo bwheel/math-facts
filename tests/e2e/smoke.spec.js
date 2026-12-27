@@ -47,7 +47,8 @@ async function currentFact(page) {
   for (const c of ['blank', 'correct', 'incorrect', 'timeout']) await expect(card).not.toHaveClass(cls(c));
   const a = Number(await page.locator('#op-a').textContent());
   const b = Number(await page.locator('#op-b').textContent());
-  return { a, b, answer: a + b };
+  const minus = (await page.locator('#op-sym').textContent()) === '−';
+  return { a, b, answer: minus ? a - b : a + b };
 }
 
 test('the title screen comes first; Load waits for a saved game', async ({ page }) => {
@@ -156,9 +157,11 @@ async function currentRow(page) {
   await expect(page.locator('.race-row .rm')).toHaveCount(3);
   await expect(page.locator('.race-row')).not.toHaveClass(cls('passed'));
   const eq = (await page.locator('.rv-eq').textContent()) ?? '';
-  const [a, b] = eq.split('+').map((n) => Number(n.trim()));
+  const minus = eq.includes('−');
+  const [a, b] = eq.split(minus ? '−' : '+').map((n) => Number(n.trim()));
+  const answer = minus ? a - b : a + b;
   const answers = (await page.locator('.race-row .rm b').allTextContents()).map(Number);
-  return { answer: a + b, answers, lane: answers.indexOf(a + b) };
+  return { answer, answers, lane: answers.indexOf(answer) };
 }
 
 /** Steers from lane `from` to lane `to` with the keyboard (arrows or A/D). */
@@ -282,6 +285,115 @@ test('a skipped cutscene stays stopped: no hidden panels dim the scene later', a
     panels: document.querySelectorAll('#cs-dots li.on').length,
   }));
   expect(state).toEqual({ filter: '', panels: 1 });
+  await expect(page.locator('#cutscene')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('subtraction: map chip, minus cards, a right answer, and a count-back hint', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = watchErrors(page);
+  await newGame(page, 'space');
+  const first = page.locator('.wm-stop-btn:not([disabled])').first();
+  await expect(first).toHaveAccessibleName(/^Level 1, Launch Pad\. Minus 1 and 2\. 0 stars/);
+  await expect(first.locator('.chip')).toHaveText('−1 −2');
+
+  // The picker shows and says which operation each adventure practices.
+  await page.locator('#adventure-btn').click();
+  await expect(page.locator('#picker .tile-op')).toHaveCount(12);
+  await expect(page.locator('.adv-pick[value="space"]')).toHaveAccessibleName(/Subtraction/);
+  await expect(page.locator('.adv-pick[value="undersea"]')).toHaveAccessibleName(/Addition/);
+  await expect(page.locator('.adv-pick .tile-op use[href="#icon-ui-minus"]')).toHaveCount(6);
+  await page.keyboard.press('Escape');
+
+  await first.click();
+  await expect(page.locator('#intro-trick-name')).toHaveText('Count back');
+  await page.locator('#intro-start').click();
+  await expect(page.locator('#screen-game')).toBeVisible({ timeout: 20_000 });
+  let fact = await currentFact(page);
+  await expect(page.locator('#op-sym')).toHaveText('−');
+  await expect(page.locator('#live')).toHaveText(`${fact.a} minus ${fact.b}`);
+  expect([1, 2]).toContain(fact.b);
+  await page.keyboard.type(String(fact.answer));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#card')).toHaveClass(cls('correct'));
+
+  fact = await currentFact(page);
+  await page.keyboard.type(String(fact.answer + 1));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#hint')).toBeVisible();
+  await expect(page.locator('#hint-visual')).toHaveAttribute('data-strategy', 'countBack');
+  await expect(page.locator('#live')).toContainText(`${fact.a} minus ${fact.b} is ${fact.answer}. Start at ${fact.a}. Hop back`);
+  expect(errors).toEqual([]);
+});
+
+/** The equation on the vehicle, measured with the longest fact: it stays inside one lane. */
+for (const id of ['speedway', 'river', 'slopes', 'balloon', 'park', 'railway']) {
+  test(`${id}: the longest equation fits on the vehicle's plate`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 768, height: 1024 }); // a tablet in portrait: the narrowest lanes
+    await newGame(page, id);
+    await page.locator('.wm-stop-btn:not([disabled])').first().click();
+    await page.locator('#intro-start').click();
+    await expect(page.locator('#screen-race')).toBeVisible({ timeout: 20_000 });
+    const row = await currentRow(page);
+    expect(row.lane).toBeGreaterThanOrEqual(0);
+    const minus = ['river', 'slopes', 'balloon'].includes(id);
+    expect(await page.locator('.rv-eq').textContent()).toContain(minus ? '−' : '+');
+    if (minus) expect(Math.max(...row.answers)).toBeLessThanOrEqual(10);
+    const fit = await page.evaluate(
+      (text) => {
+        const box = (sel) => /** @type {Element} */ (document.querySelector(sel)).getBoundingClientRect();
+        /** @type {Element} */ (document.querySelector('.rv-eq')).textContent = text;
+        const [plate, eq] = [box('.rv-plate'), box('.rv-eq')];
+        return {
+          plate: plate.width,
+          lane: box('.race-track').width / 3,
+          inside: eq.left >= plate.left && eq.right <= plate.right,
+        };
+      },
+      minus ? '20 − 10' : '10 + 10',
+    );
+    expect(fit.inside).toBe(true);
+    expect(fit.plate).toBeLessThanOrEqual(fit.lane);
+    expect(errors).toEqual([]);
+  });
+}
+
+/** A version 5 record whose last-played adventure (dinosaurs) became subtraction. */
+function v5Record() {
+  const rec = questRecord();
+  const save = /** @type {any} */ (rec.slots[0]);
+  save.adventures.dinosaurs = structuredClone(save.adventures.undersea);
+  save.adventure = 'dinosaurs';
+  return { ...rec, version: 5 };
+}
+
+test('a version 5 save: the reset adventure played last starts with its opening, and addition is kept', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript((rec) => {
+    if (!localStorage.getItem('mathFacts.v1')) localStorage.setItem('mathFacts.v1', JSON.stringify(rec));
+  }, v5Record());
+  await page.goto('./');
+  await play(page);
+  await page.locator('#title-load').click();
+  await expect(page.locator('#load-slots .slot-tile.used')).toContainText('Sunny Owl');
+  await page.locator('#load-slots .slot-pick[data-slot="0"]').click();
+  await expect(page.locator('#cutscene')).toBeVisible();
+  await page.locator('#cs-skip').click();
+  await expect(page.locator('#cutscene')).toBeHidden();
+  await expect(page.locator('.wm-stop-btn:not([disabled])')).toHaveCount(1);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mathFacts.v1') ?? '{}'));
+  expect(saved.version).toBe(6);
+  expect(saved.slots[0].adventures.undersea.levels.add2.stars).toBe(2);
+  expect(saved.slots[0].adventures.dinosaurs.levels).toEqual({});
+
+  // The upgrade ran once: the opening doesn't play again.
+  await page.reload();
+  await play(page);
+  await page.locator('#title-load').click();
+  await page.locator('#load-slots .slot-pick[data-slot="0"]').click();
+  await expect(page.locator('#screen-map')).toBeVisible();
   await expect(page.locator('#cutscene')).toBeHidden();
   expect(errors).toEqual([]);
 });

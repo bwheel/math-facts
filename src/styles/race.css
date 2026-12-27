@@ -276,7 +276,8 @@
   border-radius: 16px;
   background: #fff;
   color: var(--ink);
-  font-size: clamp(1.8rem, 6vh, 3.2rem);
+  /* The longest equation (20 − 10) stays inside its lane, a third of the track. */
+  font-size: min(clamp(1.8rem, 6vh, 3.2rem), calc(var(--track-w) * 0.073));
   font-weight: 900;
   line-height: 1.1;
   white-space: nowrap;

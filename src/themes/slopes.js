@@ -145,6 +145,7 @@ function sceneRider(i) {
 
 export default {
   id: 'slopes',
+  op: 'sub',
   kind: 'racing',
   name: 'Snowy Slopes',
   tagline: 'Snowy Downhill Race',

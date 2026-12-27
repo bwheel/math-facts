@@ -10,7 +10,7 @@
 import { icons, stopIcon, trophyHTML } from './art.js';
 import { sfx } from '../audio/audio.js';
 import { LEVELS } from '../game/levels.js';
-import { QUESTS, branchIndex, getStop } from '../game/quests.js';
+import { QUESTS, branchIndex, getRound, getStop } from '../game/quests.js';
 import { TROPHY_NAMES } from '../game/race.js';
 import { isPassed } from '../game/storage.js';
 import { propSVG } from '../themes/scene.js';
@@ -336,7 +336,7 @@ export function createWorldMap(viewport, { onPlay, onRewatch, reduced }) {
   function stopEl(id, { locked, next, current }) {
     const { adv } = ctx;
     const map = ctx.theme.map;
-    const stop = getStop(id);
+    const stop = getRound(ctx.theme.op, id);
     const [x, y] = stopPos(map, id);
     const passed = isPassed(adv, stop);
     // A racing adventure shows the stop's best trophy where a story adventure shows stars.
