@@ -50,6 +50,8 @@ adventures or 252 stops are mentioned.
 - Bonus quests are races and hurry-up games, which suits their timed rounds.
 - Rivals are friends. They cheer, wave and say kind things when they pass the
   player or are passed. Nobody crashes, and nobody is mean about winning.
+- Story text never names the operation or a trick, so it reads well whichever
+  facts the adventure practices. The strategy lines teach the math.
 - A race the player doesn't win is still part of the story: 2nd and 3rd place
   are never treated as bad.
 
@@ -68,6 +70,9 @@ the quest loops `quest1s1`…`quest4s3` (quest, stop) and the cutscene moods
 is `TITLE_MUSIC` in `src/audio/music.js`, with its own `files: { title }`.
 
 ## The twelve adventures
+
+Which adventures are addition and which are subtraction is in
+[SPEC.md](SPEC.md#operations).
 
 ### Story adventures (flash cards)
 

@@ -2,6 +2,16 @@
 
 How the game changed between versions. The current design is in [SPEC.md](SPEC.md).
 
+## v4 to v5: subtraction
+
+| Area | v4 | v5 |
+|------|----|----|
+| Math | Addition in every adventure | **Six addition and six subtraction adventures**, three of each kind (see [Operations](SPEC.md#operations)) |
+| Levels | One set of nine | Nine for each operation. Subtraction has eight tricks of its own (see [Subtraction levels](SPEC.md#subtraction-levels)) |
+| Races | Wrong answers from 2 to 20 | From 1 to 10 in subtraction |
+| Picker | No sign of the math | A plus or minus badge on every tile |
+| Saving | Record version 5 | **Record version 6** resets the six adventures that became subtraction (see [Saving](SPEC.md#saving)) |
+
 ## v3 to v4: racing adventures
 
 v4 adds a second way to play. Everything from v3 stays the same for the six story adventures.
