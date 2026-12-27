@@ -29,9 +29,9 @@ import {
   sentenceCount,
   wordCount,
 } from '../src/game/pacing.js';
-import { LEVELS } from '../src/game/levels.js';
+import { LEVELS, LEVEL_GROUPS, levelsFor } from '../src/game/levels.js';
 import { QUESTS, QUEST_SECONDS } from '../src/game/quests.js';
-import { STRATEGY_IDS, TEMPLATE_KEYS, introKey, levelStrategy } from '../src/game/strategies.js';
+import { STRATEGY_IDS, TEMPLATE_KEYS, introKey, isPickTrick, levelStrategy } from '../src/game/strategies.js';
 import { beatFor, storyIds } from '../src/story/story-kit.js';
 import { THEMES } from '../src/themes/index.js';
 import { checkIcon, iconPath, isIconName } from './icons.mjs';
@@ -74,7 +74,7 @@ const ALL_LEVEL_KEYS = [...new Set([...LEVEL_KEYS, ...RACE_LEVEL_KEYS])];
 
 /** Quest 4's stop intros may name the fact set that was drawn. */
 const SET_PLACEHOLDER = '{set}';
-const RANDOM_QUEST = QUESTS.find((q) => !q.set)?.num;
+const RANDOM_QUEST = QUESTS.find((q) => q.random)?.num;
 
 function sceneId(heading) {
   const h = heading.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -448,6 +448,7 @@ export function parseStrategies(text, file) {
       cur[m[1]] = m[2].trim();
     });
 
+  const allLevels = Object.keys(LEVEL_GROUPS).flatMap(levelsFor);
   for (const id of STRATEGY_IDS) {
     const s = out[id];
     if (!s) {
@@ -455,8 +456,8 @@ export function parseStrategies(text, file) {
       continue;
     }
     // The intro line(s) the levels that teach this trick use.
-    const intros = [...new Set(LEVELS.filter((l) => levelStrategy(l) === id).map(introKey))];
-    const need = ['name', ...intros, ...(id === 'pickTrick' ? [] : ['card']), ...Object.keys(TEMPLATE_KEYS[id])];
+    const intros = [...new Set(allLevels.filter((l) => levelStrategy(l) === id).map(introKey))];
+    const need = ['name', ...intros, ...(isPickTrick(id) ? [] : ['card']), ...Object.keys(TEMPLATE_KEYS[id])];
     for (const key of need) if (!s[key]) errors.push(`${file}: "${id}" needs a "${key}:" line`);
     for (const [key, value] of Object.entries(s)) {
       if (!need.includes(key)) errors.push(`${file}: "${id}" has an unknown key "${key}"`);

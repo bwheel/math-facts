@@ -268,6 +268,7 @@ function dinoWorld() {
 
 export default {
   id: 'dinosaurs',
+  op: 'sub',
   name: 'Dinosaurs',
   tagline: 'Dino Flash Cards',
   themeColor: '#d8623a',

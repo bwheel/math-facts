@@ -444,7 +444,7 @@ Every level and quest stop in a racing adventure is a **race**. It is a vertical
 ### The race screen
 
 - **The road** fills the screen and scrolls down to show forward motion. It has **3 lanes** of equal width, with scenery along both sides (cactus, riverbanks, pine trees and so on).
-- **The vehicle** sits in one lane near the bottom. The **equation** for the current row is written large on it, e.g. `7 + 8` or `15 − 8`, in the same big font as a flash card. It must be easy to read at a glance on a tablet.
+- **The vehicle** sits in one lane near the bottom. The **equation** for the current row is written large on it, e.g. `7 + 8` or `15 − 8`, in the same big font as a flash card. It must be easy to read at a glance on a tablet. The longest equations, `10 + 10` and `20 − 10`, still fit inside one lane.
 - **The answer row:** three answer markers come down the road together, one in each lane, each showing one number. One of them is the correct answer.
 - **Rivals** race in the lanes beside and ahead of the player (see [Place and rivals](#place-and-rivals)). They never block an answer marker and never overlap the vehicle's equation.
 - **The place badge** (e.g. "1st") and a **speedometer** sit in a top corner. The rows-left count (e.g. "Row 7 of 20") sits next to them.

@@ -6,6 +6,8 @@
 //
 // An adventure module's default export:
 //   id, name, tagline, themeColor (browser bar)
+//   op           what it practices, first level to last bonus stop: 'add' or
+//                'sub' (src/game/facts.js; which is which is in docs/SPEC.md)
 //   goWord       last word of the "Ready… Set…" countdown
 //   keepGoing    encouragement on the results screen after a missed pass
 //   stops        9 × { name, icon }, one per level on the map; icon names
@@ -72,14 +74,14 @@ export const THEME_IDS = THEMES.map((t) => t.id);
 export const RACING_IDS = RACING_THEMES.map((t) => t.id);
 
 /** Whether an adventure's levels are races. */
-export const isRacing = (theme) => theme?.kind === 'racing';
+export const isRacing = (/** @type {any} */ theme) => theme?.kind === 'racing';
 export const DEFAULT_THEME_ID = 'undersea';
 
 export function getTheme(id) {
   return THEMES.find((t) => t.id === id) ?? THEMES.find((t) => t.id === DEFAULT_THEME_ID);
 }
 
-/** The map stop for a level. Later operations reuse the same nine stops. */
+/** The map stop for a level. */
 export function stopFor(theme, level) {
   return theme.stops[(level.num - 1) % theme.stops.length];
 }

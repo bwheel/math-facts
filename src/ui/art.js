@@ -49,6 +49,7 @@ export const icons = {
   trash: icon('ui/trash'),
   back: icon('ui/back'),
   plus: icon('ui/plus'),
+  minus: icon('ui/minus'),
   fullscreen: icon('ui/fullscreen'),
   fullscreenOff: icon('ui/fullscreen-off'),
   quit: icon('ui/quit'),

@@ -4,9 +4,8 @@
 // in miss hints.
 
 import { sfx } from '../audio/audio.js';
-import { TRICKS, TRICK_ICONS, hintPlan } from '../game/strategies.js';
+import { PICK_TRICK, TRICKS, TRICK_ICONS, hintPlan } from '../game/strategies.js';
 import { icon } from './art.js';
-import { makeAdditionFact } from '../game/facts.js';
 
 const SHAPES = {
   bubble: '<circle cx="12" cy="12" r="10" fill="var(--cc)"/><circle cx="8.5" cy="8" r="3" fill="#fff" opacity=".7"/>',
@@ -77,10 +76,11 @@ const ans = (n) => `<b class="vis-ans">${n}</b>`;
 // ---------------------------------------------------------------- step builders
 // Each returns a list of steps: { run(instant), wait }.
 
-function countOnSteps(root, plan, theme) {
-  const { big, sum, small } = plan;
-  const lo = Math.max(0, big - 2);
-  const hi = Math.min(20, sum + 1);
+/**
+ * A number line from lo to hi with a marker on it.
+ * @returns {{ board: HTMLElement, ticks: HTMLElement[], marker: HTMLElement, moveTo: (n: number, move: 'land' | 'hop', instant?: boolean) => void }}
+ */
+function numberLine(theme, lo, hi) {
   const line = div('nl');
   const ticks = [];
   for (let n = lo; n <= hi; n++) {
@@ -93,12 +93,20 @@ function countOnSteps(root, plan, theme) {
   marker.append(counter(theme, 1));
   const board = div('vis-board vis-nl');
   board.append(line, marker);
-  const moveTo = (n, instant) => {
+  const moveTo = (n, move, instant = false) => {
+    marker.style.opacity = '1';
     const t = ticks[n - lo];
     marker.style.left = `${t.offsetLeft + t.offsetWidth / 2}px`;
     ticks.forEach((x) => x.classList.toggle('on', Number(x.dataset.n) === n));
-    if (!instant) animateIn(marker, n === big ? 'land' : 'hop', false);
+    marker.classList.remove('land', 'hop');
+    animateIn(marker, move, instant);
   };
+  return { board, ticks, marker, moveTo };
+}
+
+function countOnSteps(root, plan, theme) {
+  const { big, sum, small } = plan;
+  const { board, marker, moveTo } = numberLine(theme, Math.max(0, big - 2), Math.min(20, sum + 1));
   const steps = [
     {
       run() {
@@ -110,8 +118,7 @@ function countOnSteps(root, plan, theme) {
     },
     {
       run(instant) {
-        marker.style.opacity = '1';
-        moveTo(big, instant);
+        moveTo(big, 'land', instant);
         if (!instant) sfx.drop(0);
       },
       wait: 900,
@@ -120,7 +127,7 @@ function countOnSteps(root, plan, theme) {
   for (let h = 1; h <= small; h++) {
     steps.push({
       run(instant) {
-        moveTo(big + h, instant);
+        moveTo(big + h, 'hop', instant);
         if (!instant) sfx.hop(h);
       },
       wait: 800,
@@ -311,10 +318,273 @@ function makeTenSteps(root, plan, theme) {
   return steps;
 }
 
-function trickCardSteps(root, text) {
+// Subtraction.
+
+/** The problem, e.g. "15 − 8 = ", with what follows it. */
+const minus = (plan, after) => `${plan.a} − ${plan.b} = ${after}`;
+
+/** The first step of a subtraction visual: the starting number is on the board. */
+function startStep(root, board, plan, wait = 900) {
+  return {
+    run(instant) {
+      root.append(board);
+      equation(root, minus(plan, '?'));
+      if (!instant) sfx.drop(1);
+    },
+    wait,
+  };
+}
+const answerStep = (root, plan) => ({ run: () => equation(root, minus(plan, ans(plan.answer))), wait: 900 });
+
+/** Puts n counters in a frame. */
+function fill(frame, n, theme, color) {
+  for (let i = 0; i < n; i++) cells(frame)[i].append(counter(theme, color));
+}
+
+/** The last counter in a frame floats away. Its cell counts as empty right away. */
+function takeOne(frame, instant) {
+  const c = /** @type {HTMLElement} */ (
+    filled(frame)
+      .map((cell) => cell.firstChild)
+      .filter((x) => !(/** @type {HTMLElement} */ (x).classList.contains('float-away')))
+      .pop()
+  );
+  if (instant) {
+    c.remove();
+    return;
+  }
+  c.classList.add('float-away');
+  setTimeout(() => c.remove(), 700);
+}
+
+/** Slides a row or a whole frame off the board. It keeps its room, so nothing else jumps. */
+function slideOff(el, instant) {
+  el.classList.add('gone');
+  animateIn(el, 'slide-off', instant);
+}
+
+function countBackSteps(root, plan, theme) {
+  const { a, answer, hops } = plan;
+  const { board, marker, moveTo } = numberLine(theme, Math.max(0, answer - 1), Math.min(20, a + 1));
+  marker.style.opacity = '0';
+  const steps = [
+    { ...startStep(root, board, plan, 300) },
+    {
+      run(instant) {
+        moveTo(a, 'land', instant);
+        if (!instant) sfx.drop(0);
+      },
+      wait: 900,
+    },
+  ];
+  for (let h = 1; h <= hops; h++) {
+    steps.push({
+      run(instant) {
+        moveTo(a - h, 'hop', instant);
+        if (!instant) sfx.hop(hops - h);
+      },
+      wait: 800,
+    });
+  }
+  return [...steps, answerStep(root, plan)];
+}
+
+function countUpSteps(root, plan, theme) {
+  const { a, b, hops } = plan;
+  const lo = Math.max(0, b - 1);
+  const { board, ticks, marker, moveTo } = numberLine(theme, lo, Math.min(20, a + 1));
+  marker.style.opacity = '0';
+  for (const n of [a, b]) ticks[n - lo].classList.add('mark');
+  const steps = [
+    startStep(root, board, plan, 800),
+    {
+      run(instant) {
+        moveTo(b, 'land', instant);
+        if (!instant) sfx.drop(0);
+      },
+      wait: 900,
+    },
+  ];
+  for (let h = 1; h <= hops; h++) {
+    steps.push({
+      run(instant) {
+        moveTo(b + h, 'hop', instant);
+        // The hops are the answer, so they are counted there.
+        equation(root, minus(plan, `<span class="vis-count">${h}</span>`));
+        if (!instant) sfx.hop(h);
+      },
+      wait: 800,
+    });
+  }
+  return [...steps, answerStep(root, plan)];
+}
+
+/** Twin rows (and one extra when the numbers are near twins). The row taken away slides off. */
+function thinkDoublesSteps(root, plan, theme) {
+  const { a, b, answer } = plan;
+  const n = Math.min(b, answer);
+  const board = div('vis-board vis-twins');
+  const row1 = div('twin-row');
+  const row2 = div('twin-row');
+  for (let i = 0; i < n; i++) {
+    row1.append(counter(theme, 1));
+    row2.append(counter(theme, 2));
+  }
+  board.append(row1, row2);
+  const steps = [
+    {
+      run(instant) {
+        root.append(board);
+        animateIn(row1, 'slide-l', instant);
+        animateIn(row2, 'slide-r', instant);
+        equation(root, `${n} + ${n} = ${n * 2}`);
+        if (!instant) sfx.drop(1);
+      },
+      wait: 1000,
+    },
+  ];
+  if (b !== answer) {
+    steps.push({
+      run(instant) {
+        const extra = counter(theme, 2);
+        extra.classList.add('extra');
+        extra.dataset.plus = '+1';
+        row2.append(extra);
+        animateIn(extra, 'pop', instant);
+        equation(root, `${n} + ${n} + 1 = ${a}`);
+        if (!instant) sfx.fill();
+      },
+      wait: 1000,
+    });
+  }
+  steps.push({ run: () => equation(root, minus(plan, '?')), wait: 700 });
+  steps.push({
+    run(instant) {
+      slideOff(b > answer ? row2 : row1, instant);
+      if (!instant) sfx.hop(0);
+    },
+    wait: 900,
+  });
+  return [...steps, answerStep(root, plan)];
+}
+
+function frameTakeAwaySteps(root, plan, theme) {
+  const { a, b, answer } = plan;
+  const f = tenFrame();
+  const board = div('vis-board');
+  board.append(f);
+  fill(f, a, theme, 1);
+  const steps = [startStep(root, board, plan)];
+  for (let i = 0; i < b; i++) {
+    steps.push({
+      run(instant) {
+        takeOne(f, instant);
+        if (!instant) sfx.hop(b - i);
+      },
+      wait: i === b - 1 ? 800 : 300,
+    });
+  }
+  for (let i = 0; i < answer; i++) {
+    steps.push({
+      run(instant) {
+        animateIn(cells(f)[i].firstChild, 'pop', instant);
+        equation(root, minus(plan, `<span class="vis-count">${i + 1}</span>`));
+        if (!instant) sfx.drop(i);
+      },
+      wait: 260,
+    });
+  }
+  return [...steps, answerStep(root, plan)];
+}
+
+/** A full ten next to the ones that make a number from 10 to 20. */
+function tenAndOnes(plan, theme) {
+  const board = div('vis-board vis-frames');
+  const ten = tenFrame();
+  const ones = tenFrame();
+  fill(ten, 10, theme, 1);
+  fill(ones, plan.a - 10, theme, 2);
+  board.append(ten, ones);
+  return { board, ten, ones };
+}
+
+function tensAndOnesSteps(root, plan, theme) {
+  const { board, ten, ones } = tenAndOnes(plan, theme);
+  return [
+    startStep(root, board, plan),
+    { run: () => equation(root, `${plan.a} = 10 + ${plan.ones}`), wait: 1000 },
+    {
+      run(instant) {
+        slideOff(plan.variant === 'hintTen' ? ten : ones, instant);
+        equation(root, minus(plan, '?'));
+        if (!instant) sfx.hop(0);
+      },
+      wait: 900,
+    },
+    answerStep(root, plan),
+  ];
+}
+
+function takeTenSteps(root, plan, theme) {
+  const { board, ten, ones } = tenAndOnes(plan, theme);
+  return [
+    startStep(root, board, plan),
+    {
+      run(instant) {
+        slideOff(ten, instant);
+        equation(root, `${plan.a} − 10 = ${plan.less}`);
+        if (!instant) sfx.hop(0);
+      },
+      wait: 1200,
+    },
+    {
+      run(instant) {
+        const c = counter(theme, 1);
+        empty(ones)[0].append(c);
+        animateIn(c, 'float-back', instant);
+        equation(root, `${plan.less} + 1 = ${ans(plan.answer)}`);
+        if (!instant) sfx.fill();
+      },
+      wait: 1200,
+    },
+    answerStep(root, plan),
+  ];
+}
+
+function stopAtTenSteps(root, plan, theme) {
+  const { board, ten, ones } = tenAndOnes(plan, theme);
+  const steps = [startStep(root, board, plan)];
+  const leave = (frame, n) => {
+    for (let i = 0; i < n; i++) {
+      steps.push({
+        run(instant) {
+          takeOne(frame, instant);
+          if (!instant) sfx.hop(n - i);
+        },
+        wait: i === n - 1 ? 700 : 300,
+      });
+    }
+  };
+  leave(ones, plan.ones);
+  steps.push({
+    run(instant) {
+      equation(root, `${plan.a} − ${plan.ones} = 10 <span class="vis-stop">Stop at 10!</span>`);
+      animateIn(ten, 'full', instant);
+      if (!instant) sfx.fill();
+    },
+    wait: 1200,
+  });
+  steps.push({ run: () => equation(root, `10 − ${plan.rest} = ?`), wait: 500 });
+  leave(ten, plan.rest);
+  steps.push({ run: () => equation(root, `10 − ${plan.rest} = ${ans(plan.answer)}`), wait: 900 });
+  return [...steps, answerStep(root, plan)];
+}
+
+/** Every trick of one operation. */
+function trickCardSteps(root, tricks, text) {
   const board = div('vis-board vis-cards');
   const steps = [{ run: () => root.append(board), wait: 100 }];
-  TRICKS.forEach((id, k) => {
+  tricks.forEach((id, k) => {
     steps.push({
       run(instant) {
         board.innerHTML = '';
@@ -333,10 +603,12 @@ function trickCardSteps(root, text) {
   });
   steps.push({
     run() {
-      board.innerHTML = TRICKS.map(
-        (id) =>
-          `<span class="trick-mini" title="${text[id]?.name ?? id}"><span aria-hidden="true">${icon(`strategies/${TRICK_ICONS[id]}`, 'ic-color')}</span><b>${text[id]?.name ?? id}</b></span>`,
-      ).join('');
+      board.innerHTML = tricks
+        .map(
+          (id) =>
+            `<span class="trick-mini" title="${text[id]?.name ?? id}"><span aria-hidden="true">${icon(`strategies/${TRICK_ICONS[id]}`, 'ic-color')}</span><b>${text[id]?.name ?? id}</b></span>`,
+        )
+        .join('');
       board.classList.add('all');
     },
     wait: 600,
@@ -352,6 +624,14 @@ const BUILDERS = {
   addTen: addTenSteps, // a full ten slides in
   addNine: addTenSteps, // a full ten slides in, then one floats away
   makeTen: makeTenSteps,
+  countBack: countBackSteps,
+  countUp: countUpSteps,
+  thinkDoubles: thinkDoublesSteps, // twins, and one slides off
+  thinkDoublesPlusOne: thinkDoublesSteps, // twins and one more
+  frameTakeAway: frameTakeAwaySteps,
+  tensAndOnes: tensAndOnesSteps,
+  takeTen: takeTenSteps,
+  stopAtTen: stopAtTenSteps,
 };
 
 // ---------------------------------------------------------------- runner
@@ -413,7 +693,7 @@ function run(steps, { speed = 1 } = {}) {
 }
 
 /**
- * The intro demo: each { strategy, examples } in turn (introDemo in
+ * The intro demo: each { strategy, facts } in turn (introDemo in
  * strategies.js), e.g. a level's strategy on its example facts, or both of a
  * bonus quest's strategies. root is emptied first.
  * Returns { done, finish(), cancel(), pause(), resume() }.
@@ -421,7 +701,7 @@ function run(steps, { speed = 1 } = {}) {
 export function playIntroVisual(root, parts, { theme, text }) {
   root.innerHTML = '';
   const steps = [];
-  parts.forEach(({ strategy, examples = [] }, p) => {
+  parts.forEach(({ strategy, facts }, p) => {
     const clear = (k) =>
       steps.push({
         run: () => {
@@ -430,13 +710,14 @@ export function playIntroVisual(root, parts, { theme, text }) {
         },
         wait: k === 0 && p === 0 ? 0 : 50,
       });
-    if (strategy === 'pickTrick') {
+    const op = Object.keys(PICK_TRICK).find((o) => PICK_TRICK[o] === strategy);
+    if (op) {
       clear(0);
-      steps.push(...trickCardSteps(root, text));
+      steps.push(...trickCardSteps(root, TRICKS[op], text));
       return;
     }
-    examples.forEach(([a, b], k) => {
-      const plan = hintPlan(makeAdditionFact(a, b), strategy);
+    facts.forEach((fact, k) => {
+      const plan = hintPlan(fact, strategy);
       clear(k);
       steps.push(...BUILDERS[strategy](root, plan, theme));
     });

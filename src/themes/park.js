@@ -148,6 +148,7 @@ function sceneRider(i) {
 
 export default {
   id: 'park',
+  op: 'add',
   kind: 'racing',
   name: 'Park Ride',
   tagline: 'City Park Bike Race',

@@ -264,6 +264,7 @@ function jungleWorld() {
 
 export default {
   id: 'jungle',
+  op: 'sub',
   name: 'Jungle Safari',
   tagline: 'Jungle Flash Cards',
   themeColor: '#2b7d45',

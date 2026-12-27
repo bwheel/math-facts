@@ -243,6 +243,7 @@ function rainbowWorld() {
 
 export default {
   id: 'rainbow',
+  op: 'add',
   name: 'Magic Rainbow',
   tagline: 'Rainbow Flash Cards',
   themeColor: '#7b5bd6',

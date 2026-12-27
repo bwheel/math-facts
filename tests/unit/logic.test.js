@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 
-import { additionFacts, allFacts, factsFor } from '../../src/game/facts.js';
-import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, STORY_SLOW_MS, nextLevel, slowAfterMs, starsFor } from '../../src/game/levels.js';
+import { additionFacts, allFacts, factSpeech, factText, factsFor, makeAdditionFact as fact, subtractionFacts } from '../../src/game/facts.js';
+import { CARDS_PER_ROUND, LEVELS, PASS_CORRECT, STORY_SLOW_MS, levelsFor, nextLevel, slowAfterMs, starsFor } from '../../src/game/levels.js';
 import { SOUND_FLAVORS } from '../../src/audio/audio.js';
 import { SHARED_PHRASES, createPhrasePicker, phrasesFor } from '../../src/story/phrases.js';
 import { applyResult, buildDeck, isBetter, summarize } from '../../src/game/round.js';
@@ -26,7 +26,19 @@ import {
   saveRecord,
   stopsPassed,
 } from '../../src/game/storage.js';
-import { QUESTS, QUEST_SECONDS, QUEST_STOPS, drawRandomLevel, getStop, nextQuestStop, questOpenedBy, questRound, stopsOf } from '../../src/game/quests.js';
+import {
+  QUESTS,
+  QUEST_GROUPS,
+  QUEST_SECONDS,
+  QUEST_STOPS,
+  drawRandomLevel,
+  getRound,
+  getStop,
+  nextQuestStop,
+  questOpenedBy,
+  questRound,
+  stopsOf,
+} from '../../src/game/quests.js';
 import { PRESETS, SLOT_COUNT, getPreset, takenPresets } from '../../src/game/saves.js';
 import { hintStrategy, introDemo } from '../../src/game/strategies.js';
 import { AVATAR_IDS } from '../../src/ui/avatars.js';
@@ -65,10 +77,12 @@ test('order matters: 3+5 and 5+3 are distinct facts', () => {
   assert.ok(keys.includes('3+5') && keys.includes('5+3'));
 });
 
-const keysOf = (set) => factsFor('add', set).map((f) => f.key);
+const keysOf = (set, op = 'add') => factsFor(op, set).map((f) => f.key);
+const ADD = levelsFor('add');
+const SUB = levelsFor('sub');
 
-test('fact sets match the spec', () => {
-  const sizes = Object.fromEntries(LEVELS.map((l) => [l.set, keysOf(l.set).length]));
+test('addition fact sets match the spec', () => {
+  const sizes = Object.fromEntries(ADD.map((l) => [l.set, keysOf(l.set).length]));
   assert.deepEqual(sizes, {
     plus1: 19,
     plus2: 19,
@@ -102,17 +116,84 @@ test('fact sets match the spec', () => {
   assert.throws(() => factsFor('add', 'nope'));
 });
 
+test('subtraction facts are the addition facts turned around: 100 facts, no zeros, answers 1–10', () => {
+  const f = subtractionFacts();
+  assert.equal(new Set(f.map((x) => x.key)).size, 100);
+  assert.ok(f.every((x) => x.a - x.b === x.answer && x.answer >= 1 && x.answer <= 10 && x.b >= 1 && x.b <= 10));
+  assert.equal(Math.min(...f.map((x) => x.a)), 2);
+  assert.equal(Math.max(...f.map((x) => x.a)), 20);
+  const sums = new Set(additionFacts().map((x) => `${x.answer}-${x.b}`));
+  assert.ok(f.every((x) => sums.has(x.key)));
+  const fifteen = f.find((x) => x.key === '15-8');
+  assert.equal(factText(fifteen), '15 − 8', 'a true minus sign, not a hyphen');
+  assert.equal(factSpeech(fifteen), '15 minus 8');
+  assert.ok(f.some((x) => x.key === '8-3') && f.some((x) => x.key === '8-5'), 'order matters');
+});
+
+test('subtraction fact sets match the spec', () => {
+  assert.deepEqual(
+    SUB.map((l) => [l.num, l.set, l.name, l.chip, keysOf(l.set, 'sub').length]),
+    [
+      [1, 'minus1or2', 'Minus 1 and 2', '−1 −2', 20],
+      [2, 'close', 'Close Numbers', 'Close', 20],
+      [3, 'halves', 'Halves', 'Halves', 10],
+      [4, 'nearDoubles', 'Near Doubles', 'Near Doubles', 18],
+      [5, 'from10', 'From 10 or Less', '≤ 10', 45],
+      [6, 'tens', 'Tens', 'Tens', 19],
+      [7, 'minus9', 'Minus 9', '−9', 10],
+      [8, 'backThrough10', 'Back Through Ten', '> 10', 55],
+      [9, 'all', 'All Mixed', 'All', 100],
+    ],
+  );
+  const examples = {
+    minus1or2: ['7-1', '9-2', '12-2'],
+    close: ['9-8', '11-9', '6-4'],
+    halves: ['6-3', '12-6', '18-9'],
+    nearDoubles: ['13-6', '13-7', '9-4'],
+    from10: ['8-3', '10-6', '5-4'],
+    tens: ['14-10', '14-4', '20-10'],
+    minus9: ['15-9', '12-9', '18-9'],
+    backThrough10: ['13-5', '15-8', '12-4', '18-9'],
+  };
+  for (const [set, keys] of Object.entries(examples)) for (const k of keys) assert.ok(keysOf(set, 'sub').includes(k), `${set} ${k}`);
+  assert.deepEqual(
+    QUEST_GROUPS.sub.map((q) => [q.chip, q.set && keysOf(q.set, 'sub').length]),
+    [
+      ['−1 −2 & Close', 36],
+      ['Halves & Near', 28],
+      ['Tens & −9', 28],
+      ['Random', null],
+    ],
+  );
+  // Each joined quest set is exactly its two level sets together.
+  for (const [set, a, b] of [
+    ['minus1or2orClose', 'minus1or2', 'close'],
+    ['halvesAll', 'halves', 'nearDoubles'],
+    ['tensOr9', 'tens', 'minus9'],
+  ]) {
+    assert.deepEqual(keysOf(set, 'sub').sort(), [...new Set([...keysOf(a, 'sub'), ...keysOf(b, 'sub')])].sort(), set);
+  }
+});
+
+test('six adventures practice each operation, three story and three racing', () => {
+  const ids = (list, op) => list.filter((t) => t.op === op).map((t) => t.id);
+  assert.deepEqual(ids(STORY_THEMES, 'add'), ['undersea', 'rainbow', 'construction']);
+  assert.deepEqual(ids(STORY_THEMES, 'sub'), ['space', 'dinosaurs', 'jungle']);
+  assert.deepEqual(ids(RACING_THEMES, 'add'), ['speedway', 'park', 'railway']);
+  assert.deepEqual(ids(RACING_THEMES, 'sub'), ['river', 'slopes', 'balloon']);
+});
+
 test('nine untimed story levels, one strategy each', () => {
   assert.deepEqual(
-    LEVELS.map((l) => l.set),
+    ADD.map((l) => l.set),
     ['plus1', 'plus2', 'doubles', 'doublesPlus1', 'sumsTo10', 'plus10', 'plus9', 'bridge10', 'all'],
   );
   assert.deepEqual(
-    LEVELS.map((l) => l.chip),
+    ADD.map((l) => l.chip),
     ['+1', '+2', 'Doubles', 'Doubles +1', '≤ 10', '+10', '+9', '> 10', 'All'],
   );
   assert.ok(
-    LEVELS.every((l) => l.name),
+    [...ADD, ...SUB].every((l) => l.name),
     'every level has a name',
   );
   assert.ok(LEVELS.every((l) => l.kind === 'level' && l.seconds === null));
@@ -130,7 +211,7 @@ test('stars: 18 → 1, 19 → 2, 20 → 3, below 18 → 0', () => {
 });
 
 test("a deck is 20 facts from the level's set; big sets never repeat", () => {
-  for (const lvl of LEVELS) {
+  for (const lvl of [...ADD, ...SUB]) {
     const pool = factsFor(lvl.op, lvl.set);
     const keys = new Set(pool.map((f) => f.key));
     for (let seed = 1; seed <= 30; seed++) {
@@ -151,13 +232,13 @@ test("a deck is 20 facts from the level's set; big sets never repeat", () => {
       }
     }
   }
-  const doubles = LEVELS.find((l) => l.set === 'doubles');
+  const doubles = ADD.find((l) => l.set === 'doubles');
   const deck = buildDeck(doubles, {}, seeded(5));
   for (const f of factsFor('add', 'doubles')) assert.equal(deck.filter((x) => x === f).length, 2, 'in Doubles every fact comes up twice');
 });
 
 test('in a small set, the weights pick which facts come up twice', () => {
-  const plus1 = LEVELS[0];
+  const plus1 = ADD[0];
   const rng = seeded(9);
   let heavy = 0;
   let light = 0;
@@ -205,8 +286,6 @@ test('slow means over 5 seconds on story levels, the last third of the time on b
   assert.equal(updateWeight(1, 'correct', 4500, slowAfterMs(null)), DEFAULT_WEIGHT, '4.5 s on a story level is fine');
   assert.equal(updateWeight(1, 'correct', 2500, slowAfterMs(3)), 1.5, '2.5 s of 3 is slow');
 });
-
-const fact = (a, b) => ({ key: `${a}+${b}`, a, b, answer: a + b, symbol: '+' });
 
 test('summarize counts outcomes and averages correct answers only', () => {
   /** @type {import('../../src/game/round.js').RoundResult[]} */
@@ -289,7 +368,7 @@ test('each save keeps its adventures apart; weights are per save', () => {
 test('a new record has device settings and four empty slots', () => {
   const rec = defaultRecord();
   assert.equal(rec.version, RECORD_VERSION);
-  assert.equal(RECORD_VERSION, 5);
+  assert.equal(RECORD_VERSION, 6);
   assert.deepEqual(rec.settings, { music: true, effects: true, muted: false });
   assert.equal(rec.slots.length, SLOT_COUNT);
   assert.ok(rec.slots.every((s) => s === null));
@@ -372,7 +451,7 @@ test('the record round-trips under the prefixed key and survives bad data', () =
   store.setItem(
     STORAGE_KEY,
     JSON.stringify({
-      version: 4,
+      version: 6,
       settings: { music: 'no', effects: false, muted: 'yes' },
       slots: [
         { avatar: 'dragon', adventures: {} },
@@ -454,11 +533,11 @@ function v3Record(extra = {}) {
   const { branches, icon, lastSet, ...v3adv } = adv;
   return {
     version: 3,
-    adventures: { jungle: v3adv },
+    adventures: { undersea: v3adv, jungle: v3adv },
     weights: { '7+8': 3 },
     muted: true,
     timer: false,
-    adventure: 'jungle',
+    adventure: 'undersea',
     ...extra,
   };
 }
@@ -473,10 +552,10 @@ test('a version 3 record becomes save slot 1, Captain Comet', () => {
   const s = q.slots[0];
   assert.equal(s.name, 'Captain Comet');
   assert.equal(s.avatar, 'comet');
-  assert.equal(s.adventure, 'jungle');
+  assert.equal(s.adventure, 'undersea');
   assert.deepEqual(s.weights, { '7+8': 3 });
   assert.deepEqual(q.slots.slice(1), [null, null, null], 'other slots are empty');
-  const j = s.adventures.jungle;
+  const j = s.adventures.undersea;
   assert.equal(j.levels.add5.stars, 2);
   assert.equal(j.at, 5);
   assert.equal(j.icon, 'add6');
@@ -490,13 +569,56 @@ test('a version 3 record becomes save slot 1, Captain Comet', () => {
     [true, true, false, false],
     'branches appear without the travel animation',
   );
-  assert.deepEqual(s.adventures.undersea, defaultAdventure());
+  assert.deepEqual(s.adventures.jungle, defaultAdventure(), 'a subtraction adventure starts over');
 });
 
 test('a version 3 record whose picker was never used goes to Undersea', () => {
   const store = memoryStorage();
   store.setItem(STORAGE_KEY, JSON.stringify(v3Record({ adventure: null })));
   assert.equal(loadRecord(store).slots[0].adventure, DEFAULT_THEME_ID);
+});
+
+test('a version 5 record starts the six subtraction adventures over, once, in every slot', () => {
+  const store = memoryStorage();
+  const played = (racing) => ({
+    ...defaultAdventure(),
+    unlocked: ['add1', 'add2', 'add3', 'q1s1'],
+    levels: Object.fromEntries(['add1', 'add2'].map((id) => [id, racing ? { trophy: 'gold', misses: 0, plays: 2 } : { stars: 3, best: null, plays: 2 }])),
+    seen: ['opening', 'after1', 'after2'],
+    openingSeen: true,
+    at: 2,
+    icon: 'add3',
+    branches: [{ shown: true, at: 0 }, ...defaultAdventure().branches.slice(1)],
+  });
+  const slot = (preset, last) => {
+    const save = newSave(preset, last, 1000);
+    for (const id of THEME_IDS) save.adventures[id] = played(RACING_IDS.includes(id));
+    save.weights = { '7+8': 3 };
+    save.played = 2000;
+    return save;
+  };
+  const settings = { music: false, effects: true, muted: true };
+  const before = { version: 5, settings, slots: [slot('fox', 'dinosaurs'), null, slot('owl', 'speedway'), null] };
+  store.setItem(STORAGE_KEY, JSON.stringify(before));
+
+  const rec = loadRecord(store);
+  assert.equal(rec.version, 6);
+  assert.deepEqual(rec.settings, settings);
+  assert.deepEqual([rec.slots[1], rec.slots[3]], [null, null]);
+  for (const i of [0, 2]) {
+    const { adventures, ...rest } = rec.slots[i];
+    const { adventures: old, ...oldRest } = before.slots[i];
+    assert.deepEqual(rest, oldRest, 'name, avatar, dates, weights and the adventure played last are kept');
+    for (const t of THEMES) assert.deepEqual(adventures[t.id], t.op === 'sub' ? defaultAdventure() : old[t.id], t.id);
+    assert.equal(savePercent(rec.slots[i]), 5, '12 of 252 stops, down from 24');
+  }
+  assert.equal(rec.slots[0].adventures[rec.slots[0].adventure].openingSeen, false, 'so its opening plays first');
+
+  // Only once: progress made after the upgrade stays.
+  rec.slots[0].adventures.dinosaurs = played(false);
+  rec.slots[0].weights['15-8'] = 3;
+  saveRecord(rec, store);
+  assert.deepEqual(loadRecord(store), rec);
 });
 
 function v2Record(extra = {}) {
@@ -512,7 +634,7 @@ function v2Record(extra = {}) {
     weights: { '7+8': 3 },
     muted: true,
     timer: false,
-    theme: 'dinosaurs',
+    theme: 'rainbow',
     ...extra,
   };
 }
@@ -523,7 +645,7 @@ test('version 2 records move into the adventure that was picked, split into the 
   const q = loadRecord(store);
   assert.equal(q.version, RECORD_VERSION);
   const s = q.slots[0];
-  const d = s.adventures.dinosaurs;
+  const d = s.adventures.rainbow;
   // Old 1 (Plus 1 and Plus 2) → 1, 2. Old 2 (Sums to 10) → 5.
   // Old 3 (Doubles and Near Doubles) → 3, 4. Old 4 (Plus 9 and Plus 10, not passed) → 6, 7.
   assert.equal(d.levels.add1.stars, 3);
@@ -547,7 +669,16 @@ test('version 2 records move into the adventure that was picked, split into the 
   assert.deepEqual(s.adventures.undersea, defaultAdventure(), 'other adventures start fresh');
   assert.deepEqual(s.weights, { '7+8': 3 });
   assert.equal(q.settings.muted, true);
+  assert.equal(s.adventure, 'rainbow');
+});
+
+test('a version 2 record that lands in a subtraction adventure is cleared by the last step', () => {
+  const store = memoryStorage();
+  store.setItem(STORAGE_KEY, JSON.stringify(v2Record({ theme: 'dinosaurs' })));
+  const s = loadRecord(store).slots[0];
+  for (const id of THEME_IDS) assert.deepEqual(s.adventures[id], defaultAdventure(), id);
   assert.equal(s.adventure, 'dinosaurs');
+  assert.deepEqual(s.weights, { '7+8': 3 });
 });
 
 test('a version 2 record can have stars past the player icon; they show once the player gets there', () => {
@@ -558,7 +689,7 @@ test('a version 2 record can have stars past the player icon; they show once the
     add3: { stars: 0, best: { correct: 15, avgMs: 2000 }, plays: 1 },
   };
   store.setItem(STORAGE_KEY, JSON.stringify(v2Record({ levels, unlocked: ['add1', 'add2', 'add3'] })));
-  const d = loadRecord(store).slots[0].adventures.dinosaurs;
+  const d = loadRecord(store).slots[0].adventures.rainbow;
   assert.equal(d.at, 2, 'Plus 1 and Plus 2 passed, Doubles is next');
   assert.deepEqual(d.unlocked, ['add1', 'add2', 'add3', 'q1s1']);
   assert.equal(d.levels.add5.stars, 3, 'Sums to 10 keeps its stars');
@@ -631,7 +762,7 @@ test('quests: four per adventure, three timed stops each, opened by levels 2, 4,
     ['add2', 'add4', 'add7', 'add9'],
   );
   assert.deepEqual(
-    QUESTS.map((q) => q.set && factsFor('add', q.set).length),
+    QUEST_GROUPS.add.map((q) => q.set && factsFor('add', q.set).length),
     [36, 28, 36, null],
   );
   assert.equal(QUEST_STOPS.length, 12);
@@ -643,8 +774,8 @@ test('quests: four per adventure, three timed stops each, opened by levels 2, 4,
       ['q1s3', 3, 'quest'],
     ],
   );
-  assert.equal(getStop('q3s2').name, 'Plus 10 and Plus 9');
-  assert.equal(getStop('q4s1').chip, 'Random');
+  assert.equal(getRound('add', 'q3s2').name, 'Plus 10 and Plus 9');
+  assert.equal(getRound('add', 'q4s1').chip, 'Random');
   assert.equal(getStop('add4').kind, 'level');
   assert.equal(getStop('add4').seconds, null, 'story levels are untimed');
   assert.equal(nextQuestStop('q2s2').id, 'q2s3');
@@ -658,20 +789,22 @@ test('quest 4 draws one of the nine level sets, never the same twice in a row', 
   let last = null;
   const seen = new Set();
   for (let i = 0; i < 200; i++) {
-    const lvl = drawRandomLevel(last, rng);
+    const lvl = drawRandomLevel('add', last, rng);
     assert.notEqual(lvl.set, last);
     seen.add(lvl.set);
     last = lvl.set;
   }
   assert.equal(seen.size, 9);
-  const doubles = LEVELS[2];
-  const round = questRound(getStop('q4s2'), doubles);
+  const doubles = ADD[2];
+  const round = questRound(getRound('add', 'q4s2'), doubles);
   assert.equal(round.id, 'q4s2', 'bests stay per stop');
   assert.equal(round.set, 'doubles');
   assert.equal(round.name, 'Doubles');
   assert.equal(round.seconds, 6);
-  assert.throws(() => questRound(getStop('q4s1')));
-  assert.equal(questRound(getStop('q1s1')), getStop('q1s1'));
+  assert.throws(() => questRound(getRound('add', 'q4s1')));
+  const q1 = getRound('add', 'q1s1');
+  assert.equal(questRound(q1), q1);
+  for (let i = 0; i < 50; i++) assert.equal(drawRandomLevel('sub', null, rng).op, 'sub');
 });
 
 test('quest stops unlock one after another; levels open their quests', () => {
@@ -701,7 +834,7 @@ test('quest stops unlock one after another; levels open their quests', () => {
 test('a bonus deck is 20 cards from its quest set; small sets repeat by weight', () => {
   const rng = seeded(9);
   for (const id of ['q1s1', 'q2s3', 'q3s2']) {
-    const s = getStop(id);
+    const s = getRound('add', id);
     const deck = buildDeck(s, {}, rng);
     const allowed = new Set(factsFor('add', s.set).map((f) => f.key));
     assert.equal(deck.length, CARDS_PER_ROUND);
@@ -713,36 +846,36 @@ test('a bonus deck is 20 cards from its quest set; small sets repeat by weight',
 });
 
 test('hints on bonus stops use whichever of the quest strategies fits', () => {
-  const q2 = getStop('q2s1');
+  const q2 = getRound('add', 'q2s1');
   assert.equal(hintStrategy(fact(4, 4), q2), 'doubles');
   assert.equal(hintStrategy(fact(6, 7), q2), 'doublesPlusOne');
-  const q3 = getStop('q3s1');
+  const q3 = getRound('add', 'q3s1');
   assert.equal(hintStrategy(fact(10, 4), q3), 'addTen');
   assert.equal(hintStrategy(fact(9, 6), q3), 'addNine');
-  assert.equal(hintStrategy(fact(5, 2), getStop('q1s3')), 'countOn');
+  assert.equal(hintStrategy(fact(5, 2), getRound('add', 'q1s3')), 'countOn');
   // Quest 4 follows the drawn level's rule.
-  const drawn = questRound(getStop('q4s1'), LEVELS[2]);
+  const drawn = questRound(getRound('add', 'q4s1'), ADD[2]);
   assert.equal(hintStrategy(fact(6, 6), drawn), 'doubles');
 });
 
 test('intro demos: quests 1–3 show both strategies, quest 4 its drawn set', () => {
   assert.deepEqual(
-    introDemo(getStop('q2s1')).map((d) => d.strategy),
+    introDemo(getRound('add', 'q2s1')).map((d) => d.strategy),
     ['doubles', 'doublesPlusOne'],
   );
   assert.deepEqual(
-    introDemo(getStop('q3s3')).map((d) => d.strategy),
+    introDemo(getRound('add', 'q3s3')).map((d) => d.strategy),
     ['addTen', 'addNine'],
   );
   assert.deepEqual(
-    introDemo(questRound(getStop('q4s1'), LEVELS[6])).map((d) => d.strategy),
+    introDemo(questRound(getRound('add', 'q4s1'), ADD[6])).map((d) => d.strategy),
     ['addNine'],
   );
   assert.deepEqual(
-    introDemo(LEVELS[0]).map((d) => d.strategy),
+    introDemo(ADD[0]).map((d) => d.strategy),
     ['countOn'],
   );
-  for (const d of introDemo(getStop('q1s2'))) assert.ok(d.examples.length > 0);
+  for (const d of introDemo(getRound('add', 'q1s2'))) assert.ok(d.facts.length > 0);
 });
 
 test('phrases never repeat back to back, in every theme', () => {

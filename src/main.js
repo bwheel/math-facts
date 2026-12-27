@@ -1,6 +1,7 @@
 import { icons, stopIcon, trophyHTML } from './ui/art.js';
 import { engine, setSoundFlavor, setSoundSettings, sfx, unlockAudio } from './audio/audio.js';
 import { playCutscene, POSE_CLASSES } from './ui/cutscene.js';
+import { factSpeech, factText, operation } from './game/facts.js';
 import { LEVELS, PASS_CORRECT, nextLevel, slowAfterMs } from './game/levels.js';
 import { holdMusic, playMusic, playSting, playTitleMusic, setMusicLevel } from './audio/music.js';
 import { CPS } from './game/pacing.js';
@@ -23,7 +24,7 @@ import {
   saveRecord,
   sceneAfter,
 } from './game/storage.js';
-import { QUESTS, QUEST_STOPS, drawRandomLevel, getStop, nextQuestStop, questRound, stopsOf } from './game/quests.js';
+import { QUESTS, QUEST_STOPS, drawRandomLevel, getRound, getStop, nextQuestStop, questRound, stopsOf } from './game/quests.js';
 import { getPreset, takenPresets } from './game/saves.js';
 import { STORIES, STRATEGY_TEXT } from './story/stories.gen.js';
 import { fillTemplate, hintPlan, hintStrategy, introDemo, introTrick } from './game/strategies.js';
@@ -877,14 +878,18 @@ function levelTag(el, round) {
   }
 }
 
-/** The round a stop plays: quest 4 draws a level set each play, never the same twice in a row. */
+/**
+ * The round a stop plays, on the adventure's operation: quest 4 draws a level
+ * set each play, never the same twice in a row.
+ */
 function roundFor(s) {
-  if (s.kind !== 'quest' || s.set) return s;
+  const round = getRound(theme.op, s.id);
+  if (round.set) return round;
   const a = adv();
-  const drawn = drawRandomLevel(a.lastSet);
+  const drawn = drawRandomLevel(theme.op, a.lastSet);
   a.lastSet = drawn.set;
   save();
-  return questRound(s, drawn);
+  return questRound(round, drawn);
 }
 
 function showIntro(s) {
@@ -1153,7 +1158,7 @@ function showCard() {
   els.say.classList.remove('show');
 
   [...els.pips.children].forEach((p, i) => p.classList.toggle('current', i === game.index));
-  els.live.textContent = `${fact.a} plus ${fact.b}`;
+  els.live.textContent = factSpeech(fact);
 
   // Story levels: no limit, but answer time is still measured.
   const limit = game.timed ? game.round.seconds * 1000 : Infinity;
@@ -1266,7 +1271,7 @@ function openHint(fact, outcome) {
   els.pad.classList.add('covered');
   replay(els.hint, 'show');
   setMood(els.hintMascot, 'thinking');
-  els.live.textContent = `${outcome === 'timeout' ? "Time's up." : 'Not quite.'} ${fact.a} plus ${fact.b} is ${fact.answer}. ${text}`;
+  els.live.textContent = `${outcome === 'timeout' ? "Time's up." : 'Not quite.'} ${factSpeech(fact)} is ${fact.answer}. ${text}`;
   const typer = type([{ el: els.hintText, text }], { cps: CPS.hint });
   const visual = playHintVisual(els.hintVisual, plan, { theme });
   if (paused) visual.pause();
@@ -1518,7 +1523,7 @@ function raceRowDone(result, misses) {
     sfx.incorrect();
     sfx.bump();
     engine.speed(speedFor(misses));
-    raceEls.live.textContent = `Not quite. ${fact.a} plus ${fact.b} is ${fact.answer}. ${raceUI.placeSpeech()}.`;
+    raceEls.live.textContent = `Not quite. ${factSpeech(fact)} is ${fact.answer}. ${raceUI.placeSpeech()}.`;
   }
   updateRaceStreak();
 }
@@ -1698,8 +1703,8 @@ function renderResults(round, summary, info) {
     .map(
       (r) => `<li class="missed-item ${r.outcome}">
         <span class="mi-icon">${r.outcome === 'timeout' ? icons.clock : icons.cross}</span>
-        <span class="mi-fact">${r.fact.a} ${r.fact.symbol} ${r.fact.b} = <b>${r.fact.answer}</b></span>
-        ${race ? `<button type="button" class="mi-show" data-i="${summary.missed.indexOf(r)}" aria-label="Show me ${r.fact.a} plus ${r.fact.b}">${icons.play}<span>Show me</span></button>` : ''}
+        <span class="mi-fact">${factText(r.fact)} = <b>${r.fact.answer}</b></span>
+        ${race ? `<button type="button" class="mi-show" data-i="${summary.missed.indexOf(r)}" aria-label="Show me ${factSpeech(r.fact)}">${icons.play}<span>Show me</span></button>` : ''}
       </li>`,
     )
     .join('');
@@ -1727,7 +1732,7 @@ function renderResults(round, summary, info) {
   res.next.hidden = !next;
   res.next.onclick = next ? () => showIntro(next) : null;
   // Play again: quest 4 draws a new level set.
-  res.again.onclick = () => showIntro(getStop(round.id));
+  res.again.onclick = () => showIntro(round);
 }
 
 res.story.addEventListener('click', () => showMap());
@@ -1924,9 +1929,10 @@ function openPicker(mode = 'map') {
     const badge = racing ? icons.checkeredFlag : icons.trophy;
     return `<div class="adv-tile${racing ? ' adv-racing' : ''}" data-theme="${t.id}">
       <button type="submit" class="adv-pick" value="${t.id}" aria-pressed="${current}"
-        aria-label="${t.name}: ${s.title}. ${passed} of ${LEVELS.length} stops. Bonus: ${bonus} of ${QUEST_STOPS.length}.${racing ? ` Gold trophies: ${gold} of ${total}.` : ''}${a.finished ? ' Finished!' : ''}${current ? ' Playing now.' : ''}">
+        aria-label="${t.name}: ${s.title}. ${operation(t.op).name}. ${passed} of ${LEVELS.length} stops. Bonus: ${bonus} of ${QUEST_STOPS.length}.${racing ? ` Gold trophies: ${gold} of ${total}.` : ''}${a.finished ? ' Finished!' : ''}${current ? ' Playing now.' : ''}">
         <span class="tile-mascot mascot idle" aria-hidden="true">${t.mascot()}</span>
         ${racing ? `<span class="tile-vehicle" aria-hidden="true"><svg viewBox="0 0 100 100">${t.race.vehicle}</svg></span>` : ''}
+        <span class="tile-op" aria-hidden="true">${t.op === 'sub' ? icons.minus : icons.plus}</span>
         <span class="tile-name" aria-hidden="true">${t.name}</span>
         <span class="tile-title" aria-hidden="true">${s.title}</span>
         <span class="tile-path" aria-hidden="true">${progressPath(a)}</span>

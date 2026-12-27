@@ -49,7 +49,7 @@ export function manifest() {
   return {
     name: APP_NAME,
     short_name: SHORT_NAME,
-    description: 'Addition math adventures for kids, with a guide, a map and a story in every adventure.',
+    description: 'Addition and subtraction adventures for kids, with a guide, a map and a story in every adventure.',
     id: './',
     start_url: './',
     scope: './',

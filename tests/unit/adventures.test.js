@@ -4,23 +4,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 
-import { allFacts, factsFor, makeAdditionFact } from '../../src/game/facts.js';
-import { LEVELS } from '../../src/game/levels.js';
+import { OPS, allFacts, factsFor, makeAdditionFact, makeSubtractionFact } from '../../src/game/facts.js';
+import { LEVELS, levelsFor } from '../../src/game/levels.js';
 import { LEADS, MUSIC_MOODS, TITLE_MUSIC, compileTrack, parseMelody, trackSpec, SCALES } from '../../src/audio/music.js';
 import { CPS, holdMs, panelMs, sentenceCount, typingMs, wordCount } from '../../src/game/pacing.js';
 import { QUEST_SCENE_IDS, SCENE_IDS, sceneAfter } from '../../src/game/storage.js';
-import { QUESTS, QUEST_STOPS } from '../../src/game/quests.js';
+import { QUESTS, QUEST_STOPS, getRound } from '../../src/game/quests.js';
 import { STORIES, STRATEGY_TEXT } from '../../src/story/stories.gen.js';
 import {
   BEST_ORDER,
-  INTRO_EXAMPLES,
+  PICK_TRICK,
   STRATEGY_IDS,
   TRICKS,
   fillTemplate,
   fits,
   hintPlan,
   hintStrategy,
+  introDemo,
   introKey,
+  introTrick,
+  isPickTrick,
   levelStrategy,
 } from '../../src/game/strategies.js';
 import { ANIMS, POSES, PROP_ANIMS, storyIds } from '../../src/story/story-kit.js';
@@ -29,40 +32,109 @@ import { OUT_FILE, RACE_LEVEL_KEYS, buildStories, compileStory, parseStory } fro
 import { COUNTER_SHAPES } from '../../src/ui/visuals.js';
 
 const f = makeAdditionFact;
+const m = makeSubtractionFact;
+const ADD = levelsFor('add');
+const SUB = levelsFor('sub');
 
 // ---------------------------------------------------------------- strategies
 
 test('each level teaches its own strategy', () => {
-  assert.deepEqual(LEVELS.map(levelStrategy), ['countOn', 'countOn', 'doubles', 'doublesPlusOne', 'tenFrame', 'addTen', 'addNine', 'makeTen', 'pickTrick']);
-  assert.equal(TRICKS.length, 7, 'seven tricks');
-  assert.deepEqual([...BEST_ORDER].sort(), [...TRICKS].sort());
+  assert.deepEqual(ADD.map(levelStrategy), ['countOn', 'countOn', 'doubles', 'doublesPlusOne', 'tenFrame', 'addTen', 'addNine', 'makeTen', 'pickTrick']);
+  assert.deepEqual(SUB.map(levelStrategy), [
+    'countBack',
+    'countUp',
+    'thinkDoubles',
+    'thinkDoublesPlusOne',
+    'frameTakeAway',
+    'tensAndOnes',
+    'takeTen',
+    'stopAtTen',
+    'pickTrickSub',
+  ]);
+  assert.equal(TRICKS.add.length, 7, 'seven addition tricks');
+  assert.equal(TRICKS.sub.length, 8, 'eight subtraction tricks');
+  for (const op of OPS) assert.deepEqual([...BEST_ORDER[op]].sort(), [...TRICKS[op]].sort());
 });
 
-test("a level's own strategy fits every fact in its set (except make ten with a 10)", () => {
-  for (const lvl of LEVELS.slice(0, 7)) {
-    for (const fact of factsFor(lvl.op, lvl.set)) assert.ok(fits(levelStrategy(lvl), fact), `${lvl.id} ${fact.key}`);
+test("a level's own strategy fits every fact in its set (except the last trick with a 10)", () => {
+  for (const lvl of [...ADD.slice(0, 7), ...SUB.slice(0, 7)]) {
+    for (const fact of factsFor(lvl.op, lvl.set)) assert.ok(fits(levelStrategy(lvl), fact), `${lvl.op} ${lvl.num} ${fact.key}`);
   }
   for (const fact of factsFor('add', 'bridge10')) {
     assert.equal(fits('makeTen', fact), Math.max(fact.a, fact.b) < 10, fact.key);
   }
+  for (const fact of factsFor('sub', 'backThrough10')) {
+    assert.equal(fits('stopAtTen', fact), fact.b < 10 && fact.answer < 10, fact.key);
+  }
 });
 
-test('every fact gets a hint on every level, and the hint text fills in', () => {
-  for (const lvl of LEVELS) {
-    for (const fact of allFacts('add')) {
-      const s = hintStrategy(fact, lvl);
-      assert.ok(BEST_ORDER.includes(s), `${lvl.id} ${fact.key}`);
-      assert.ok(fits(s, fact));
-      const plan = hintPlan(fact, s);
-      const text = fillTemplate(STRATEGY_TEXT[s][plan.variant], plan);
-      assert.ok(!/[{}]/.test(text), `${fact.key}: ${text}`);
-      assert.ok(text.includes(String(fact.answer)), `the hint ends at the answer: ${text}`);
+test('every fact gets a hint on every stop, and the hint text fills in', () => {
+  for (const op of OPS) {
+    const rounds = [...levelsFor(op), ...QUEST_STOPS.filter((s) => s.quest < 4).map((s) => getRound(op, s.id))];
+    for (const round of rounds) {
+      for (const fact of allFacts(op)) {
+        const s = hintStrategy(fact, round);
+        assert.ok(BEST_ORDER[op].includes(s), `${op} ${round.id} ${fact.key}`);
+        assert.ok(fits(s, fact));
+        const plan = hintPlan(fact, s);
+        const text = fillTemplate(STRATEGY_TEXT[s][plan.variant], plan);
+        assert.ok(!/[{}]/.test(text), `${fact.key}: ${text}`);
+        assert.ok(new RegExp(`\\b${fact.answer}\\b`).test(text), `the hint ends at the answer: ${text}`);
+        for (const [key, n] of Object.entries(plan)) assert.ok(typeof n !== 'number' || n >= 0, `${fact.key} ${s} ${key}: ${n}`);
+      }
     }
   }
 });
 
-test('level 9 picks the best strategy in the spec order', () => {
-  const all = LEVELS[8];
+test('subtraction level 9 picks the best strategy in the spec order', () => {
+  const best = (a, b) => hintStrategy(m(a, b), SUB[8]);
+  assert.equal(best(9, 2), 'countBack');
+  assert.equal(best(3, 2), 'countBack', 'count back comes before count up');
+  assert.equal(best(11, 9), 'countUp');
+  assert.equal(best(12, 6), 'thinkDoubles');
+  assert.equal(best(13, 6), 'thinkDoublesPlusOne');
+  assert.equal(best(19, 9), 'thinkDoublesPlusOne', 'near doubles come before tens and ones');
+  assert.equal(best(20, 10), 'thinkDoubles');
+  assert.equal(best(14, 10), 'tensAndOnes');
+  assert.equal(best(14, 4), 'tensAndOnes');
+  assert.equal(best(15, 9), 'takeTen');
+  assert.equal(best(8, 3), 'frameTakeAway');
+  assert.equal(best(13, 5), 'stopAtTen');
+});
+
+test('subtraction levels 1–8 and quests use their own strategy when it fits, else the best one', () => {
+  assert.equal(hintStrategy(m(3, 2), SUB[1]), 'countUp');
+  assert.equal(hintStrategy(m(4, 2), SUB[2]), 'thinkDoubles');
+  assert.equal(hintStrategy(m(5, 4), SUB[4]), 'frameTakeAway');
+  assert.equal(hintStrategy(m(18, 9), SUB[6]), 'takeTen');
+  assert.equal(hintStrategy(m(15, 8), SUB[7]), 'stopAtTen');
+  assert.equal(hintStrategy(m(16, 10), SUB[7]), 'tensAndOnes', 'nothing to stop for with a 10');
+  assert.equal(hintStrategy(m(9, 8), getRound('sub', 'q1s2')), 'countUp');
+  assert.equal(hintStrategy(m(19, 9), getRound('sub', 'q3s1')), 'tensAndOnes');
+  assert.equal(hintStrategy(m(16, 9), getRound('sub', 'q3s1')), 'takeTen');
+});
+
+test('subtraction hints match the spec examples', () => {
+  const hint = (a, b) => {
+    const s = hintStrategy(m(a, b), SUB[8]);
+    const plan = hintPlan(m(a, b), s);
+    return fillTemplate(STRATEGY_TEXT[s][plan.variant], plan);
+  };
+  assert.equal(hint(7, 1), 'Start at 7. Hop back one: 6.');
+  assert.equal(hint(9, 2), 'Start at 9. Hop back, hop back: 8, 7.');
+  assert.equal(hint(11, 9), 'Start at 9. Hop up: 10, 11. Count the hops: 2!');
+  assert.equal(hint(12, 6), '6 + 6 = 12. Take away 6, and 6 is left!');
+  assert.equal(hint(13, 6), '6 + 6 = 12. One more is 13. So 7 is left!');
+  assert.equal(hint(13, 7), '6 + 6 = 12. One more is 13. So 6 is left!');
+  assert.equal(hint(14, 4), '14 is 10 and 4. Take away the 4. That leaves 10!');
+  assert.equal(hint(14, 10), '14 is 10 and 4. Take away the 10. That leaves 4!');
+  assert.equal(hint(15, 9), '15 − 10 = 5. Put one back: 6!');
+  assert.equal(hint(8, 3), 'Put 8 in the frame. Take 3 away. That leaves 5!');
+  assert.equal(hint(13, 5), 'Take 3 to get to 10. Then take 2 more: 8!');
+});
+
+test('addition level 9 picks the best strategy in the spec order', () => {
+  const all = ADD[8];
   assert.equal(all.set, 'all');
   assert.equal(hintStrategy(f(6, 2), all), 'countOn');
   assert.equal(hintStrategy(f(2, 2), all), 'countOn', 'count on comes before doubles');
@@ -76,16 +148,16 @@ test('level 9 picks the best strategy in the spec order', () => {
   assert.equal(hintStrategy(f(8, 5), all), 'makeTen');
 });
 
-test('levels 1–8 use their own strategy when it fits, else the best one', () => {
-  assert.equal(hintStrategy(f(9, 1), LEVELS[0]), 'countOn');
-  assert.equal(hintStrategy(f(2, 2), LEVELS[2]), 'doubles', 'level 3 uses doubles even for 2 + 2');
-  assert.equal(hintStrategy(f(2, 1), LEVELS[3]), 'doublesPlusOne');
-  assert.equal(hintStrategy(f(5, 5), LEVELS[4]), 'tenFrame', 'level 5 uses the ten-frame even for a double');
-  assert.equal(hintStrategy(f(10, 9), LEVELS[5]), 'addTen');
-  assert.equal(hintStrategy(f(9, 10), LEVELS[6]), 'addNine');
-  assert.equal(hintStrategy(f(9, 2), LEVELS[6]), 'addNine');
-  assert.equal(hintStrategy(f(8, 7), LEVELS[7]), 'makeTen');
-  assert.equal(hintStrategy(f(10, 5), LEVELS[7]), 'addTen', 'nothing to move with a 10');
+test('addition levels 1–8 use their own strategy when it fits, else the best one', () => {
+  assert.equal(hintStrategy(f(9, 1), ADD[0]), 'countOn');
+  assert.equal(hintStrategy(f(2, 2), ADD[2]), 'doubles', 'level 3 uses doubles even for 2 + 2');
+  assert.equal(hintStrategy(f(2, 1), ADD[3]), 'doublesPlusOne');
+  assert.equal(hintStrategy(f(5, 5), ADD[4]), 'tenFrame', 'level 5 uses the ten-frame even for a double');
+  assert.equal(hintStrategy(f(10, 9), ADD[5]), 'addTen');
+  assert.equal(hintStrategy(f(9, 10), ADD[6]), 'addNine');
+  assert.equal(hintStrategy(f(9, 2), ADD[6]), 'addNine');
+  assert.equal(hintStrategy(f(8, 7), ADD[7]), 'makeTen');
+  assert.equal(hintStrategy(f(10, 5), ADD[7]), 'addTen', 'nothing to move with a 10');
 });
 
 test('hint plans match the spec examples', () => {
@@ -99,26 +171,48 @@ test('hint plans match the spec examples', () => {
   assert.equal(hintPlan(f(9, 9), 'addNine').ten, 19);
 });
 
-test("intro examples come from each level's set and fit its strategy", () => {
-  for (const lvl of LEVELS) {
-    const s = levelStrategy(lvl);
-    const keys = new Set(factsFor(lvl.op, lvl.set).map((x) => x.key));
-    const examples = INTRO_EXAMPLES[lvl.set];
-    assert.ok(Array.isArray(examples), lvl.set);
-    if (s !== 'pickTrick') assert.ok(examples.length >= 1 && examples.length <= 2, `${lvl.set}: one or two examples`);
-    for (const [a, b] of examples) {
-      assert.ok(keys.has(`${a}+${b}`), `${lvl.set} ${a}+${b}`);
-      assert.ok(fits(s, f(a, b)));
+test("intro examples come from each stop's set and fit its strategy", () => {
+  for (const op of OPS) {
+    for (const round of [...levelsFor(op), ...[1, 2, 3].map((q) => getRound(op, `q${q}s1`))]) {
+      const where = `${op} ${round.id}`;
+      const keys = new Set(factsFor(op, round.set).map((x) => x.key));
+      for (const { strategy, facts } of introDemo(round)) {
+        if (!isPickTrick(strategy)) assert.ok(facts.length >= 1 && facts.length <= 2, `${where}: one or two examples`);
+        for (const fact of facts) {
+          assert.ok(keys.has(fact.key), `${where} ${fact.key}`);
+          assert.ok(fits(strategy, fact), `${where} ${fact.key}`);
+        }
+      }
     }
   }
-  const hops = (set) => hintPlan(f(...INTRO_EXAMPLES[set][0]), 'countOn').hops;
-  assert.equal(hops('plus1'), 1, 'level 1 hops once');
-  assert.equal(hops('plus2'), 2, 'level 2 hops twice');
+  const plans = (lvl) => introDemo(lvl)[0].facts.map((x) => hintPlan(x, levelStrategy(lvl)));
+  assert.deepEqual(
+    [ADD[0], ADD[1]].map((l) => plans(l)[0].hops),
+    [1, 2],
+    'addition level 1 hops once, level 2 twice',
+  );
+  assert.deepEqual(
+    plans(SUB[0]).map((p) => p.hops),
+    [1, 2],
+    'count back shows one fact of each',
+  );
+  assert.deepEqual(
+    plans(SUB[5]).map((p) => p.variant),
+    ['hintTen', 'hintOnes'],
+    'and so does tens and ones',
+  );
 });
 
-test('every level has its strategy intro line', () => {
-  for (const lvl of LEVELS) assert.ok(STRATEGY_TEXT[levelStrategy(lvl)][introKey(lvl)], lvl.id);
+test('every stop has its strategy intro line', () => {
+  for (const op of OPS) {
+    for (const round of [...levelsFor(op), ...[1, 2, 3].map((q) => getRound(op, `q${q}s1`))]) {
+      const { name, line } = introTrick(round, STRATEGY_TEXT);
+      assert.ok(name && line && !/undefined/.test(name + line), `${op} ${round.id}`);
+    }
+  }
+  assert.ok(STRATEGY_TEXT.countOn[introKey(ADD[0])]);
   assert.notEqual(STRATEGY_TEXT.countOn.intro1, STRATEGY_TEXT.countOn.intro2);
+  assert.notEqual(STRATEGY_TEXT[PICK_TRICK.add].intro, STRATEGY_TEXT[PICK_TRICK.sub].intro);
 });
 
 // ---------------------------------------------------------------- pacing
@@ -446,6 +540,6 @@ test('strategy text has a name, intro and card for each trick', () => {
     assert.ok(STRATEGY_TEXT[id].name, id);
     const intros = id === 'countOn' ? ['intro1', 'intro2'] : ['intro'];
     for (const key of intros) assert.ok(STRATEGY_TEXT[id][key], `${id}.${key}`);
-    if (id !== 'pickTrick') assert.ok(STRATEGY_TEXT[id].card, id);
+    if (!isPickTrick(id)) assert.ok(STRATEGY_TEXT[id].card, id);
   }
 });

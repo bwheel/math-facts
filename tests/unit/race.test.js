@@ -1,6 +1,6 @@
 // Run with: npm test
 // v4: races. Rows and answers, place and trophies, trophy records, extra
-// practice, the v4 → v5 save upgrade, the racing story format, and the race
+// practice, the v4 save upgrade, the racing story format, and the race
 // music and sounds each racing adventure needs.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,15 +8,13 @@ import { test } from 'vitest';
 
 import { ENGINES, SOUND_FLAVORS } from '../../src/audio/audio.js';
 import { DRUMS, LEADS, PADS, BASSES, STINGS, compileTrack, trackSpec } from '../../src/audio/music.js';
-import { allFacts } from '../../src/game/facts.js';
-import { LEVELS } from '../../src/game/levels.js';
+import { allFacts, factSpeech, makeAdditionFact, makeSubtractionFact } from '../../src/game/facts.js';
+import { LEVELS, levelsFor } from '../../src/game/levels.js';
 import { QUEST_SECONDS, QUEST_STOPS, getStop } from '../../src/game/quests.js';
 import {
   LANES,
   LEVEL_ROW_SECONDS,
   ROWS_PER_RACE,
-  WRONG_MAX,
-  WRONG_MIN,
   betterTrophy,
   buildRows,
   correctLanes,
@@ -68,16 +66,37 @@ test('a race is 20 rows of 3 lanes; rows come down in 12 seconds on levels and t
   for (const s of QUEST_STOPS) assert.equal(rowSeconds(s), QUEST_SECONDS[s.stop - 1]);
 });
 
-test('wrong answers are whole numbers from 2 to 20, never the correct one, never the same', () => {
+test("wrong answers are whole numbers in the operation's range, never the correct one, never the same", () => {
   const rng = seeded(7);
-  for (let correct = 0; correct <= 20; correct++) {
-    for (let i = 0; i < 200; i++) {
-      const [a, b] = wrongAnswers(correct, rng);
-      for (const n of [a, b]) {
-        assert.ok(Number.isInteger(n) && n >= WRONG_MIN && n <= WRONG_MAX, `${n}`);
-        assert.notEqual(n, correct);
+  for (const [op, min, max] of /** @type {[string, number, number][]} */ ([
+    ['add', 2, 20],
+    ['sub', 1, 10],
+  ])) {
+    const seen = new Set();
+    for (let correct = min; correct <= max; correct++) {
+      for (let i = 0; i < 200; i++) {
+        const [a, b] = wrongAnswers(op, correct, rng);
+        for (const n of [a, b]) {
+          assert.ok(Number.isInteger(n) && n >= min && n <= max, `${op} ${n}`);
+          assert.notEqual(n, correct);
+          seen.add(n);
+        }
+        assert.notEqual(a, b);
       }
-      assert.notEqual(a, b);
+    }
+    assert.equal(seen.size, max - min + 1, `${op}: the whole range comes up`);
+  }
+});
+
+test('a subtraction race draws minus facts and answers from 1 to 10', () => {
+  for (const level of levelsFor('sub')) {
+    const rows = buildRows(buildDeck(level, {}, seeded(level.num)), seeded(level.num + 20));
+    assert.equal(rows.length, ROWS_PER_RACE);
+    for (const row of rows) {
+      assert.equal(row.fact.op, 'sub');
+      assert.equal(row.answers[row.lane], row.fact.a - row.fact.b);
+      assert.ok(row.answers.every((n) => n >= 1 && n <= 10));
+      assert.equal(new Set(row.answers).size, 3);
     }
   }
 });
@@ -97,7 +116,7 @@ test('the correct lane is random but never the same lane 3 rows in a row', () =>
 });
 
 test('rows hold the fact, its correct answer in its lane, and two wrong answers', () => {
-  const level = LEVELS[8];
+  const level = levelsFor('add')[8];
   const deck = buildDeck(level, {}, seeded(5));
   const rows = buildRows(deck, seeded(9));
   assert.equal(rows.length, ROWS_PER_RACE, 'facts drawn exactly like a round of 20 cards');
@@ -111,8 +130,11 @@ test('rows hold the fact, its correct answer in its lane, and two wrong answers'
 });
 
 test('screen readers hear the equation and the answers left to right', () => {
-  const row = { fact: { a: 7, b: 8, symbol: '+', answer: 15 }, lane: 0, answers: [15, 12, 9] };
+  const row = { fact: makeAdditionFact(7, 8), lane: 0, answers: [15, 12, 9] };
   assert.equal(rowSpeech(row), '7 plus 8. Left 15, middle 12, right 9.');
+  const minus = { fact: makeSubtractionFact(15, 8), lane: 1, answers: [4, 7, 10] };
+  assert.equal(rowSpeech(minus), '15 minus 8. Left 4, middle 7, right 10.');
+  assert.equal(factSpeech(minus.fact), '15 minus 8');
 });
 
 // ---------------------------------------------------------------- place and trophies
@@ -186,23 +208,23 @@ test('races update the extra-practice weights with no slow rule', () => {
 
 // ---------------------------------------------------------------- saves
 
-test('a version 4 record upgrades to version 5 with the racing adventures, none started', () => {
+test('a version 4 record upgrades to version 6 with the racing adventures, none started', () => {
   const store = new Map();
   const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
-  const v4 = newSave('owl', 'space');
+  const v4 = newSave('owl', 'undersea');
   for (const id of RACING_IDS) delete v4.adventures[id];
-  v4.adventures.space.levels.add1 = { stars: 2, best: { correct: 19, avgMs: 2100 }, plays: 3 };
-  v4.adventures.space.unlocked = ['add1', 'add2'];
+  v4.adventures.undersea.levels.add1 = { stars: 2, best: { correct: 19, avgMs: 2100 }, plays: 3 };
+  v4.adventures.undersea.unlocked = ['add1', 'add2'];
   storage.setItem(STORAGE_KEY, JSON.stringify({ version: 4, settings: { music: true, effects: true, muted: false }, slots: [v4, null, null, null] }));
 
   const rec = loadRecord(storage);
-  assert.equal(rec.version, 5);
+  assert.equal(rec.version, 6);
   const save = rec.slots[0];
   assert.deepEqual(
     Object.keys(save.adventures),
     THEMES.map((t) => t.id),
   );
-  assert.deepEqual(save.adventures.space.levels.add1, { stars: 2, best: { correct: 19, avgMs: 2100 }, plays: 3 }, 'story progress is kept');
+  assert.deepEqual(save.adventures.undersea.levels.add1, { stars: 2, best: { correct: 19, avgMs: 2100 }, plays: 3 }, 'story progress is kept');
   for (const id of RACING_IDS) assert.deepEqual(save.adventures[id], defaultAdventure(), `${id}: not started`);
 });
 
@@ -215,7 +237,7 @@ test('race records are cleaned up when loaded', () => {
     add2: { trophy: 'platinum', misses: -4, plays: 1 },
     add3: { stars: 3, plays: 1 },
   };
-  storage.setItem(STORAGE_KEY, JSON.stringify({ version: 5, settings: {}, slots: [save, null, null, null] }));
+  storage.setItem(STORAGE_KEY, JSON.stringify({ version: 6, settings: {}, slots: [save, null, null, null] }));
   const levels = loadRecord(storage).slots[0].adventures.river.levels;
   assert.deepEqual(levels.add1, { trophy: 'gold', misses: 0, plays: 2 });
   assert.deepEqual(levels.add2, { trophy: null, misses: 0, plays: 1 }, 'unknown trophies are dropped');
